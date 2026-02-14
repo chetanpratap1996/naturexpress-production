@@ -12,7 +12,9 @@ import {
   Satellite, 
   BookOpen, 
   Activity,
-  TrendingUp
+  TrendingUp,
+  Upload,
+  Package
 } from 'lucide-react';
 
 // Define strict types for the Action Card props
@@ -21,7 +23,7 @@ interface ActionCardProps {
   title: string;
   desc: string;
   onClick: () => void;
-  color: 'blue' | 'purple' | 'teal' | 'green';
+  color: 'blue' | 'purple' | 'teal' | 'green' | 'orange';
 }
 
 export default function DashboardPage() {
@@ -138,7 +140,6 @@ export default function DashboardPage() {
               <div className="text-xs font-bold uppercase opacity-60">Current Plan</div>
               <div className="text-xl font-bold uppercase tracking-wide">{user.plan} TIER</div>
             </div>
-            {/* FIXED: Now links to Pricing Page */}
             <button 
               onClick={() => router.push('/pricing')}
               className="text-xs font-medium bg-white/20 py-1.5 px-3 rounded hover:bg-white/30 text-center transition-colors"
@@ -154,15 +155,30 @@ export default function DashboardPage() {
           <div className="lg:col-span-2 space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-900">Quick Actions</h2>
-              <button 
-                onClick={() => router.push('/assessment')}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg flex items-center gap-2 hover:bg-green-700 transition-all shadow-md font-medium"
-              >
-                <Plus size={18} /> New Assessment
-              </button>
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => router.push('/shipments')}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-all shadow-md font-medium"
+                >
+                  <Upload size={18} /> Bulk Upload
+                </button>
+                <button 
+                  onClick={() => router.push('/assessment')}
+                  className="px-4 py-2 bg-white border-2 border-green-600 text-green-600 rounded-lg flex items-center gap-2 hover:bg-green-50 transition-all font-medium"
+                >
+                  <Plus size={18} /> Single Assessment
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ActionCard
+                icon={<Package size={24} />}
+                title="Shipment Packages"
+                desc="Manage bulk farmer uploads"
+                onClick={() => router.push('/shipments')}
+                color="orange"
+              />
               <ActionCard
                 icon={<Satellite size={24} />}
                 title="Satellite Verification"
@@ -263,6 +279,7 @@ function ActionCard({ icon, title, desc, onClick, color }: ActionCardProps) {
     purple: 'border-purple-100 hover:bg-purple-50 text-purple-600 group-hover:text-purple-700',
     teal: 'border-teal-100 hover:bg-teal-50 text-teal-600 group-hover:text-teal-700',
     green: 'border-green-100 hover:bg-green-50 text-green-600 group-hover:text-green-700',
+    orange: 'border-orange-100 hover:bg-orange-50 text-orange-600 group-hover:text-orange-700',
   };
   
   return (

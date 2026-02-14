@@ -209,3 +209,99 @@ export interface DDSSubmission {
   xmlOutput?: string;
   status: 'Pending' | 'Approved';
 }
+// --- SHIPMENT SYSTEM (Enterprise Package Generation) ---
+
+export interface Shipment {
+  id: string;
+  user_id: string;
+  
+  // Shipment Info
+  shipment_name: string;
+  product_type: string;
+  destination_country: string;
+  
+  // Farmer Data
+  farmer_count: number;
+  total_land_area: number;
+  
+  // Status
+  status: 'draft' | 'processing' | 'completed' | 'paid';
+  compliance_score?: number;
+  risk_level?: string;
+  
+  // Generated Files
+  pdf_url?: string;
+  xml_url?: string;
+  
+  // Payment (Razorpay Integration)
+  payment_status: 'unpaid' | 'paid' | 'refunded';
+  amount_paid: number;
+  razorpay_order_id?: string;
+  razorpay_payment_id?: string;
+  razorpay_signature?: string;
+  
+  // Timestamps
+  created_at: string;
+  updated_at?: string;
+  completed_at?: string;
+}
+
+export interface ShipmentFarmer {
+  id: string;
+  shipment_id: string;
+  user_id: string;
+  
+  // Farmer Identity
+  farmer_name: string;
+  farmer_id?: string;
+  phone?: string;
+  village?: string;
+  district?: string;
+  state?: string;
+  
+  // Land Details
+  gps_latitude: number;
+  gps_longitude: number;
+  land_area_hectares: number;
+  plot_number?: string;
+  survey_number?: string;
+  
+  // Verification Status
+  gps_verified: boolean;
+  satellite_status: 'pending' | 'compliant' | 'risk' | 'failed';
+  satellite_checked_at?: string;
+  deforestation_detected: boolean;
+  
+  // Additional Data
+  crop_type: string;
+  certification?: string;
+  notes?: string;
+  
+  // Timestamps
+  created_at: string;
+  updated_at?: string;
+}
+
+// CSV Upload Types
+export interface CSVFarmerRow {
+  'Farmer Name': string;
+  'Village': string;
+  'District': string;
+  'State': string;
+  'GPS Latitude': number;
+  'GPS Longitude': number;
+  'Land Area (Hectares)': number;
+  'Plot Number'?: string;
+  'Survey Number'?: string;
+  'Phone'?: string;
+  'Crop Type'?: string;
+}
+
+export interface BulkUploadResult {
+  success: boolean;
+  total_rows: number;
+  valid_rows: number;
+  invalid_rows: number;
+  errors: Array<{ row: number; error: string }>;
+  shipment_id?: string;
+}
