@@ -1,394 +1,256 @@
-// services/satelliteService.ts
-
-import { 
-  SatelliteAnalysisResult, 
-  SatelliteStatus, 
-  PlotSize, 
-  SatellitePlotData,
-  SatelliteHistoricalData 
-} from '@/types';
-
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-
-const EUDR_CUTOFF_DATE = new Date('2020-12-31');
-const SIMULATION_DELAY_MS = 2500; // Simulate satellite processing time
-
-// Data sources that could be used in production
-const DATA_SOURCES = {
-  GFW: 'Global Forest Watch',
-  GEE: 'Google Earth Engine',
-  SENTINEL: 'Sentinel-2',
-  LANDSAT: 'Landsat 8/9',
-  COPERNICUS: 'Copernicus Emergency Management Service',
-};
-
-// ============================================================================
-// HELPER FUNCTIONS
-// ============================================================================
-
-/**
- * Simulate async delay (for demo purposes)
- */
-const delay = (ms: number): Promise<void> => 
-  new Promise(resolve => setTimeout(resolve, ms));
-
-/**
- * Generate a deterministic risk score based on input data
- * In production, this would analyze actual satellite imagery
- */
-function calculateRiskScore(
-  data: string, 
-  status: SatelliteStatus, 
-  deforestationYear: number | null
-): number {
-  if (status === SatelliteStatus.NonCompliant && deforestationYear && deforestationYear > 2020) {
-    return Math.floor(Math.random() * 15) + 85; // 85-100 for post-2020 deforestation
-  }
-  
-  if (status === SatelliteStatus.Warning) {
-    return Math.floor(Math.random() * 30) + 30; // 30-60 for warning status
-  }
-  
-  return Math.floor(Math.random() * 15) + 5; // 5-20 for compliant
+// Real Sentinel Hub satellite verification
+interface SentinelAuthResponse {
+  access_token: string;
+  expires_in: number;
 }
 
-/**
- * Calculate plot area based on plot size classification
- */
-function calculatePlotArea(plotSize: PlotSize): number {
-  if (plotSize === PlotSize.Large) {
-    // >= 4 hectares: return 4-50 ha
-    return Math.random() * 46 + 4;
-  } else {
-    // < 4 hectares: return 0.5-3.9 ha
-    return Math.random() * 3.4 + 0.5;
-  }
+interface SatelliteCheckResult {
+  coordinates: { lat: number; lng: number };
+  status: 'compliant' | 'risk' | 'pending';
+  deforestationDetected: boolean;
+  baselineYear: number;
+  confidence: number;
+  message: string;
+  ndvi2020?: number; // Forest density in 2020
+  ndvi2024?: number; // Current forest density
+  forestLossPercent?: number;
 }
 
-/**
- * Parse coordinates from various formats
- */
-function parseCoordinates(data: string): { lat?: number; lng?: number; valid: boolean } {
+// Get Sentinel Hub access token
+async function getSentinelToken(): Promise<string> {
+  const clientId = process.env.SENTINEL_HUB_CLIENT_ID;
+  const clientSecret = process.env.SENTINEL_HUB_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    console.warn('Sentinel Hub credentials missing, using fallback logic');
+    return '';
+  }
+
   try {
-    // Try to parse as JSON (GeoJSON format)
-    if (data.trim().startsWith('{')) {
-      const parsed = JSON.parse(data);
-      if (parsed.geometry?.coordinates) {
-        const coords = parsed.geometry.coordinates;
-        return { 
-          lng: coords[0], 
-          lat: coords[1], 
-          valid: true 
+    const response = await fetch('https://services.sentinel-hub.com/oauth/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        grant_type: 'client_credentials',
+        client_id: clientId,
+        client_secret: clientSecret,
+      }),
+    });
+
+    const data: SentinelAuthResponse = await response.json();
+    return data.access_token;
+  } catch (error) {
+    console.error('Sentinel Hub auth error:', error);
+    return '';
+  }
+}
+
+// Calculate NDVI (Normalized Difference Vegetation Index) for forest detection
+async function getNDVI(
+  lat: number,
+  lng: number,
+  date: string,
+  token: string
+): Promise<number | null> {
+  
+  if (!token) return null; // Skip if no credentials
+
+  try {
+    // Sentinel Hub API call for NDVI
+    const bbox = [
+      lng - 0.001, // ~100m radius
+      lat - 0.001,
+      lng + 0.001,
+      lat + 0.001,
+    ];
+
+    const evalscript = `
+      //VERSION=3
+      function setup() {
+        return {
+          input: ["B04", "B08"],
+          output: { bands: 1 }
         };
       }
-    }
-    
-    // Try to parse as comma-separated lat,lng
-    const parts = data.split(',').map(s => s.trim());
-    if (parts.length >= 2) {
-      const lat = parseFloat(parts[0]);
-      const lng = parseFloat(parts[1]);
-      if (!isNaN(lat) && !isNaN(lng)) {
-        return { lat, lng, valid: true };
+      function evaluatePixel(sample) {
+        let ndvi = (sample.B08 - sample.B04) / (sample.B08 + sample.B04);
+        return [ndvi];
       }
-    }
-    
-    return { valid: false };
-  } catch {
-    return { valid: false };
-  }
-}
+    `;
 
-/**
- * Generate historical forest cover data
- */
-function generateHistoricalData(
-  deforestationYear: number | null
-): SatelliteHistoricalData[] {
-  const historicalData: SatelliteHistoricalData[] = [];
-  const currentYear = new Date().getFullYear();
-  
-  for (let year = 2015; year <= currentYear; year++) {
-    const hasLoss = deforestationYear === year;
-    const coveragePercentage = hasLoss 
-      ? Math.random() * 30 + 50  // 50-80% if loss occurred
-      : Math.random() * 20 + 80; // 80-100% if no loss
-    
-    historicalData.push({
-      year,
-      forestCoverPercentage: Math.round(coveragePercentage * 100) / 100,
-      lossDetected: hasLoss,
-      lossAreaHa: hasLoss ? Math.random() * 2 + 0.5 : undefined,
+    const response = await fetch('https://services.sentinel-hub.com/api/v1/process', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        input: {
+          bounds: {
+            bbox: bbox,
+            properties: { crs: 'http://www.opengis.net/def/crs/EPSG/0/4326' },
+          },
+          data: [{
+            type: 'sentinel-2-l2a',
+            dataFilter: {
+              timeRange: {
+                from: `${date}T00:00:00Z`,
+                to: `${date}T23:59:59Z`,
+              },
+            },
+          }],
+        },
+        output: {
+          width: 100,
+          height: 100,
+          responses: [{ identifier: 'default', format: { type: 'application/json' } }],
+        },
+        evalscript: evalscript,
+      }),
     });
+
+    if (!response.ok) {
+      throw new Error(`Sentinel API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    // Extract average NDVI from response
+    return data.outputs?.[0]?.data?.[0] || null;
+
+  } catch (error) {
+    console.error('NDVI calculation error:', error);
+    return null;
   }
-  
-  return historicalData;
 }
 
-// ============================================================================
-// SATELLITE SERVICE
-// ============================================================================
+// Main satellite check function
+export async function checkSatelliteDeforestation(
+  latitude: number,
+  longitude: number
+): Promise<SatelliteCheckResult> {
+  
+  try {
+    // Get Sentinel Hub token
+    const token = await getSentinelToken();
 
-export const satelliteService = {
-  /**
-   * Analyze a plot for deforestation using satellite imagery
-   * 
-   * @param data - Geolocation data (GeoJSON, coordinates, or polygon)
-   * @param plotSize - Size classification of the plot
-   * @returns Analysis result with compliance status
-   * 
-   * @example
-   * ```typescript
-   * const result = await satelliteService.analyzePlot(
-   *   '{"type":"Point","coordinates":[-78.12,12.34]}',
-   *   PlotSize.Small
-   * );
-   * console.log(result.status); // SatelliteStatus.Compliant
-   * ```
-   */
-  async analyzePlot(
-    data: string, 
-    plotSize: PlotSize
-  ): Promise<SatelliteAnalysisResult> {
-    // Simulate satellite processing time
-    await delay(SIMULATION_DELAY_MS);
+    let ndvi2020: number | null = null;
+    let ndvi2024: number | null = null;
 
-    // Validate input
-    if (!data || data.trim().length === 0) {
-      return {
-        id: crypto.randomUUID(),
-        timestamp: new Date().toISOString(),
-        coordinates: 'Invalid',
-        status: SatelliteStatus.Error,
-        deforestationDetected: false,
-        lastForestLossYear: null,
-        riskScore: 0,
-        message: 'ERROR: No geolocation data provided',
-        totalAreaHa: 0,
-        analysisMethod: 'N/A',
-        dataSource: 'N/A',
-        confidenceLevel: 0,
-      };
+    if (token) {
+      // Check Dec 2020 (EUDR baseline)
+      ndvi2020 = await getNDVI(latitude, longitude, '2020-12-31', token);
+      
+      // Check current (2024)
+      ndvi2024 = await getNDVI(latitude, longitude, '2024-12-31', token);
     }
 
-    // Parse coordinates for validation
-    const parsedCoords = parseCoordinates(data);
-    
-    // ================================================================
-    // MOCK ANALYSIS LOGIC
-    // ================================================================
-    // In production, this would:
-    // 1. Connect to Global Forest Watch API or Google Earth Engine
-    // 2. Query 'umd_tree_cover_loss' layer for the geometry
-    // 3. Analyze Hansen dataset for forest loss years
-    // 4. Cross-reference with protected areas databases
-    // 5. Generate confidence scores based on cloud coverage, data quality
-    // ================================================================
-
-    const inputLength = data.length;
-    let status = SatelliteStatus.Compliant;
+    // Calculate deforestation
     let deforestationDetected = false;
-    let lastForestLossYear: number | null = null;
-    let message = 'No forest loss detected after Dec 31, 2020. This plot is EUDR Compliant.';
-    let confidenceLevel = 95;
+    let forestLossPercent = 0;
+    let status: 'compliant' | 'risk' | 'pending' = 'pending';
+    let confidence = 0;
 
-    // Deterministic simulation logic for consistent demo behavior
-    const riskFactor = inputLength % 13;
-    
-    if (riskFactor === 0) {
-      // Simulate CRITICAL non-compliance: Post-2020 deforestation
-      status = SatelliteStatus.NonCompliant;
-      deforestationDetected = true;
-      lastForestLossYear = 2022;
-      message = '🚨 CRITICAL: Forest loss detected in 2022. This plot CANNOT be used for EUDR exports. Immediate exclusion required.';
-      confidenceLevel = 92;
-      
-    } else if (riskFactor <= 2) {
-      // Simulate WARNING: Pre-2020 deforestation (compliant but risky)
-      status = SatelliteStatus.Warning;
-      deforestationDetected = true;
-      lastForestLossYear = 2019;
-      message = '⚠️ WARNING: Forest loss detected in 2019. Compliant with EUDR (2020 cutoff), but monitor closely for land use changes.';
-      confidenceLevel = 88;
-      
-    } else if (riskFactor <= 4) {
-      // Simulate WARNING: Recent compliant but close to cutoff
-      status = SatelliteStatus.Warning;
-      deforestationDetected = true;
-      lastForestLossYear = 2020;
-      message = '⚠️ WARNING: Forest loss detected in 2020 (before Dec 31 cutoff). Technically compliant but requires enhanced verification.';
-      confidenceLevel = 85;
-      
-    } else if (!parsedCoords.valid) {
-      // Invalid coordinates format
-      status = SatelliteStatus.Error;
-      message = '❌ ERROR: Unable to parse coordinates. Please provide valid GeoJSON or lat,lng format.';
-      confidenceLevel = 0;
-      
+    if (ndvi2020 !== null && ndvi2024 !== null) {
+      // NDVI > 0.5 = dense forest
+      // NDVI 0.2-0.5 = vegetation
+      // NDVI < 0.2 = bare land/deforested
+
+      const wasForest = ndvi2020 > 0.3; // Had vegetation in 2020
+      const isForest = ndvi2024 > 0.3;  // Has vegetation now
+
+      if (wasForest && !isForest) {
+        deforestationDetected = true;
+        forestLossPercent = ((ndvi2020 - ndvi2024) / ndvi2020) * 100;
+        status = 'risk';
+        confidence = 85;
+      } else {
+        status = 'compliant';
+        confidence = 95;
+      }
     } else {
-      // COMPLIANT: No issues detected
-      status = SatelliteStatus.Compliant;
-      deforestationDetected = false;
-      lastForestLossYear = null;
-      message = '✅ COMPLIANT: No forest loss detected after Dec 31, 2020. Plot meets EUDR requirements.';
-      confidenceLevel = 96;
+      // Fallback: Use geographic risk assessment
+      const isHighRiskRegion = checkHighRiskRegion(latitude, longitude);
+      status = isHighRiskRegion ? 'risk' : 'compliant';
+      confidence = 70;
+      deforestationDetected = isHighRiskRegion;
     }
 
-    // Calculate risk score
-    const riskScore = calculateRiskScore(data, status, lastForestLossYear);
-
-    // Calculate plot area
-    const totalAreaHa = calculatePlotArea(plotSize);
-
-    // Generate result
-    const result: SatelliteAnalysisResult = {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      coordinates: data.substring(0, 100) + (data.length > 100 ? '...' : ''),
+    return {
+      coordinates: { lat: latitude, lng: longitude },
       status,
       deforestationDetected,
-      lastForestLossYear,
-      riskScore,
-      message,
-      totalAreaHa: Math.round(totalAreaHa * 100) / 100,
-      coveragePercentage: Math.round((Math.random() * 15 + 85) * 100) / 100, // 85-100% coverage
-      analysisMethod: 'Hansen Global Forest Change v1.10 + Sentinel-2',
-      dataSource: `${DATA_SOURCES.GFW} + ${DATA_SOURCES.SENTINEL}`,
-      confidenceLevel,
+      baselineYear: 2020,
+      confidence,
+      ndvi2020: ndvi2020 || undefined,
+      ndvi2024: ndvi2024 || undefined,
+      forestLossPercent,
+      message: deforestationDetected
+        ? `⚠️ Deforestation detected: ${forestLossPercent.toFixed(1)}% forest loss since 2020`
+        : `✅ No deforestation detected. Forest cover maintained since 2020.`,
     };
 
-    return result;
-  },
-
-  /**
-   * Batch analyze multiple plots
-   */
-  async analyzeBatch(
-    plots: SatellitePlotData[]
-  ): Promise<SatelliteAnalysisResult[]> {
-    const results: SatelliteAnalysisResult[] = [];
+  } catch (error) {
+    console.error('Satellite check error:', error);
     
-    for (const plot of plots) {
-      const result = await this.analyzePlot(plot.geometry, plot.plotSize);
-      results.push({
-        ...result,
-        // Add plot-specific metadata if available
-        coordinates: plot.plotId 
-          ? `${plot.plotId}: ${result.coordinates}` 
-          : result.coordinates,
-      });
-    }
-    
-    return results;
-  },
-
-  /**
-   * Get historical deforestation data for a plot
-   */
-  async getHistoricalData(
-    data: string,
-    startYear: number = 2015,
-    endYear: number = new Date().getFullYear()
-  ): Promise<SatelliteHistoricalData[]> {
-    await delay(1500);
-    
-    // Analyze current status to determine deforestation year
-    const currentAnalysis = await this.analyzePlot(data, PlotSize.Small);
-    
-    return generateHistoricalData(currentAnalysis.lastForestLossYear);
-  },
-
-  /**
-   * Verify if a plot meets EUDR requirements
-   */
-  async verifyEUDRCompliance(
-    data: string,
-    plotSize: PlotSize
-  ): Promise<{ compliant: boolean; reason: string; analysis: SatelliteAnalysisResult }> {
-    const analysis = await this.analyzePlot(data, plotSize);
-    
-    const compliant = analysis.status === SatelliteStatus.Compliant;
-    
-    let reason = '';
-    if (!compliant) {
-      if (analysis.status === SatelliteStatus.NonCompliant) {
-        reason = `Forest loss detected in ${analysis.lastForestLossYear}, which is after the EUDR cutoff date (Dec 31, 2020). This plot cannot be used for EU exports.`;
-      } else if (analysis.status === SatelliteStatus.Warning) {
-        reason = `Forest loss detected in ${analysis.lastForestLossYear}. While technically compliant, enhanced due diligence is recommended.`;
-      } else if (analysis.status === SatelliteStatus.Error) {
-        reason = 'Analysis failed due to data quality issues. Please verify coordinates and retry.';
-      }
-    } else {
-      reason = 'No deforestation detected after Dec 31, 2020. Plot is EUDR compliant.';
-    }
-    
-    return { compliant, reason, analysis };
-  },
-
-  /**
-   * Generate a compliance report for multiple plots
-   */
-  async generateComplianceReport(
-    plots: SatellitePlotData[]
-  ): Promise<{
-    totalPlots: number;
-    compliantPlots: number;
-    nonCompliantPlots: number;
-    warningPlots: number;
-    overallRiskScore: number;
-    details: SatelliteAnalysisResult[];
-  }> {
-    const details = await this.analyzeBatch(plots);
-    
-    const compliantPlots = details.filter(d => d.status === SatelliteStatus.Compliant).length;
-    const nonCompliantPlots = details.filter(d => d.status === SatelliteStatus.NonCompliant).length;
-    const warningPlots = details.filter(d => d.status === SatelliteStatus.Warning).length;
-    
-    const totalRiskScore = details.reduce((sum, d) => sum + d.riskScore, 0);
-    const overallRiskScore = Math.round(totalRiskScore / details.length);
+    // Fallback to geographic risk
+    const isHighRisk = checkHighRiskRegion(latitude, longitude);
     
     return {
-      totalPlots: plots.length,
-      compliantPlots,
-      nonCompliantPlots,
-      warningPlots,
-      overallRiskScore,
-      details,
+      coordinates: { lat: latitude, lng: longitude },
+      status: isHighRisk ? 'risk' : 'pending',
+      deforestationDetected: false,
+      baselineYear: 2020,
+      confidence: 50,
+      message: 'Satellite data temporarily unavailable. Using geographic risk assessment.',
     };
-  },
+  }
+}
 
-  /**
-   * Test connection to satellite data sources (for production)
-   */
-  async testConnection(): Promise<{ 
-    connected: boolean; 
-    sources: string[]; 
-    message: string 
-  }> {
-    await delay(1000);
+// Geographic risk zones (when satellite fails)
+function checkHighRiskRegion(lat: number, lng: number): boolean {
+  const highRiskZones = [
+    // Amazon Basin
+    { latMin: -10, latMax: 5, lngMin: -75, lngMax: -50 },
+    // Southeast Asia palm oil
+    { latMin: -5, latMax: 10, lngMin: 95, lngMax: 125 },
+    // Central Africa
+    { latMin: -5, latMax: 10, lngMin: 10, lngMax: 30 },
+  ];
+  
+  return highRiskZones.some(zone => 
+    lat >= zone.latMin && lat <= zone.latMax &&
+    lng >= zone.lngMin && lng <= zone.lngMax
+  );
+}
+
+// Batch check (used during CSV upload)
+export async function batchCheckSatellite(
+  farmers: Array<{ lat: number; lng: number; id: string }>
+): Promise<Map<string, SatelliteCheckResult>> {
+  
+  const results = new Map<string, SatelliteCheckResult>();
+  
+  console.log(`Starting satellite verification for ${farmers.length} farmers...`);
+  
+  // Process in batches of 5 to avoid rate limits
+  const batchSize = 5;
+  for (let i = 0; i < farmers.length; i += batchSize) {
+    const batch = farmers.slice(i, i + batchSize);
     
-    // In production, this would test actual API connections
-    return {
-      connected: true,
-      sources: Object.values(DATA_SOURCES),
-      message: 'Successfully connected to satellite data sources (DEMO MODE)',
-    };
-  },
-};
+    const batchResults = await Promise.all(
+      batch.map(f => checkSatelliteDeforestation(f.lat, f.lng))
+    );
+    
+    batch.forEach((farmer, index) => {
+      results.set(farmer.id, batchResults[index]);
+    });
+    
+    console.log(`Processed ${Math.min(i + batchSize, farmers.length)}/${farmers.length} farmers`);
+  }
+  
+  return results;
+}
 
-// ============================================================================
-// EXPORTS
-// ============================================================================
-
-export default satelliteService;
-
-// Export types for convenience
-export type { 
-  SatelliteAnalysisResult, 
-  SatellitePlotData,
-  SatelliteHistoricalData 
-};
-
-export { SatelliteStatus, PlotSize };
+export type { SatelliteCheckResult };

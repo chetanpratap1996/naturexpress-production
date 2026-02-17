@@ -51,12 +51,20 @@ export interface UserProfile {
   id: string;
   email: string;
   companyName: string;
-  plan: PlanTier;
+  plan: 'Free' | 'PayPerShipment' | 'Monthly';
   createdAt: string;
   onboarded: boolean;
-  stripeCustomerId?: string;     // Ready for payments
-  stripeSubscriptionId?: string; // Ready for payments
-  updatedAt?: string;
+  brandColor?: string;
+  
+  // New profile fields
+  companyAddress?: string;
+  companyCity?: string;
+  companyState?: string;
+  companyPincode?: string;
+  companyGSTIN?: string;
+  companyPhone?: string;
+  contactPerson?: string;
+  logoUrl?: string;
 }
 
 // --- EXPORTER FORM DATA (Hybrid: Supports Old & New) ---
