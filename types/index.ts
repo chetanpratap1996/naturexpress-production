@@ -279,8 +279,8 @@ export interface GeneratedDocument {
 // --- DDS GENERATOR (CRITICAL FIX) ---
 // This matches your Generator Component EXACTLY
 export interface DDSRequestData {
-  companyName: string;          // Required for Generator
-  countryOfProduction: string;  // Required for Generator
+  companyName?: string;
+  countryOfProduction?: string;
   hsCode: string;
   netMassKg: number;           // Fixed type (number)
   invoiceNumber: string;
