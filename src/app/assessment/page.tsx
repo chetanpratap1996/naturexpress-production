@@ -33,6 +33,12 @@ const initialFormData: ExporterFormData = {
   // Compliance Docs
   riskAssessmentConducted: false,
   deforestationFreeCert: false,
+
+  hasSupplierList: false,
+  hasGPSData: false,
+  hasLandRecords: false,
+  hasThirdPartyCert: false,
+  deforestationRiskRegion: false,
 };
 
 export default function AssessmentPage() {
@@ -71,34 +77,41 @@ export default function AssessmentPage() {
   };
 
   // --- EUDR SCORING ENGINE (Business Logic) ---
-  // This calculates the score based on real EU regulations
   const calculateScore = (data: ExporterFormData): ComplianceResult => {
     let score = 0;
     const gaps: string[] = [];
-    const recommendations: string[] = [];
+    const recommendations: any[] = []; 
 
-    // 1. Geolocation (40 points) - MANDATORY for EUDR
+    // 1. Geolocation (40 points)
     if (data.hasGPS) {
       score += 20;
     } else {
       gaps.push("Critical: Missing GPS coordinates for production plots");
-      recommendations.push("Deploy field agents to collect latitude/longitude for all farms.");
+      recommendations.push({
+        id: crypto.randomUUID(), priority: 'Critical', category: 'Geolocation', title: 'Collect GPS Data',
+        description: 'Deploy field agents to collect latitude/longitude for all farms.', estimatedCost: 1000, estimatedTime: 14
+      });
     }
     
     if (data.hasPolygons) {
       score += 20;
     } else {
-      // Polygons are required for plots > 4 hectares
       gaps.push("Missing geolocation polygons (Required for plots > 4 hectares)");
-      recommendations.push("Map plot boundaries using GPS or satellite tools.");
+      recommendations.push({
+        id: crypto.randomUUID(), priority: 'High', category: 'Geolocation', title: 'Map Plot Boundaries',
+        description: 'Map plot boundaries using GPS or satellite tools.', estimatedCost: 2000, estimatedTime: 30
+      });
     }
 
-    // 2. Risk Assessment (20 points) - Article 10 Requirement
+    // 2. Risk Assessment (20 points)
     if (data.riskAssessmentConducted) {
       score += 20;
     } else {
       gaps.push("Risk assessment not formally conducted");
-      recommendations.push("Generate a formal Risk Assessment Report (Article 10 compliant).");
+      recommendations.push({
+        id: crypto.randomUUID(), priority: 'High', category: 'Documentation', title: 'Risk Assessment Report',
+        description: 'Generate a formal Risk Assessment Report (Article 10 compliant).', estimatedCost: 500, estimatedTime: 7
+      });
     }
 
     // 3. Documentation & Certification (20 points)
@@ -106,15 +119,21 @@ export default function AssessmentPage() {
       score += 20;
     } else {
       gaps.push("No deforestation-free certification");
-      recommendations.push("Upload valid certifications (e.g., Rainforest Alliance, FSC, Organic).");
+      recommendations.push({
+        id: crypto.randomUUID(), priority: 'Medium', category: 'Certification', title: 'Obtain Certification',
+        description: 'Upload valid certifications (e.g., Rainforest Alliance, FSC, Organic).', estimatedCost: 5000, estimatedTime: 90
+      });
     }
 
-    // 4. Traceability System (20 points) - Article 9 Requirement
+    // 4. Traceability System (20 points)
     if (data.traceabilitySystem) {
       score += 20;
     } else {
       gaps.push("No digital traceability system in place");
-      recommendations.push("Implement a digital ledger to track products from farm to export.");
+      recommendations.push({
+        id: crypto.randomUUID(), priority: 'High', category: 'Traceability', title: 'Digital Traceability',
+        description: 'Implement a digital ledger to track products from farm to export.', estimatedCost: 3000, estimatedTime: 60
+      });
     }
 
     // Determine Risk Level based on Score
@@ -123,10 +142,15 @@ export default function AssessmentPage() {
     else if (score >= 50) riskLevel = RiskLevel.Medium;
 
     return {
+      id: crypto.randomUUID(),
       score,
       riskLevel,
       missingGaps: gaps,
+      gaps: [], 
+      strengths: [],
       recommendations: recommendations,
+      deforestationRisk: score < 50 ? 30 : 0,
+      supplyChainRisk: score < 50 ? 30 : 0,
       estimatedTime: score > 80 ? 'Ready for Review' : score > 50 ? '2-4 Weeks' : '2-3 Months',
       timestamp: new Date().toISOString()
     };
@@ -292,7 +316,7 @@ export default function AssessmentPage() {
               </div>
 
               <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 shadow-inner">
-                <label className="block text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <label className="flex text-sm font-bold text-gray-900 mb-4 items-center gap-2">
                   <ShieldAlert size={16} className="text-orange-500"/> Geolocation Data Availability
                 </label>
                 <div className="space-y-4">

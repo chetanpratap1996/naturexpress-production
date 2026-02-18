@@ -18,12 +18,15 @@ const DDSGenerator: React.FC<Props> = ({ formData, companyName, onBack }) => {
   const [xmlOutput, setXmlOutput] = useState<string | null>(null);
   
   const [requestData, setRequestData] = useState<DDSRequestData>({
-    hsCode: '',
-    netMassKg: 0,
-    invoiceNumber: '',
-    buyerName: '',
-    buyerAddress: ''
-  });
+  hsCode: '',
+  netMassKg: 0,
+  invoiceNumber: '',
+  buyerName: '',
+  buyerAddress: '',
+  companyName: '',
+  countryOfProduction: '',
+});
+
 
   const handleInputChange = (field: keyof DDSRequestData, value: any) => {
     setRequestData((prev: DDSRequestData) => ({ ...prev, [field]: value }));

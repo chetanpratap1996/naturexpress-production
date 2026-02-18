@@ -112,8 +112,8 @@ ${formData.geolocationData ? `- **Geolocation Data:** ${formData.geolocationData
 `;
 
   // Helper function to safely check traceability system
-  const hasTraceabilitySystem = formData.traceabilitySystem && formData.traceabilitySystem.trim() !== '';
-  const traceabilityLevel = hasTraceabilitySystem ? formData.traceabilitySystem : 'None';
+  const hasTraceabilitySystem = Boolean(formData.traceabilitySystem);
+  const traceabilityLevel = formData.traceabilityLevel ? String(formData.traceabilityLevel) : (hasTraceabilitySystem ? 'Active' : 'None');
 
   const prompts: Partial<Record<DocumentType, string>> = {
     'Due Diligence Statement': `
@@ -195,7 +195,7 @@ Generate a comprehensive **Supply Chain Traceability Report** documenting the co
 - Supply chain complexity: ${formData.supplyChainComplexity}
 - Traceability system: ${traceabilityLevel}
 - Suppliers: ${formData.hasSupplierList ? `${formData.supplierCount} documented` : 'Mapping in progress'}
-- Traceability score: ${Math.round(((complianceResult.scoreBreakdown?.traceability || 0) / 25) * 100)}%
+- Traceability score: ${Math.round(((complianceResult.scoreBreakdown?.traceabilityRisk || 0) / 25) * 100)}%
 
 ### Supply Chain Mapping
 **Tier 1 - Production (Farms):**

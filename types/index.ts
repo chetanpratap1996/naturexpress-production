@@ -28,14 +28,44 @@ export enum TraceabilityLevel {
 }
 
 export enum SupplierType {
-  Smallholder = 'Individual Smallholders',
-  Cooperative = 'Farmer Cooperative',
-  Trader = 'Local Aggregator/Trader',
-  Wholesaler = 'International Wholesaler',
-  Processor = 'Processing Facility/Mill',
-  CorporateFarm = 'Large Corporate Farm',
-  DirectFarmer = 'Direct Farmer',
-  Unknown = 'Unknown'
+  DirectFarmer = "DirectFarmer",
+  Trader = "Trader",
+  Wholesaler = "Wholesaler",
+  Smallholder = "Smallholder",
+  Cooperative = "Cooperative"
+}
+
+export enum PlotSize {
+  Small = "Small",
+  Large = "Large"
+}
+
+export type DocumentType = 
+  | 'Due Diligence Statement' 
+  | 'Supplier Declaration' 
+  | 'Risk Assessment' 
+  | 'GPS Report' 
+  | 'DDS' 
+  | 'Traceability Report' 
+  | 'Compliance Certificate';
+
+export interface ComplianceGap {
+  id: string;
+  area: string;
+  severity: 'Critical' | 'High' | 'Medium' | 'Low';
+  description: string;
+  impact: string;
+  requiredAction: string;
+}
+
+export interface ComplianceRecommendation {
+  id: string;
+  priority: 'Critical' | 'High' | 'Medium' | 'Low';
+  category: string;
+  title: string;
+  description: string;
+  estimatedCost: number;
+  estimatedTime: number;
 }
 
 export enum LandRecordType {
@@ -73,6 +103,8 @@ export interface ExporterFormData {
   companyName: string;
   productType: string;
   exportCountry: string;
+  supplierType?: SupplierType;
+
   
   // Assessment Logic Fields (Backward Compatibility)
   supplyChainType: 'Direct' | 'Indirect';
@@ -82,7 +114,7 @@ export interface ExporterFormData {
   traceabilitySystem: boolean;  // Kept for existing Assessment Page
   riskAssessmentConducted: boolean;
   deforestationFreeCert: boolean;
-
+  
   // New Pro Fields (Optional for now)
   isFarmKnown?: boolean;
   isGpsAvailable?: boolean;
@@ -92,31 +124,49 @@ export interface ExporterFormData {
   traceabilityLevel?: TraceabilityLevel | string; // Flexible type
   annualVolume?: string;
   supplyChainComplexity?: 'Simple' | 'Moderate' | 'Complex';
+  hasSupplierList: boolean;
+  hasGPSData: boolean;
+  hasLandRecords: boolean;
+  hasThirdPartyCert: boolean;
+  certificationBody?: string;
+  deforestationRiskRegion: boolean;
 }
 
 // --- COMPLIANCE RESULT ---
 export interface ComplianceScoreBreakdown {
-  countryRisk?: number;
-  commodityRisk?: number;
-  supplierRisk?: number;
-  traceabilityRisk?: number;
-  documentationRisk?: number;
+  traceabilityRisk: number;
+  documentationRisk: number;
+  gpsRisk: number;
+  certification: number;
+  riskMitigation: number;
+  countryRisk: number;
+  commodityRisk: number;
+  supplierRisk: number;
+  deforestationRisk: number;
+  supplyChainRisk: number;
 }
 
 export interface ComplianceResult {
+  id: string;
   score: number;
   riskLevel: RiskLevel;
   timestamp: string;
   missingGaps: string[];
-  recommendations: string[];
+  recommendations: ComplianceRecommendation[];
+  gaps: ComplianceGap[];
   estimatedTime: string;
-  
-  // Advanced Reporting
+  strengths: string[];
+
   scoreBreakdown?: ComplianceScoreBreakdown;
-  detailedBreakdown?: {
-    traceabilityScore: number;
-    documentationScore: number;
-  };
+  deforestationRisk: number;
+  supplyChainRisk: number;
+
+  nextSteps?: {
+    id: string;
+    title: string;
+    completed: boolean;
+    deadline?: string;
+  }[];
 }
 
 // --- SATELLITE ENGINE ---
@@ -140,21 +190,47 @@ export interface SatelliteAnalysisResult {
   message?: string;
 }
 
+
 // --- FARMERS & LAND RECORDS ---
+export interface FarmerCertification {
+  id: string;
+  name: string;
+  issuingBody: string;
+  issueDate: string;
+  expiryDate?: string;
+  certificateNumber?: string;
+}
+
 export interface FarmerRecord {
   id: string;
   name: string;
   farmLocation: string;
+  country?: string;
   gpsCoordinates: string;
   landArea: number;
-  status: 'Active' | 'Pending' | 'Inactive';
-  
-  // Pro Fields
-  country?: string;
-  landOwnershipType?: 'Owned' | 'Leased' | 'Community';
-  landRecordType?: LandRecordType; // Using the new Enum
+
+  landOwnershipType: 'Owned' | 'Leased' | 'Community';
+  status: 'Active' | 'Inactive' | 'Pending';
+
+  lastVerified: string;
+  verifiedBy?: string;
+
+  // Optional fields
+  registrationNumber?: string;
+  certifications?: FarmerCertification[];
+
+  // EUDR-specific
+  landRecordType?: string;
   landRecordFileName?: string;
-  lastVerified?: string;
+  hasHarvestRights?: boolean;
+  cropScientificName?: string;
+
+  // System & Metadata
+  createdAt?: string;
+  updatedAt?: string;
+  notes?: string;
+  deforestationCheckPassed?: boolean;
+  lastDeforestationCheck?: string;
 }
 
 // --- SUPPLIERS ---
@@ -172,6 +248,16 @@ export interface Supplier {
   contactPerson?: string;
   email?: string;
   phone?: string;
+  location?: string;
+  productType?: string;
+  gpsCoordinates?: string;
+  landArea?: number;
+  landRecords?: boolean;
+  notes?: string;
+  documents?: any[];
+  lastVerified?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 // --- DOCUMENTS ---
@@ -200,6 +286,7 @@ export interface DDSRequestData {
   invoiceNumber: string;
   buyerName: string;
   buyerAddress: string;
+  buyerCountry?: string;
   
   // Optional Fields
   certificationScheme?: string;
@@ -312,4 +399,55 @@ export interface BulkUploadResult {
   invalid_rows: number;
   errors: Array<{ row: number; error: string }>;
   shipment_id?: string;
+}
+
+// --- SATELLITE VERIFICATION TYPES ---
+export interface SatelliteVerification {
+  // Core Identity
+  id: string;
+  farmerId: string;
+  farmerName: string;
+  imageUrl?: string;
+  createdAt: string;
+
+    
+  // Location
+  latitude: number;
+  longitude: number;
+  coordinates?: { lat: number; lng: number };
+  
+  // Status
+  status: 'compliant' | 'risk' | 'pending' | 'error';
+  deforestationDetected: boolean;
+  verificationDate: string;
+  
+  // Risk Assessment
+  riskLevel?: 'low' | 'medium' | 'high';
+  riskScore?: number;
+  alertLevel?: 'none' | 'warning' | 'critical';
+  
+  // Forest Analysis
+  forestCoverChange?: number;
+  forestLossPercent?: number;
+  ndvi2020?: number;
+  ndvi2024?: number;
+  
+  // Confidence & Quality
+  confidence?: number;
+  message?: string;
+  
+  // Provider Info
+  satelliteProvider?: string;
+  imageDate?: string;
+  
+  // Additional Details
+  details?: {
+    landCoverType?: string;
+    vegetationIndex?: number;
+    changeDetected?: boolean;
+    analysisDate?: string;
+    imageResolution?: string;
+    cloudCoverage?: number;
+    [key: string]: any;
+  };
 }

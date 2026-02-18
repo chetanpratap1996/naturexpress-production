@@ -450,20 +450,20 @@ export const calculateComplianceScore = (data: ExporterFormData): ComplianceResu
   // TIME TO COMPLIANCE ESTIMATE
   // ============================================================================
   
-  let timeToCompliance = "Ready for EU Market";
+  let estimatedTime = "Ready for EU Market";
   let estimatedDays = 0;
   
   if (score < 40) {
-    timeToCompliance = "6+ months";
+    estimatedTime = "6+ months";
     estimatedDays = 180;
   } else if (score < 60) {
-    timeToCompliance = "3-5 months";
+    estimatedTime = "3-5 months";
     estimatedDays = 120;
   } else if (score < 80) {
-    timeToCompliance = "1-2 months";
+    estimatedTime = "1-2 months";
     estimatedDays = 45;
   } else if (score < 95) {
-    timeToCompliance = "2-4 weeks";
+    estimatedTime = "2-4 weeks";
     estimatedDays = 21;
   }
 
@@ -494,45 +494,49 @@ export const calculateComplianceScore = (data: ExporterFormData): ComplianceResu
     id: crypto.randomUUID(),
     score,
     riskLevel,
-    data,
     timestamp: new Date().toISOString(),
     
     // Structured data
     recommendations: structuredRecommendations,
     gaps: structuredGaps,
     strengths,
-    
-    // Simple lists for quick display
+
     missingGaps: gaps,
-    recommendedActions: [...new Set(actions)].slice(0, 8), // Deduplicate and limit
     
     // Score details
-    complianceProbability: score,
-    timeToCompliance,
-    estimatedTimeToCompliance: estimatedDays,
-    
+    estimatedTime,
+
+    // --- ADD THESE TWO MISSING FIELDS HERE ---
+    deforestationRisk: isHighDefRisk ? 30 : 0,
+    supplyChainRisk: breakdown.supplierRisk + breakdown.countryRisk,
+    // -----------------------------------------
+        
     // Detailed breakdown
     scoreBreakdown: {
-      traceability: 100 - breakdown.traceabilityRisk,
-      documentation: 100 - breakdown.documentationRisk,
-      gpsData: gpsAvailable ? 100 : 0,
+      traceabilityRisk: 100 - breakdown.traceabilityRisk,
+      documentationRisk: 100 - breakdown.documentationRisk,
+      gpsRisk: gpsAvailable ? 100 : 0,
       certification: data.hasThirdPartyCert ? 100 : 50,
       riskMitigation: 100 - breakdown.supplierRisk - breakdown.countryRisk,
-      
-      // New detailed fields
+
       countryRisk: breakdown.countryRisk,
       commodityRisk: breakdown.commodityRisk,
       supplierRisk: breakdown.supplierRisk,
-      traceabilityRisk: breakdown.traceabilityRisk,
-      documentationRisk: breakdown.documentationRisk,
+
+      deforestationRisk: isHighDefRisk ? 30 : 0,
+      supplyChainRisk: breakdown.supplierRisk + breakdown.countryRisk,
     },
-    
-    detailedBreakdown: breakdown,
     
     // Next steps (prioritized actions)
     nextSteps: structuredRecommendations
       .sort((a, b) => {
-        const priorityOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+        const priorityOrder: Record<'Critical' | 'High' | 'Medium' | 'Low', number> = {
+          Critical: 0,
+          High: 1,
+          Medium: 2,
+          Low: 3,
+        };
+
         return priorityOrder[a.priority] - priorityOrder[b.priority];
       })
       .slice(0, 5)

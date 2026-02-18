@@ -1,10 +1,27 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ComplianceResult, ExporterFormData, DocumentType, GeneratedDocument } from '@/types';
+import { ComplianceResult, ExporterFormData } from '@/types';
 import { FileText, Download, Loader2, FileCheck, AlertOctagon, XCircle, Share2, Check, ArrowLeft } from 'lucide-react';
 import { generateDocument } from '@/lib/geminiService';
 import { jsPDF } from 'jspdf';
+
+type DocumentType =
+  | 'Due Diligence Statement'
+  | 'Supplier Declaration'
+  | 'Risk Assessment'
+  | 'GPS Report';
+
+interface GeneratedDocument {
+  id: string;
+  type: DocumentType;
+  filename: string;
+  content: string;
+  generatedAt: string;
+  format: 'PDF' | 'DOCX' | 'TXT';
+  downloads: number;
+}
+
 
 interface Props {
   formData: ExporterFormData;

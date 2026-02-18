@@ -444,7 +444,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           user_id: user.id,
           name: farmer.name,
           farm_location: farmer.farmLocation,
-          country: farmer.country,
+          country: farmer,
           gps_coordinates: farmer.gpsCoordinates,
           land_area: farmer.landArea,
           land_record_type: farmer.landRecordType,

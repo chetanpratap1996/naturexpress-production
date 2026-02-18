@@ -48,11 +48,11 @@ const ReadinessResult: React.FC<Props> = ({ result, formData, onProceed, onRetak
 
   // Score breakdown for bar chart
   const breakdownData = [
-    { name: 'Traceability', val: result.scoreBreakdown?.traceability || 0, max: 25 },
-    { name: 'Documentation', val: result.scoreBreakdown?.documentation || 0, max: 20 },
-    { name: 'GPS Data', val: result.scoreBreakdown?.gpsData || 0, max: 25 },
-    { name: 'Certification', val: result.scoreBreakdown?.certification || 0, max: 15 },
-    { name: 'Risk Mitigation', val: result.scoreBreakdown?.riskMitigation || 0, max: 15 },
+    { name: 'Traceability', val: result.scoreBreakdown?.traceabilityRisk || 0, max: 25 },
+    { name: 'Documentation', val: result.scoreBreakdown?.documentationRisk || 0, max: 20 },
+    { name: 'GPS Risk', val: result.scoreBreakdown?.gpsRisk || 0, max: 25 },
+    { name: 'Deforestation', val: result.scoreBreakdown?.deforestationRisk || 0, max: 15 },
+    { name: 'Supply Chain', val: result.scoreBreakdown?.supplyChainRisk || 0, max: 15 },
   ];
 
   const handleDownloadReport = async () => {
@@ -143,8 +143,9 @@ const ReadinessResult: React.FC<Props> = ({ result, formData, onProceed, onRetak
 
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
-      result.gaps.forEach((gap) => {
-        const lines = doc.splitTextToSize(`• ${gap.description}`, pageWidth - margin * 2 - 10);
+      (result.gaps || []).forEach((gap: any) => {
+        const gapText = typeof gap === 'string' ? gap : (gap.description || gap.title || String(gap));
+        const lines = doc.splitTextToSize(`• ${gapText}`, pageWidth - margin * 2 - 10);
         doc.text(lines, margin + 5, y);
         y += lines.length * 5 + 2;
       });
@@ -163,8 +164,13 @@ const ReadinessResult: React.FC<Props> = ({ result, formData, onProceed, onRetak
 
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
-      result.recommendations.forEach((rec, i) => {
-        const text = doc.splitTextToSize(`${i + 1}. ${rec.title}: ${rec.description}`, pageWidth - margin * 2 - 10);
+      (result.recommendations || []).forEach((rec: any, i: number) => {
+        const recTitle = typeof rec === 'string' ? rec : (rec.title || rec.action || '');
+        const recDesc = typeof rec === 'string' ? '' : (rec.description || '');
+        const text = doc.splitTextToSize(
+          `${i + 1}. ${recTitle}${recDesc ? ': ' + recDesc : ''}`, 
+          pageWidth - margin * 2 - 10
+        );
         
         if (y + text.length * 5 > pageHeight - 30) {
           doc.addPage();
@@ -305,7 +311,7 @@ const ReadinessResult: React.FC<Props> = ({ result, formData, onProceed, onRetak
               {/* Quick Stats */}
               <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-gray-100">
                 <div>
-                  <p className="text-2xl font-black text-gray-900">{result.gaps.length}</p>
+                  <p className="text-2xl font-black text-gray-900">{(result.gaps || []).length}</p>
                   <p className="text-xs text-gray-500 font-medium uppercase">Gaps</p>
                 </div>
                 <div>
@@ -372,13 +378,16 @@ const ReadinessResult: React.FC<Props> = ({ result, formData, onProceed, onRetak
                   <h4 className="font-bold text-green-900">Strengths</h4>
                 </div>
                 <ul className="space-y-2">
-                  {result.strengths.map((strength, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm text-green-800">
-                      <CheckCircle size={16} className="shrink-0 mt-0.5 text-green-600" />
-                      <span>{strength}</span>
-                    </li>
-                  ))}
-                  {result.strengths.length === 0 && (
+                  {(result.strengths || []).map((strength: any, idx: number) => {
+                    const strengthText = typeof strength === 'string' ? strength : (strength.description || strength.title || String(strength));
+                    return (
+                      <li key={idx} className="flex items-start gap-2 text-sm text-green-800">
+                        <CheckCircle size={16} className="shrink-0 mt-0.5 text-green-600" />
+                        <span>{strengthText}</span>
+                      </li>
+                    );
+                  })}
+                  {(result.strengths || []).length === 0 && (
                     <li className="text-sm text-green-700 italic">No strengths identified yet</li>
                   )}
                 </ul>
@@ -391,13 +400,16 @@ const ReadinessResult: React.FC<Props> = ({ result, formData, onProceed, onRetak
                   <h4 className="font-bold text-red-900">Critical Gaps</h4>
                 </div>
                 <ul className="space-y-2">
-                  {result.gaps.slice(0, 3).map((gap, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm text-red-800">
-                      <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600" />
-                      <span>{gap.description}</span>
-                    </li>
-                  ))}
-                  {result.gaps.length === 0 && (
+                  {(result.gaps || []).slice(0, 3).map((gap: any, idx: number) => {
+                    const gapText = typeof gap === 'string' ? gap : (gap.description || gap.title || String(gap));
+                    return (
+                      <li key={idx} className="flex items-start gap-2 text-sm text-red-800">
+                        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600" />
+                        <span>{gapText}</span>
+                      </li>
+                    );
+                  })}
+                  {(result.gaps || []).length === 0 && (
                     <li className="text-sm text-red-700 italic">All criteria met!</li>
                   )}
                 </ul>
@@ -411,50 +423,57 @@ const ReadinessResult: React.FC<Props> = ({ result, formData, onProceed, onRetak
                 Recommended Action Plan
               </h3>
               <div className="space-y-4">
-                {result.recommendations.map((rec, idx) => (
-                  <div
-                    key={idx}
-                    className="flex gap-4 p-4 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors border border-gray-200"
-                  >
+                {(result.recommendations || []).map((rec: any, idx: number) => {
+                  const recTitle = typeof rec === 'string' ? rec : (rec.title || rec.action || 'Action required');
+                  const recDesc = typeof rec === 'string' ? '' : (rec.description || '');
+                  const recPriority = typeof rec === 'string' ? 'Medium' : (rec.priority || 'Medium');
+                  const recTime = typeof rec === 'string' ? null : (rec.estimatedTime || rec.timeframe);
+                  
+                  return (
                     <div
-                      className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${
-                        rec.priority === 'Critical'
-                          ? 'bg-red-100 text-red-700'
-                          : rec.priority === 'High'
-                          ? 'bg-orange-100 text-orange-700'
-                          : rec.priority === 'Medium'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-blue-100 text-blue-700'
-                      }`}
+                      key={idx}
+                      className="flex gap-4 p-4 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors border border-gray-200"
                     >
-                      {idx + 1}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="font-bold text-gray-900">{rec.title}</p>
-                        <span
-                          className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                            rec.priority === 'Critical'
-                              ? 'bg-red-100 text-red-700'
-                              : rec.priority === 'High'
-                              ? 'bg-orange-100 text-orange-700'
-                              : rec.priority === 'Medium'
-                              ? 'bg-yellow-100 text-yellow-700'
-                              : 'bg-blue-100 text-blue-700'
-                          }`}
-                        >
-                          {rec.priority}
-                        </span>
+                      <div
+                        className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${
+                          recPriority === 'Critical'
+                            ? 'bg-red-100 text-red-700'
+                            : recPriority === 'High'
+                            ? 'bg-orange-100 text-orange-700'
+                            : recPriority === 'Medium'
+                            ? 'bg-yellow-100 text-yellow-700'
+                            : 'bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {idx + 1}
                       </div>
-                      <p className="text-sm text-gray-600">{rec.description}</p>
-                      {rec.estimatedTime && (
-                        <p className="text-xs text-gray-500 mt-2">
-                          ⏱️ Estimated: {rec.estimatedTime} days
-                        </p>
-                      )}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="font-bold text-gray-900">{recTitle}</p>
+                          <span
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                              recPriority === 'Critical'
+                                ? 'bg-red-100 text-red-700'
+                                : recPriority === 'High'
+                                ? 'bg-orange-100 text-orange-700'
+                                : recPriority === 'Medium'
+                                ? 'bg-yellow-100 text-yellow-700'
+                                : 'bg-blue-100 text-blue-700'
+                            }`}
+                          >
+                            {recPriority}
+                          </span>
+                        </div>
+                        {recDesc && <p className="text-sm text-gray-600">{recDesc}</p>}
+                        {recTime && (
+                          <p className="text-xs text-gray-500 mt-2">
+                            ⏱️ Estimated: {recTime} days
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

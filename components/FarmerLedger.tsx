@@ -377,17 +377,17 @@ const FarmerLedger: React.FC<Props> = ({ onBack }) => {
                         <div className="flex items-center gap-2">
                           <FileText size={16} className="text-gray-400" />
                           <span className="text-gray-700 text-xs">
-                            {(farmer as any).landRecordType || farmer.landOwnershipType}
+                            {farmer.landRecordType || farmer.landOwnershipType}
                           </span>
-                          {(farmer as any).landRecordFileName && (
+                          {farmer.landRecordFileName && (
                             <span className="text-xs text-green-600 bg-green-50 px-1.5 py-0.5 rounded border border-green-100 max-w-[100px] truncate" title={(farmer as any).landRecordFileName}>
-                              {(farmer as any).landRecordFileName}
+                              {farmer.landRecordFileName}
                             </span>
                           )}
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        {(farmer as any).hasHarvestRights ? (
+                        {farmer.hasHarvestRights ? (
                           <span className="inline-flex items-center gap-1 text-green-700 bg-green-50 px-2 py-1 rounded-full text-xs font-medium">
                             <CheckCircle size={12} /> Verified
                           </span>

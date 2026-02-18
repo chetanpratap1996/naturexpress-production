@@ -71,20 +71,30 @@ const Questionnaire: React.FC<Props> = ({ onComplete }) => {
   const [plotSize, setPlotSize] = useState<'Small' | 'Large'>('Small');
   
   const [formData, setFormData] = useState<ExporterFormData>({
+    // Core Info
     companyName: '',
     exportCountry: 'Brazil',
     productType: 'Coffee',
+    
+    // Required Assessment Fields (from interface)
+    supplyChainType: 'Direct',
+    supplierCount: 0,
+    hasGPS: false,
+    hasPolygons: false,
+    traceabilitySystem: false,
+    riskAssessmentConducted: false,
+    deforestationFreeCert: false,
+    
+    // Additional Fields
     annualVolume: '',
     hasSupplierList: false,
     hasGPSData: false,
     hasLandRecords: false,
     hasThirdPartyCert: false,
     geolocationData: '',
-    supplierCount: 0,
     certificationBody: '',
     deforestationRiskRegion: false,
     supplyChainComplexity: 'Moderate',
-    traceabilitySystem: 'None',
   });
 
   const handleChange = <K extends keyof ExporterFormData>(
@@ -434,22 +444,34 @@ const Questionnaire: React.FC<Props> = ({ onComplete }) => {
                   <label className="block text-sm font-bold text-gray-700 mb-3">
                     Traceability System *
                   </label>
-                  <select
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 bg-white focus:ring-4 focus:ring-green-500/20 focus:border-green-500 outline-none transition-all"
-                    value={formData.traceabilitySystem}
-                    onChange={(e) =>
-                      handleChange(
-                        'traceabilitySystem',
-                        e.target.value as 'None' | 'Basic' | 'Advanced'
-                      )
-                    }
-                  >
-                    <option value="None">No system in place</option>
-                    <option value="Basic">Basic (Paper records, spreadsheets)</option>
-                    <option value="Advanced">
-                      Advanced (Digital platform, blockchain, etc.)
-                    </option>
-                  </select>
+                  <div className="space-y-3">
+                    <label className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
+                      <input
+                        type="radio"
+                        name="traceabilitySystem"
+                        checked={formData.traceabilitySystem === true}
+                        onChange={() => handleChange('traceabilitySystem', true)}
+                        className="w-5 h-5 text-green-600 focus:ring-green-500"
+                      />
+                      <div>
+                        <div className="font-semibold text-gray-900">Yes, we have a traceability system</div>
+                        <div className="text-sm text-gray-600">Digital platform, paper records, or spreadsheets</div>
+                      </div>
+                    </label>
+                    <label className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
+                      <input
+                        type="radio"
+                        name="traceabilitySystem"
+                        checked={formData.traceabilitySystem === false}
+                        onChange={() => handleChange('traceabilitySystem', false)}
+                        className="w-5 h-5 text-green-600 focus:ring-green-500"
+                      />
+                      <div>
+                        <div className="font-semibold text-gray-900">No system in place</div>
+                        <div className="text-sm text-gray-600">We don't track our supply chain yet</div>
+                      </div>
+                    </label>
+                  </div>
                 </div>
               </div>
             )}

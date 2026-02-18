@@ -18,35 +18,10 @@ export default function FarmerLedgerPage() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Mock Data for SaaS Demo
-  const farmers: FarmerRecord[] = [
-    {
-      id: 'frm_1',
-      name: 'Rajesh Kumar',
-      farmLocation: 'Coorg, Karnataka',
-      gpsCoordinates: '12.4244, 75.7382',
-      landArea: 4.5,
-      status: 'Active'
-    },
-    {
-      id: 'frm_2',
-      name: 'Sarah Silva',
-      farmLocation: 'Minas Gerais, Brazil',
-      gpsCoordinates: '-18.5122, -44.5550',
-      landArea: 12.2,
-      status: 'Active'
-    },
-    {
-      id: 'frm_3',
-      name: 'Nguyen Van Minh',
-      farmLocation: 'Dak Lak, Vietnam',
-      gpsCoordinates: '12.6667, 108.0500',
-      landArea: 2.1,
-      status: 'Pending'
-    }
-  ];
+  // Set up an empty state for your farmers
+  const [farmers, setFarmers] = useState<FarmerRecord[]>([]);
 
-  const filteredFarmers = farmers.filter(f => 
+    const filteredFarmers = farmers.filter(f => 
     f.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     f.farmLocation.toLowerCase().includes(searchTerm.toLowerCase())
   );

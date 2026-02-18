@@ -111,8 +111,8 @@ const SupplierManager: React.FC = () => {
       filtered = filtered.filter(
         (s) =>
           s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          s.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          s.productType.toLowerCase().includes(searchTerm.toLowerCase())
+          (s.location && s.location.toLowerCase().includes(searchTerm.toLowerCase())) ||
+          (s.productType && s.productType.toLowerCase().includes(searchTerm.toLowerCase()))
       );
     }
 
@@ -140,6 +140,9 @@ const SupplierManager: React.FC = () => {
       location: formData.location,
       country: formData.country || '',
       productType: formData.productType,
+      type: 'Farmer',
+      status: 'Active',
+      lastAssessmentDate: new Date().toISOString(),
       gpsAvailable: formData.gpsAvailable || false,
       gpsCoordinates: formData.gpsCoordinates,
       landArea: formData.landArea,

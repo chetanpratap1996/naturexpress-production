@@ -139,15 +139,26 @@ export default function ResultsPage() {
               <div className="divide-y divide-gray-100">
                 {recommendations.length > 0 ? (
                   recommendations.map((rec, i) => (
-                    <div key={i} className="p-6 flex gap-4 hover:bg-gray-50 transition-colors">
+                    // Use rec.id for the key if available, fallback to index
+                    <div key={rec.id || i} className="p-6 flex gap-4 hover:bg-gray-50 transition-colors">
                       <div className="shrink-0 mt-1">
                         <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">
                           {i + 1}
                         </div>
                       </div>
                       <div>
-                        <p className="text-gray-900 font-medium">{rec}</p>
-                        <button className="text-xs text-blue-600 font-bold mt-2 hover:underline">View Guide →</button>
+                        {/* Render the specific text properties of the object */}
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="text-gray-900 font-bold">{rec.title}</p>
+                          <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
+                            {rec.priority}
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-600">{rec.description}</p>
+                        
+                        <button className="text-xs text-blue-600 font-bold mt-3 hover:underline">
+                          View Guide →
+                        </button>
                       </div>
                     </div>
                   ))
