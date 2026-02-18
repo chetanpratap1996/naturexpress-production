@@ -25,7 +25,7 @@ const DDSGenerator: React.FC<Props> = ({ formData, companyName, onBack }) => {
   buyerAddress: '',
   companyName: '',
   countryOfProduction: '',
-});
+} as DDSRequestData);
 
 
   const handleInputChange = (field: keyof DDSRequestData, value: any) => {
