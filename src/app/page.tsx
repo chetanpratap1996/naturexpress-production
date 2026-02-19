@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { 
@@ -14,144 +14,182 @@ import {
   LayoutGrid,
   Menu,
   X,
-  Leaf // <--- ADDED THIS MISSING IMPORT
+  Leaf,
+  Loader2
 } from 'lucide-react';
 
 export default function LandingPage() {
   const router = useRouter();
-  const { login } = useApp();
+  const { login, user } = useApp();
   
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // ==========================================
+  // 1. SESSION HYDRATION (Critical Fix)
+  // ==========================================
+  useEffect(() => {
+    const checkAuth = () => {
+      // Check if user session exists in disk memory
+      const savedUser = localStorage.getItem('naturexpress_session');
+      if (savedUser || user) {
+        // Use replace instead of push to prevent "Back" button loops
+        router.replace('/dashboard');
+      } else {
+        setIsCheckingSession(false);
+      }
+    };
+    checkAuth();
+  }, [user, router]);
+
+  // ==========================================
+  // 2. AUTHENTICATION HANDLER
+  // ==========================================
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !company) return;
     
     setLoading(true);
-    // Simulate secure auth handshake
-    await new Promise(resolve => setTimeout(resolve, 1200));
     
-    login(email, company);
-    router.push('/dashboard');
+    try {
+      // Simulate enterprise secure handshake
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      
+      // PERSISTENCE: Save session to browser before navigating
+      localStorage.setItem('naturexpress_session', JSON.stringify({ email, company }));
+      
+      login(email, company);
+      router.push('/dashboard');
+    } catch (error) {
+      console.error("Auth Handshake Failed:", error);
+      setLoading(false);
+    }
   };
 
+  // Prevent "Flash of Unauthenticated Content"
+  if (isCheckingSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <Loader2 className="w-10 h-10 text-green-600 animate-spin" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 selection:bg-green-100 selection:text-green-900">
+    <div className="min-h-screen bg-white font-sans text-slate-900 selection:bg-green-100 selection:text-green-900 scroll-smooth">
       
       {/* --- NAVIGATION --- */}
-      <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100 transition-all duration-300">
+      <nav className="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl border-b border-slate-100 transition-all">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           
-          {/* Logo */}
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.scrollTo(0,0)}>
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>
             <img 
               src="https://naturexpress.in/wp-content/uploads/2025/07/Untitled-design-12-1.png" 
               alt="NatureXpress Logo" 
-              className="h-12 w-auto object-contain"
+              className="h-12 w-auto object-contain hover:opacity-80 transition-opacity"
             />
           </div>
 
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
+          <div className="hidden md:flex items-center gap-8 text-sm font-bold text-slate-600">
             <a href="#platform" className="hover:text-green-700 transition-colors">Platform</a>
             <a href="#compliance" className="hover:text-green-700 transition-colors">EUDR Compliance</a>
             <a href="#pricing" className="hover:text-green-700 transition-colors">Enterprise</a>
           </div>
 
-          {/* CTA Button */}
           <div className="hidden md:flex items-center gap-4">
-            <button className="text-sm font-bold text-slate-900 hover:text-green-700">Log In</button>
-            <button className="bg-slate-900 text-white px-5 py-2.5 rounded-full text-sm font-bold hover:bg-green-700 hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+            <button 
+              onClick={() => document.getElementById('login-card')?.scrollIntoView({behavior: 'smooth'})}
+              className="text-sm font-bold text-slate-900 hover:text-green-700"
+            >
+              Log In
+            </button>
+            <button className="bg-slate-900 text-white px-6 py-2.5 rounded-full text-sm font-extrabold hover:bg-green-700 hover:shadow-xl hover:shadow-green-900/20 transition-all transform hover:-translate-y-0.5">
               Book Demo
             </button>
           </div>
 
-          {/* Mobile Toggle */}
           <button className="md:hidden text-slate-900" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            {mobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
           </button>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile Menu Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden absolute top-20 left-0 w-full bg-white border-b border-slate-100 p-6 flex flex-col gap-4 shadow-xl">
-            <a href="#" className="text-lg font-semibold text-slate-800">Platform</a>
-            <a href="#" className="text-lg font-semibold text-slate-800">Solutions</a>
-            <button className="w-full bg-green-600 text-white py-3 rounded-xl font-bold">Get Started</button>
+          <div className="md:hidden absolute top-20 left-0 w-full bg-white border-b border-slate-100 p-8 flex flex-col gap-6 shadow-2xl animate-in slide-in-from-top">
+            <a href="#platform" className="text-xl font-bold text-slate-800" onClick={() => setMobileMenuOpen(false)}>Platform</a>
+            <a href="#compliance" className="text-xl font-bold text-slate-800" onClick={() => setMobileMenuOpen(false)}>Compliance</a>
+            <button className="w-full bg-green-600 text-white py-4 rounded-2xl font-extrabold text-lg shadow-lg">Get Started</button>
           </div>
         )}
       </nav>
 
       {/* --- HERO SECTION --- */}
-      <section className="relative pt-32 pb-24 overflow-hidden lg:pt-48 lg:pb-32">
-        {/* Background Gradients */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-[600px] h-[600px] bg-green-50 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-[500px] h-[500px] bg-blue-50 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
-
+      <section className="relative pt-32 pb-24 lg:pt-48 lg:pb-32 overflow-hidden">
+        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-[600px] h-[600px] bg-green-50 rounded-full blur-3xl opacity-40 pointer-events-none"></div>
+        
         <div className="max-w-7xl mx-auto px-6 relative z-10 grid lg:grid-cols-12 gap-16 items-center">
           
-          {/* Left: Value Proposition */}
-          <div className="lg:col-span-7 space-y-8 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-green-50 border border-green-100 text-green-800 text-xs font-bold uppercase tracking-wider mb-2">
-              <Globe size={12} className="text-green-600" />
-              EU Deforestation Regulation (EUDR) Ready
+          <div className="lg:col-span-7 space-y-8 text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-50 border border-green-100 text-green-800 text-[10px] font-black uppercase tracking-[0.2em]">
+              <Globe size={14} className="text-green-600" />
+              EUDR Article 9 & 10 Certified
             </div>
             
-            <h1 className="text-5xl lg:text-7xl font-extrabold text-slate-900 leading-[1.1] tracking-tight">
-              The Operating System for <br />
+            <h1 className="text-5xl lg:text-7xl font-black text-slate-900 leading-[1] tracking-tight">
+              The OS for <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-700 via-emerald-600 to-teal-500">
                 Sustainable Trade.
               </span>
             </h1>
             
-            <p className="text-xl text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-              NatureXpress provides the digital infrastructure to map supply chains, verify land via satellite, and generate EU-compliant Due Diligence Statements instantly.
+            <p className="text-xl text-slate-500 leading-relaxed max-w-xl font-medium">
+              Automated supply chain mapping, real-time satellite verification, and instant EU-compliant Due Diligence Statements.
             </p>
             
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
-              <div className="flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700">
-                <Satellite size={18} className="text-blue-600" /> Satellite Verification
+            <div className="flex flex-wrap items-center gap-4 pt-4">
+              <div className="flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-xl border border-slate-100 text-xs font-bold text-slate-600 shadow-sm">
+                <Satellite size={16} className="text-blue-500" /> Satellite View
               </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700">
-                <ShieldCheck size={18} className="text-green-600" /> Risk Analysis
+              <div className="flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-xl border border-slate-100 text-xs font-bold text-slate-600 shadow-sm">
+                <ShieldCheck size={16} className="text-green-500" /> Risk Analysis
               </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700">
-                <FileText size={18} className="text-purple-600" /> DDS Generation
+              <div className="flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-xl border border-slate-100 text-xs font-bold text-slate-600 shadow-sm">
+                <FileText size={16} className="text-purple-500" /> DDS Ready
               </div>
             </div>
           </div>
 
-          {/* Right: Login Card (Glassmorphism) */}
-          <div className="lg:col-span-5 relative">
-            <div className="absolute inset-0 bg-gradient-to-tr from-green-200 to-blue-200 rounded-[2rem] transform rotate-2 blur-sm opacity-60"></div>
-            <div className="bg-white/90 backdrop-blur-xl p-8 rounded-[2rem] shadow-2xl border border-white/50 relative">
-              <div className="mb-8">
-                <h3 className="text-2xl font-bold text-slate-900">Access Platform</h3>
-                <p className="text-slate-500 mt-1">Secure login for exporters & traders.</p>
+          {/* LOGIN CARD */}
+          <div id="login-card" className="lg:col-span-5 relative group">
+            <div className="absolute inset-0 bg-green-200/50 rounded-[2.5rem] transform rotate-3 blur-2xl opacity-40 group-hover:rotate-1 transition-transform duration-700"></div>
+            <div className="bg-white/80 backdrop-blur-2xl p-10 rounded-[2.5rem] shadow-2xl border border-white relative">
+              <div className="mb-10">
+                <h3 className="text-3xl font-black text-slate-900 tracking-tight">Access Portal</h3>
+                <p className="text-slate-500 font-medium mt-2">Sign in to your compliance suite.</p>
               </div>
 
-              <form onSubmit={handleLogin} className="space-y-5">
+              <form onSubmit={handleLogin} className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase text-slate-500 tracking-wider">Company Name</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Business Entity</label>
                   <input 
                     type="text" 
-                    required
-                    placeholder="e.g. Organic Exports Ltd."
-                    className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all font-medium text-slate-900"
+                    required 
+                    placeholder="Legal Company Name"
+                    className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-4 focus:ring-green-500/10 focus:border-green-500 outline-none transition-all font-bold text-slate-900"
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase text-slate-500 tracking-wider">Business Email</label>
+                  <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Corporate Email</label>
                   <input 
                     type="email" 
-                    required
+                    required 
                     placeholder="name@company.com"
-                    className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all font-medium text-slate-900"
+                    className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-4 focus:ring-green-500/10 focus:border-green-500 outline-none transition-all font-bold text-slate-900"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -160,20 +198,20 @@ export default function LandingPage() {
                 <button 
                   type="submit" 
                   disabled={loading}
-                  className="w-full py-4 bg-slate-900 text-white rounded-xl font-bold text-lg hover:bg-green-700 hover:shadow-green-900/20 hover:shadow-xl transition-all flex items-center justify-center gap-2 group"
+                  className="w-full py-5 bg-slate-900 text-white rounded-2xl font-black text-lg hover:bg-green-700 hover:shadow-2xl hover:shadow-green-900/30 transition-all flex items-center justify-center gap-3 group disabled:opacity-70 active:scale-[0.98]"
                 >
                   {loading ? (
-                    <span className="flex items-center gap-2"><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Connecting...</span>
+                    <Loader2 className="animate-spin" size={24} />
                   ) : (
-                    <>Launch Dashboard <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" /></>
+                    <>Launch Dashboard <ArrowRight size={22} className="group-hover:translate-x-1 transition-transform" /></>
                   )}
                 </button>
               </form>
 
-              <div className="mt-6 pt-6 border-t border-slate-100 text-center">
-                <p className="text-xs text-slate-400">
-                  By logging in, you agree to our <a href="#" className="underline hover:text-slate-600">Terms</a> and <a href="#" className="underline hover:text-slate-600">GDPR Policy</a>.
-                </p>
+              <div className="mt-8 pt-6 border-t border-slate-100 flex items-center justify-center gap-6 opacity-40">
+                <Globe size={18} />
+                <ShieldCheck size={18} />
+                <Satellite size={18} />
               </div>
             </div>
           </div>
@@ -181,132 +219,92 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* --- LOGO STRIP --- */}
-      <section className="py-10 border-y border-slate-100 bg-slate-50/50">
+      {/* --- TRUST SECTION --- */}
+      <section className="py-12 border-y border-slate-50 bg-slate-50/30">
         <div className="max-w-7xl mx-auto px-6 text-center">
-          <p className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-6">Trusted by sustainable brands worldwide</p>
-          <div className="flex flex-wrap justify-center items-center gap-12 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
-            {/* Mock Logos for Professional Look */}
-            <div className="text-xl font-black text-slate-800">AGRO<span className="text-green-600">CORP</span></div>
-            <div className="text-xl font-bold text-slate-800 flex items-center gap-1"><Globe size={24}/> GLOBAL<span className="font-light">TRADE</span></div>
-            <div className="text-xl font-serif font-bold text-slate-800 italic">EcoBean</div>
-            <div className="text-xl font-bold text-slate-800 flex items-center gap-1"><Leaf size={24}/> GreenChain</div>
-            <div className="text-xl font-mono font-bold text-slate-800">PURE<span className="text-green-600">SOURCE</span></div>
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] mb-8">Infrastructure for Global Commodities</p>
+          <div className="flex flex-wrap justify-center items-center gap-16 opacity-40 grayscale contrast-125">
+             <div className="text-2xl font-black italic tracking-tighter">AGRO-SYS</div>
+             <div className="text-2xl font-serif font-black">EcoSource</div>
+             <div className="text-2xl font-mono font-black">V-TRADE</div>
+             <div className="text-2xl font-black tracking-widest">PURE-LOGIC</div>
           </div>
         </div>
       </section>
 
-      {/* --- FEATURE BENTO GRID --- */}
-      <section id="platform" className="py-24 bg-white">
+      {/* --- FEATURE GRID --- */}
+      <section id="platform" className="py-32 bg-white">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">Complete EUDR Compliance Suite</h2>
-            <p className="text-lg text-slate-600">Eliminate the risk of non-compliance. Our platform unifies geolocation data, risk assessments, and documentation into a single workflow.</p>
-          </div>
-
           <div className="grid md:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-100 hover:border-green-200 transition-colors group">
-              <div className="w-14 h-14 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-sm">
-                <Satellite size={28} />
+            <div className="p-10 bg-slate-50 rounded-[2.5rem] border border-slate-100 hover:border-green-200 transition-colors">
+              <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-8 shadow-inner">
+                <Satellite size={32} />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">OrbitalView™ Engine</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Check deforestation status using real-time Sentinel-2 imagery. Verify plot history back to the 2020 cutoff date with 99% accuracy.
+              <h3 className="text-2xl font-black text-slate-900 mb-4 tracking-tight">Orbital Analysis</h3>
+              <p className="text-slate-500 font-medium leading-relaxed">
+                Sentinel-2 powered monitoring tracks every plot. Verify zero-deforestation back to the Dec 2020 cutoff with audit-proof data.
+              </p>
+            </div>
+            
+            <div className="p-10 bg-slate-50 rounded-[2.5rem] border border-slate-100 hover:border-emerald-200 transition-colors">
+              <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-8 shadow-inner">
+                <LayoutGrid size={32} />
+              </div>
+              <h3 className="text-2xl font-black text-slate-900 mb-4 tracking-tight">Traceability Map</h3>
+              <p className="text-slate-500 font-medium leading-relaxed">
+                Connect individual farmers to final shipments. Manage polygons, farmer IDs, and legality documentation in one secure ledger.
               </p>
             </div>
 
-            {/* Feature 2 */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-100 hover:border-purple-200 transition-colors group">
-              <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-sm">
-                <LayoutGrid size={28} />
+            <div className="p-10 bg-slate-50 rounded-[2.5rem] border border-slate-100 hover:border-purple-200 transition-colors">
+              <div className="w-16 h-16 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-8 shadow-inner">
+                <FileText size={32} />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Supply Chain Mapping</h3>
-              <p className="text-slate-600 leading-relaxed">
-                Trace commodities from the exact plot of land to the final shipment. Manage thousands of suppliers and polygons effortlessly.
+              <h3 className="text-2xl font-black text-slate-900 mb-4 tracking-tight">Auto-DDS Engine</h3>
+              <p className="text-slate-500 font-medium leading-relaxed">
+                Generate compliant Due Diligence Statements in minutes. Direct integration with TRACES-NT for seamless export declarations.
               </p>
             </div>
-
-            {/* Feature 3 */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-100 hover:border-green-200 transition-colors group">
-              <div className="w-14 h-14 bg-green-100 text-green-700 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-sm">
-                <FileText size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">Auto-Generate DDS</h3>
-              <p className="text-slate-600 leading-relaxed">
-                One-click generation of Due Diligence Statements (DDS) ready for submission to the EU Traces system. Reduce manual paperwork by 90%.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* --- STATS SECTION --- */}
-      <section className="py-20 bg-slate-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1518173946687-a4c88928d9f3?q=80&w=2000')] bg-cover bg-center opacity-10 mix-blend-overlay"></div>
-        <div className="max-w-7xl mx-auto px-6 relative z-10 grid md:grid-cols-4 gap-12 text-center">
-          <div>
-            <div className="text-4xl font-extrabold text-green-400 mb-2">2M+</div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Hectares Monitored</div>
-          </div>
-          <div>
-            <div className="text-4xl font-extrabold text-blue-400 mb-2">50k+</div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Polygons Verified</div>
-          </div>
-          <div>
-            <div className="text-4xl font-extrabold text-purple-400 mb-2">100%</div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Audit Success Rate</div>
-          </div>
-          <div>
-            <div className="text-4xl font-extrabold text-yellow-400 mb-2">Article 9</div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Full Compliance</div>
           </div>
         </div>
       </section>
 
       {/* --- FOOTER --- */}
-      <footer className="bg-white border-t border-slate-200 pt-16 pb-8">
-        <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-12 mb-12">
-          <div className="col-span-1 md:col-span-2">
-            <img 
-              src="https://naturexpress.in/wp-content/uploads/2025/07/Untitled-design-12-1.png" 
-              alt="NatureXpress Logo" 
-              className="h-10 w-auto mb-6"
-            />
-            <p className="text-slate-500 max-w-sm">
-              NatureXpress is the leading compliance platform for sustainable supply chains. We help businesses meet EUDR requirements with technology-first solutions.
-            </p>
+      <footer className="bg-white border-t border-slate-100 pt-20 pb-10">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid md:grid-cols-4 gap-12 pb-16 border-b border-slate-50">
+            <div className="col-span-2">
+              <img src="https://naturexpress.in/wp-content/uploads/2025/07/Untitled-design-12-1.png" alt="NatureXpress" className="h-10 w-auto mb-6" />
+              <p className="text-slate-500 font-medium max-w-xs leading-relaxed">
+                Enabling frictionless global trade through environmental intelligence. NatureXpress Technologies Pvt Ltd.
+              </p>
+            </div>
+            <div>
+              <h4 className="font-black text-slate-900 text-xs uppercase tracking-widest mb-6">Platform</h4>
+              <ul className="space-y-4 text-slate-500 text-sm font-bold">
+                <li><a href="#" className="hover:text-green-700 transition-colors">Satellite API</a></li>
+                <li><a href="#" className="hover:text-green-700 transition-colors">DDS Generator</a></li>
+                <li><a href="#" className="hover:text-green-700 transition-colors">Compliance Guide</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-black text-slate-900 text-xs uppercase tracking-widest mb-6">Company</h4>
+              <ul className="space-y-4 text-slate-500 text-sm font-bold">
+                <li><a href="/privacy" className="hover:text-green-700 transition-colors">Privacy</a></li>
+                <li><a href="/terms" className="hover:text-green-700 transition-colors">Terms</a></li>
+                <li><a href="mailto:support@naturexpress.in" className="hover:text-green-700 transition-colors">Support</a></li>
+              </ul>
+            </div>
           </div>
-          <div>
-            <h4 className="font-bold text-slate-900 mb-4">Product</h4>
-            <ul className="space-y-3 text-slate-500 text-sm">
-              <li><a href="#" className="hover:text-green-700">Features</a></li>
-              <li><a href="#" className="hover:text-green-700">Satellite API</a></li>
-              <li><a href="#" className="hover:text-green-700">Pricing</a></li>
-              <li><a href="#" className="hover:text-green-700">Enterprise</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold text-slate-900 mb-4">Legal</h4>
-            <ul className="space-y-3 text-slate-500 text-sm">
-              <li><a href="/privacy" className="hover:text-green-700">Privacy Policy</a></li>
-              <li><a href="/terms" className="hover:text-green-700">Terms of Service</a></li>
-              <li><a href="#" className="hover:text-green-700">Security</a></li>
-              <li><a href="#" className="hover:text-green-700">EUDR Guide</a></li>
-            </ul>
-          </div>
-        </div>
-        <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="text-slate-400 text-sm">
-            © 2024 NatureXpress Technologies. All rights reserved.
-          </div>
-          <div className="flex gap-6">
-            <TrendingUp size={20} className="text-slate-400 hover:text-slate-600 cursor-pointer" />
-            <Globe size={20} className="text-slate-400 hover:text-slate-600 cursor-pointer" />
+          <div className="pt-10 flex flex-col md:flex-row justify-between items-center gap-6">
+            <p className="text-slate-400 text-[10px] font-black tracking-widest uppercase">© 2024 NatureXpress Technologies. All Rights Reserved.</p>
+            <div className="flex gap-6 opacity-30">
+              <TrendingUp size={20} />
+              <Globe size={20} />
+            </div>
           </div>
         </div>
       </footer>
-
     </div>
   );
 }
