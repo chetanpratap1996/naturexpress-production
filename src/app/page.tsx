@@ -32,18 +32,34 @@ export default function LandingPage() {
   // 1. SESSION HYDRATION (Critical Fix)
   // ==========================================
   useEffect(() => {
-    const checkAuth = () => {
-      // Check if user session exists in disk memory
-      const savedUser = localStorage.getItem('naturexpress_session');
-      if (savedUser || user) {
-        // Use replace instead of push to prevent "Back" button loops
-        router.replace('/dashboard');
-      } else {
+  const checkAuth = async () => {
+    const savedUser = localStorage.getItem('naturexpress_session');
+    
+    if (savedUser) {
+      try {
+        const userData = JSON.parse(savedUser);
+        
+        // CRITICAL: Hydrate context BEFORE redirecting
+        if (!user) {
+          await login(userData.email, userData.company);
+        }
+        
+        // Small delay to let context update
+        setTimeout(() => {
+          router.replace('/dashboard');
+        }, 100);
+      } catch (error) {
+        console.error('Session restore failed:', error);
+        localStorage.removeItem('naturexpress_session');
         setIsCheckingSession(false);
       }
-    };
-    checkAuth();
-  }, [user, router]);
+    } else {
+      setIsCheckingSession(false);
+    }
+  };
+  
+  checkAuth();
+}, [router]); // Remove 'user' from dependencies to prevent re-runs
 
   // ==========================================
   // 2. AUTHENTICATION HANDLER
