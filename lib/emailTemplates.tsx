@@ -91,7 +91,7 @@ export function PaymentReceiptEmail({
 
           {/* CTA Button */}
           <Section style={buttonSection}>
-            <Link href="https://naturexpress.com/shipments/list" style={button}>
+            <Link href="https://eudr.naturexpress.in/shipments/list" style={button}>
               View My Shipments
             </Link>
           </Section>
@@ -100,8 +100,8 @@ export function PaymentReceiptEmail({
           <Section style={footer}>
             <Text style={footerText}>
               If you have any questions, contact us at{' '}
-              <Link href="mailto:support@naturexpress.com" style={footerLink}>
-                support@naturexpress.com
+              <Link href="mailto:support@eudr.naturexpress.in" style={footerLink}>
+                support@eudr.naturexpress.in
               </Link>
             </Text>
             <Text style={footerCopyright}>
@@ -182,7 +182,7 @@ export function ShipmentReadyEmail({
               Complete payment to download your compliance package:
             </Text>
             <Link 
-              href={`https://naturexpress.com/shipments/${shipmentId}`} 
+              href={`https://eudr.naturexpress.in/shipments/${shipmentId}`} 
               style={button}
             >
               Pay & Download Package
@@ -193,8 +193,8 @@ export function ShipmentReadyEmail({
           <Section style={footer}>
             <Text style={footerText}>
               Need help? Contact us at{' '}
-              <Link href="mailto:support@naturexpress.com" style={footerLink}>
-                support@naturexpress.com
+              <Link href="mailto:support@eudr.naturexpress.in" style={footerLink}>
+                support@eudr.naturexpress.in
               </Link>
             </Text>
             <Text style={footerCopyright}>

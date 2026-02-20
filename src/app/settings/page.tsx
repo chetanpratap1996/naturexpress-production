@@ -314,7 +314,7 @@ export default function SettingsPage() {
             Integrate NatureXpress with your existing systems using our API
           </p>
           <button
-            onClick={() => alert('API access coming soon! Contact support@naturexpress.com for early access.')}
+            onClick={() => alert('API access coming soon! Contact support@eudr.naturexpress.in for early access.')}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
           >
             Request API Access

@@ -156,7 +156,7 @@ export default function ShipmentsPage() {
 
   const downloadTemplate = () => {
     const template = `Farmer Name,Village,District,State,GPS Latitude,GPS Longitude,Land Area (Hectares),Plot Number,Survey Number,Phone,Crop Type
-Rajesh Kumar,Kadakola,Chikmagalur,Karnataka,13.3161,75.7720,2.5,Plot-001,Survey-123,9876543210,Coffee
+Rajesh Kumar,Kadakola,Chikmagalur,Karnataka,13.3161,75.7720,2.5,Plot-001,Survey-123,8077170715,Coffee
 Priya Devi,Mudigere,Hassan,Karnataka,13.1333,75.6333,1.8,Plot-002,Survey-124,9876543211,Coffee
 Manjunath,Sakleshpur,Hassan,Karnataka,12.9411,75.7847,3.2,Plot-003,Survey-125,9876543212,Coffee`;
 

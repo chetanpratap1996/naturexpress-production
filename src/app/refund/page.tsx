@@ -62,7 +62,7 @@ export default function RefundPage() {
             {[
               { icon: '✅', title: '7-Day Window', desc: 'Refund requests accepted within 7 days of payment', color: 'green' },
               { icon: '⏱️', title: '7-14 Days', desc: 'Refund processed back to original payment method', color: 'blue' },
-              { icon: '📧', title: 'Easy Process', desc: 'Email refund@naturexpress.com to initiate', color: 'purple' },
+              { icon: '📧', title: 'Easy Process', desc: 'Email refund@eudr.naturexpress.in to initiate', color: 'purple' },
             ].map((item, i) => (
               <div key={i} className={`bg-white rounded-2xl border-2 p-5 text-center shadow-sm ${
                 item.color === 'green' ? 'border-green-200' :
@@ -186,7 +186,7 @@ export default function RefundPage() {
                   {
                     step: '1',
                     title: 'Contact Us by Email',
-                    desc: 'Send an email to refund@naturexpress.com with subject line "Refund Request - [Your Shipment Name]"',
+                    desc: 'Send an email to refund@eudr.naturexpress.in with subject line "Refund Request - [Your Shipment Name]"',
                     detail: 'Include: Your registered email, Invoice number, Shipment name, Reason for refund',
                   },
                   {
@@ -262,9 +262,9 @@ export default function RefundPage() {
               <div className="space-y-3 text-gray-700">
                 <p className="flex items-center gap-2">
                   📧 <strong>Refund Email:</strong>
-                  <span className="text-blue-600 font-semibold">refund@naturexpress.com</span>
+                  <span className="text-blue-600 font-semibold">refund@eudr.naturexpress.in</span>
                 </p>
-                <p>📞 <strong>Phone:</strong> +91 98765 43210 (Mon-Fri, 9 AM - 6 PM IST)</p>
+                <p>📞 <strong>Phone:</strong> +91 80771 70715 (Mon-Fri, 9 AM - 6 PM IST)</p>
                 <p>⏰ <strong>Support Hours:</strong> Monday to Friday, 9:00 AM - 6:00 PM IST</p>
                 <p>📅 <strong>Response Time:</strong> Within 1-2 business days</p>
               </div>
@@ -276,7 +276,7 @@ export default function RefundPage() {
                   Contact Support
                 </button>
                 <a
-                  href="mailto:refund@naturexpress.com"
+                  href="mailto:refund@eudr.naturexpress.in"
                   className="px-6 py-2 border-2 border-orange-600 text-orange-600 rounded-lg font-semibold hover:bg-orange-50 transition-colors"
                 >
                   Email Us

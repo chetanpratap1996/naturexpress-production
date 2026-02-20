@@ -386,7 +386,7 @@ export default function ProfilePage() {
                 value={formData.companyPhone}
                 onChange={handleInputChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
-                placeholder="+91 98765 43210"
+                placeholder="+91 80771 70715"
               />
             </div>
 

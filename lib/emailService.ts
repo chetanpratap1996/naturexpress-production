@@ -1,8 +1,39 @@
-import { Resend } from 'resend';
-import { render } from '@react-email/render';
-import { PaymentReceiptEmail, ShipmentReadyEmail } from './emailTemplates';
+"use client";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// CRITICAL: This must be a client component to avoid server-side evaluation issues
+import { Resend } from 'resend';
+
+// Safe environment variable access
+const getResendKey = () => {
+  if (typeof window === 'undefined') {
+    // Server-side - should never happen with "use client" but safety first
+    return null;
+  }
+  // Client-side - check if key is available
+  return process.env.NEXT_PUBLIC_RESEND_API_KEY || null;
+};
+
+// Lazy initialization - only create Resend when actually needed
+let resendInstance: Resend | null = null;
+
+const getResend = () => {
+  if (resendInstance) return resendInstance;
+  
+  const key = getResendKey();
+  if (!key) {
+    console.warn('⚠️  RESEND_API_KEY not configured');
+    return null;
+  }
+  
+  try {
+    resendInstance = new Resend(key);
+    console.log('✅ Resend initialized');
+    return resendInstance;
+  } catch (error) {
+    console.error('Failed to initialize Resend:', error);
+    return null;
+  }
+};
 
 export interface SendPaymentReceiptParams {
   to: string;
@@ -15,40 +46,56 @@ export interface SendPaymentReceiptParams {
   invoiceAttachment?: Buffer;
 }
 
+export interface SendShipmentReadyParams {
+  to: string;
+  companyName: string;
+  shipmentName: string;
+  farmerCount: number;
+  compliantCount: number;
+  shipmentId: string;
+}
+
+export interface SendShipmentCreatedParams {
+  to: string;
+  companyName: string;
+  shipmentName: string;
+  farmerCount: number;
+  shipmentId: string;
+}
+
 export async function sendPaymentReceiptEmail(params: SendPaymentReceiptParams) {
+  const resend = getResend();
+  if (!resend) {
+    console.log('📧 [SIMULATED] Payment receipt email to:', params.to);
+    return { success: true, simulated: true };
+  }
+  
   try {
-    const emailHtml = render(
-      PaymentReceiptEmail({
-        companyName: params.companyName,
-        invoiceNumber: params.invoiceNumber,
-        amount: params.amount,
-        paymentId: params.paymentId,
-        shipmentName: params.shipmentName,
-        farmerCount: params.farmerCount,
-      })
-    );
-
-    const attachments = params.invoiceAttachment
-      ? [
-          {
-            filename: `Invoice_${params.invoiceNumber}.pdf`,
-            content: params.invoiceAttachment,
-          },
-        ]
-      : [];
-
-    const emailData: any = {
-      from: 'NatureXpress <noreply@naturexpress.com>',
+    const { data, error } = await resend.emails.send({
+      from: 'NatureXpress <noreply@eudr.naturexpress.in>',
       to: params.to,
       subject: `Payment Successful - Invoice ${params.invoiceNumber}`,
-      html: emailHtml,
-    };
-
-    if (attachments.length > 0) {
-      emailData.attachments = attachments;
-    }
-
-    const { data, error } = await resend.emails.send(emailData);
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: #16a34a; color: white; padding: 30px; text-align: center;">
+            <h1>Payment Successful!</h1>
+          </div>
+          <div style="padding: 30px;">
+            <p>Hi ${params.companyName},</p>
+            <p>Your payment has been successfully processed.</p>
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h3>Payment Details</h3>
+              <p><strong>Invoice:</strong> ${params.invoiceNumber}</p>
+              <p><strong>Amount:</strong> ₹${params.amount.toLocaleString('en-IN')}</p>
+              <p><strong>Payment ID:</strong> ${params.paymentId}</p>
+              <p><strong>Shipment:</strong> ${params.shipmentName}</p>
+              <p><strong>Farmers:</strong> ${params.farmerCount}</p>
+            </div>
+            <p>Best regards,<br>The NatureXpress Team</p>
+          </div>
+        </div>
+      `,
+    });
 
     if (error) {
       console.error('Error sending payment receipt email:', error);
@@ -63,35 +110,43 @@ export async function sendPaymentReceiptEmail(params: SendPaymentReceiptParams) 
   }
 }
 
-export interface SendShipmentReadyParams {
-  to: string;
-  companyName: string;
-  shipmentName: string;
-  farmerCount: number;
-  compliantCount: number;
-  shipmentId: string;
-}
-
 export async function sendShipmentReadyEmail(params: SendShipmentReadyParams) {
+  const resend = getResend();
+  if (!resend) {
+    console.log('📧 [SIMULATED] Shipment ready email to:', params.to);
+    return { success: true, simulated: true };
+  }
+  
   try {
-    const emailHtml = render(
-      ShipmentReadyEmail({
-        companyName: params.companyName,
-        shipmentName: params.shipmentName,
-        farmerCount: params.farmerCount,
-        compliantCount: params.compliantCount,
-        shipmentId: params.shipmentId,
-      })
-    );
-
-    const emailData: any = {
-      from: 'NatureXpress <noreply@naturexpress.com>',
+    const { data, error } = await resend.emails.send({
+      from: 'NatureXpress <noreply@eudr.naturexpress.in>',
       to: params.to,
       subject: `Your shipment "${params.shipmentName}" is ready!`,
-      html: emailHtml,
-    };
-
-    const { data, error } = await resend.emails.send(emailData);
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: #1d4ed8; color: white; padding: 30px; text-align: center;">
+            <h1>Your Shipment is Ready! 🎉</h1>
+          </div>
+          <div style="padding: 30px;">
+            <p>Hi ${params.companyName},</p>
+            <p>Great news! Your shipment "${params.shipmentName}" has been processed.</p>
+            <div style="background: #dbeafe; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h3>Verification Results</h3>
+              <p><strong>Total Farmers:</strong> ${params.farmerCount}</p>
+              <p><strong>Compliant:</strong> ${params.compliantCount}</p>
+              <p><strong>Rate:</strong> ${((params.compliantCount / params.farmerCount) * 100).toFixed(1)}%</p>
+            </div>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="https://eudr.naturexpress.in/shipments/${params.shipmentId}" 
+                 style="background: #1d4ed8; color: white; padding: 14px 30px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold;">
+                Download Package
+              </a>
+            </div>
+            <p>Best regards,<br>The NatureXpress Team</p>
+          </div>
+        </div>
+      `,
+    });
 
     if (error) {
       console.error('Error sending shipment ready email:', error);
@@ -106,38 +161,31 @@ export async function sendShipmentReadyEmail(params: SendShipmentReadyParams) {
   }
 }
 
-// Welcome email for new users
 export async function sendWelcomeEmail(to: string, companyName: string) {
+  const resend = getResend();
+  if (!resend) {
+    console.log('📧 [SIMULATED] Welcome email to:', to);
+    return { success: true, simulated: true };
+  }
+  
   try {
-    const emailData: any = {
-      from: 'NatureXpress <noreply@naturexpress.com>',
+    const { data, error } = await resend.emails.send({
+      from: 'NatureXpress <noreply@eudr.naturexpress.in>',
       to: to,
       subject: 'Welcome to NatureXpress! 🌱',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <div style="background: #16a34a; color: white; padding: 30px; text-align: center;">
-            <h1 style="margin: 0;">Welcome to NatureXpress!</h1>
+            <h1>Welcome to NatureXpress!</h1>
           </div>
           <div style="padding: 30px;">
             <p>Hi ${companyName},</p>
             <p>Thank you for signing up! We're excited to help you achieve EUDR compliance.</p>
-            <p><strong>What you can do now:</strong></p>
-            <ul>
-              <li>Upload your first farmer CSV file</li>
-              <li>Get automatic satellite verification</li>
-              <li>Download professional compliance packages</li>
-            </ul>
-            <p>Need help getting started? Check out our quick start guide.</p>
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="https://naturexpress.com/shipments" style="background: #16a34a; color: white; padding: 14px 30px; text-decoration: none; border-radius: 8px; display: inline-block;">Create Your First Shipment</a>
-            </div>
             <p>Best regards,<br>The NatureXpress Team</p>
           </div>
         </div>
       `,
-    };
-
-    const { data, error } = await resend.emails.send(emailData);
+    });
 
     if (error) {
       console.error('Error sending welcome email:', error);
@@ -151,77 +199,39 @@ export async function sendWelcomeEmail(to: string, companyName: string) {
   }
 }
 
-/* =========================
-   ADD THIS AT THE END
-   (TOP LEVEL — NOT INSIDE ANY FUNCTION)
-========================= */
-
-export interface SendShipmentCreatedParams {
-  to: string;
-  companyName: string;
-  shipmentName: string;
-  farmerCount: number;
-  shipmentId: string;
-}
-
 export async function sendShipmentCreatedEmail(params: SendShipmentCreatedParams) {
+  const resend = getResend();
+  if (!resend) {
+    console.log('📧 [SIMULATED] Shipment created email to:', params.to);
+    return { success: true, simulated: true };
+  }
+  
   try {
-    const emailData: any = {
-      from: 'NatureXpress <noreply@naturexpress.com>',
+    const { data, error } = await resend.emails.send({
+      from: 'NatureXpress <noreply@eudr.naturexpress.in>',
       to: params.to,
       subject: `Shipment "${params.shipmentName}" Created Successfully`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <div style="background: #1d4ed8; color: white; padding: 30px; text-align: center;">
-            <h1 style="margin: 0;">Shipment Created!</h1>
+            <h1>Shipment Created!</h1>
           </div>
-          <div style="padding: 30px; background: white;">
-            <p style="font-size: 16px;">Hi ${params.companyName},</p>
-            
-            <p style="font-size: 16px;">
-              Your shipment <strong>"${params.shipmentName}"</strong> has been created successfully.
-            </p>
-            
-            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <h3 style="margin-top: 0; color: #1d4ed8;">Shipment Details</h3>
-              <p style="margin: 8px 0;"><strong>Shipment Name:</strong> ${params.shipmentName}</p>
-              <p style="margin: 8px 0;"><strong>Farmers Uploaded:</strong> ${params.farmerCount}</p>
-              <p style="margin: 8px 0;"><strong>Status:</strong> Processing</p>
-            </div>
-            
-            <p style="font-size: 16px;"><strong>What's happening now:</strong></p>
-            <ul style="font-size: 15px; line-height: 1.8;">
-              <li>📡 Satellite verification is running (takes 2-5 minutes)</li>
-              <li>🗺️ GPS coordinates being validated</li>
-              <li>🌳 Checking for deforestation since Dec 2020</li>
-            </ul>
-            
-            <p style="font-size: 16px;">
-              You'll receive another email when satellite verification is complete!
-            </p>
-            
+          <div style="padding: 30px;">
+            <p>Hi ${params.companyName},</p>
+            <p>Your shipment "${params.shipmentName}" has been created successfully.</p>
+            <p><strong>Farmers Uploaded:</strong> ${params.farmerCount}</p>
+            <p>Satellite verification is now running (takes 2-5 minutes).</p>
             <div style="text-align: center; margin: 30px 0;">
-              <a href="https://naturexpress.com/shipments/${params.shipmentId}" 
+              <a href="https://eudr.naturexpress.in/shipments/${params.shipmentId}" 
                  style="background: #1d4ed8; color: white; padding: 14px 30px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold;">
-                View Shipment Details
+                View Shipment
               </a>
             </div>
-            
-            <p style="font-size: 14px; color: #6b7280; margin-top: 30px;">
-              Best regards,<br>
-              The NatureXpress Team
-            </p>
-          </div>
-          <div style="background: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
-            <p style="font-size: 12px; color: #6b7280; margin: 0;">
-              © 2026 NatureXpress. All rights reserved.
-            </p>
+            <p>Best regards,<br>The NatureXpress Team</p>
           </div>
         </div>
       `,
-    };
-
-    const { data, error } = await resend.emails.send(emailData);
+    });
 
     if (error) {
       console.error('Error sending shipment created email:', error);

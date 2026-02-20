@@ -6,14 +6,32 @@ const nextConfig = {
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 31536000, // 1 year cache
-    domains: [
-      'your-supabase-project.supabase.co', // Add your Supabase domain
+    
+    // RESOLVING DEPRECATION: Using remotePatterns instead of domains
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'naturexpress.in',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'eudr.naturexpress.in',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        // Replace 'your-supabase-project' with your actual Supabase ID if you have it
+        hostname: '*.supabase.co', 
+        pathname: '/storage/v1/object/public/**',
+      },
     ],
   },
 
   // Compiler options
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production', // Remove console logs in production
+    // Remove console logs only in production for better performance and security
+    removeConsole: process.env.NODE_ENV === 'production',
   },
 
   // Headers for performance & security
@@ -27,10 +45,10 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
-          // Cache control
+          // Cache control for general pages
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, must-revalidate',
+            value: 'public, max-age=3600, must-revalidate',
           },
         ],
       },
@@ -44,7 +62,7 @@ const nextConfig = {
           },
         ],
       },
-      // API routes - no cache
+      // API routes - no cache to ensure fresh data
       {
         source: '/api/(.*)',
         headers: [
@@ -54,13 +72,15 @@ const nextConfig = {
     ];
   },
 
-  // Experimental features for better performance
+  // Experimental features for enterprise-level performance
   experimental: {
+    // CSS Optimization (requires 'critters' package)
     optimizeCss: true,
     optimizePackageImports: [
       'lucide-react',
       'recharts',
       '@supabase/supabase-js',
+      'framer-motion'
     ],
   },
 };

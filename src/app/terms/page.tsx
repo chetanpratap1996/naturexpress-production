@@ -64,7 +64,7 @@ export default function TermsPage() {
             <section>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">1. Introduction</h2>
               <p className="text-gray-700 leading-relaxed">
-                Welcome to NatureXpress ("Company", "we", "our", "us"). These Terms and Conditions govern your use of our EUDR compliance platform accessible at naturexpress.com and any related services (collectively, the "Service").
+                Welcome to NatureXpress ("Company", "we", "our", "us"). These Terms and Conditions govern your use of our EUDR compliance platform accessible at eudr.naturexpress.in and any related services (collectively, the "Service").
               </p>
               <p className="text-gray-700 leading-relaxed mt-3">
                 By accessing or using our Service, you agree to be bound by these Terms. If you disagree with any part of the terms, you may not access the Service.
@@ -222,7 +222,7 @@ export default function TermsPage() {
                 We reserve the right to terminate or suspend your account immediately, without prior notice, if you breach these Terms. Upon termination, your right to use the Service ceases immediately.
               </p>
               <p className="text-gray-700 leading-relaxed mt-3">
-                You may terminate your account at any time by contacting us at support@naturexpress.com. Your data will be deleted within 30 days of account termination unless required by law.
+                You may terminate your account at any time by contacting us at support@eudr.naturexpress.in. Your data will be deleted within 30 days of account termination unless required by law.
               </p>
             </section>
 
@@ -267,8 +267,8 @@ export default function TermsPage() {
                 For questions about these Terms, please contact us:
               </p>
               <div className="space-y-2 text-gray-700">
-                <p>📧 <strong>Email:</strong> legal@naturexpress.com</p>
-                <p>📞 <strong>Phone:</strong> +91 98765 43210</p>
+                <p>📧 <strong>Email:</strong> legal@eudr.naturexpress.in</p>
+                <p>📞 <strong>Phone:</strong> +91 80771 70715</p>
                 <p>🏢 <strong>Address:</strong> NatureXpress, Bengaluru, Karnataka, India</p>
               </div>
               <button

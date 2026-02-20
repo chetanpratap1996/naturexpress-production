@@ -19,7 +19,7 @@ const INITIAL_FARMERS: FarmerRecord[] = [
     gpsCoordinates: '12.4244, 75.7382',
     landArea: 2.5,
     landOwnershipType: 'Owned',
-    registrationNumber: '+91 98765 43210',
+    registrationNumber: '+91 80771 70715',
     certifications: [
       {
         id: 'cert-001',
@@ -291,7 +291,7 @@ export const farmerService = {
       // Simulate upload delay
       setTimeout(() => {
         // In production, this would be the actual cloud storage URL
-        const mockUrl = `https://storage.naturexpress.com/land-records/${Date.now()}-${file.name}`;
+        const mockUrl = `https://storage.eudr.naturexpress.in/land-records/${Date.now()}-${file.name}`;
         resolve(mockUrl);
       }, 2000);
     });

@@ -84,7 +84,7 @@ export default function PrivacyPage() {
             <section>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">1. Introduction</h2>
               <p className="text-gray-700 leading-relaxed">
-                NatureXpress ("we", "us", or "our") operates the EUDR compliance platform at naturexpress.com. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service.
+                NatureXpress ("we", "us", or "our") operates the EUDR compliance platform at eudr.naturexpress.in. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service.
               </p>
               <p className="text-gray-700 leading-relaxed mt-3">
                 We are committed to protecting your privacy and ensuring the security of your personal and business data. This policy complies with India's Information Technology Act 2000, IT (Amendment) Act 2008, and references GDPR principles for our EU-based users.
@@ -260,7 +260,7 @@ export default function PrivacyPage() {
                 ))}
               </div>
               <p className="text-gray-700 mt-4 text-sm">
-                To exercise any of these rights, contact us at <strong>privacy@naturexpress.com</strong>. We will respond within 30 days.
+                To exercise any of these rights, contact us at <strong>privacy@eudr.naturexpress.in</strong>. We will respond within 30 days.
               </p>
             </section>
 
@@ -303,7 +303,7 @@ export default function PrivacyPage() {
                     'Data Processing Agreement (DPA) available on request',
                     'International data transfers comply with Standard Contractual Clauses (SCCs)',
                     'Data retention: Shipment data retained for 7 years (Indian accounting requirements)',
-                    'DPO contact: dpo@naturexpress.com',
+                    'DPO contact: dpo@eudr.naturexpress.in',
                   ].map((item, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <span className="text-blue-600 font-bold">✓</span>
@@ -321,8 +321,8 @@ export default function PrivacyPage() {
                 For privacy-related questions or to exercise your rights:
               </p>
               <div className="space-y-2 text-gray-700">
-                <p>📧 <strong>Privacy Email:</strong> privacy@naturexpress.com</p>
-                <p>📞 <strong>Phone:</strong> +91 98765 43210</p>
+                <p>📧 <strong>Privacy Email:</strong> privacy@eudr.naturexpress.in</p>
+                <p>📞 <strong>Phone:</strong> +91 80771 70715</p>
                 <p>🏢 <strong>Data Controller:</strong> NatureXpress, Bengaluru, Karnataka, India</p>
               </div>
               <button

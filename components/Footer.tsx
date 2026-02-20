@@ -29,8 +29,8 @@ export default function Footer() {
               Satellite-verified, regulation-ready.
             </p>
             <div className="mt-4 space-y-1">
-              <p className="text-sm text-gray-400">📧 support@naturexpress.com</p>
-              <p className="text-sm text-gray-400">📞 +91 98765 43210</p>
+              <p className="text-sm text-gray-400">📧 support@eudr.naturexpress.in</p>
+              <p className="text-sm text-gray-400">📞 +91 80771 70715</p>
             </div>
           </div>
 

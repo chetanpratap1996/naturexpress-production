@@ -75,7 +75,7 @@ doc.setFillColor(r, g, b);
   // Powered by line
   doc.setFontSize(8);
   doc.setTextColor(219, 234, 254); // light blue
-  doc.text('Powered by NatureXpress | naturexpress.com', 15, 43);
+  doc.text('Powered by NatureXpress | eudr.naturexpress.in', 15, 43);
   
   // Company Info (Right side)
   doc.setFontSize(9);
@@ -589,7 +589,7 @@ export function generateInvoicePDF(data: InvoiceData): Blob {
   const terms = [
     '1. This is a computer-generated invoice and does not require a signature.',
     '2. All payments are non-refundable except as per our refund policy.',
-    '3. For any queries, please contact support@naturexpress.com',
+    '3. For any queries, please contact support@eudr.naturexpress.in',
     '4. Invoice is valid for claiming input tax credit under GST Act.',
   ];
   

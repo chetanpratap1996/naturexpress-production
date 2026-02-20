@@ -199,7 +199,7 @@ export default function PricingPage() {
             </ul>
 
             <button
-              onClick={() => alert('Contact sales: sales@naturexpress.com')}
+              onClick={() => alert('Contact sales: sales@eudr.naturexpress.in')}
               className="w-full py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition-colors"
             >
               Contact Sales

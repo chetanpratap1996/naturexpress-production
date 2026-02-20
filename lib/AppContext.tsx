@@ -249,77 +249,91 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const login = async (email: string, companyName: string) => {
-  try {
-    console.log('Attempting login for:', email);
+    try {
+      console.log('Handshaking with Supabase for:', email);
 
-    // Check if user exists in Supabase
-    const { data: existingUser, error: selectError } = await supabase
-      .from('users')
-      .select('*')
-      .eq('email', email)
-      .maybeSingle();
-
-    if (selectError) {
-      console.error('Error checking user:', selectError);
-      // Continue anyway - might be first time user
-    }
-
-    let userData: UserProfile;
-
-    if (existingUser) {
-      console.log('Existing user found:', existingUser.id);
-      userData = {
-        id: existingUser.id,
-        email: existingUser.email,
-        companyName: existingUser.company_name,
-        plan: existingUser.plan || 'Free',
-        createdAt: existingUser.created_at,
-        onboarded: existingUser.onboarded || false,
-      };
-    } else {
-      console.log('Creating new user...');
-      
-      // Create new user in Supabase (UUID will be auto-generated)
-      const { data: newUser, error: insertError } = await supabase
+      // 1. Check if user exists
+      const { data: existingUser, error: selectError } = await supabase
         .from('users')
-        .insert({
-          email,
-          company_name: companyName,
-          plan: 'Free',
-          onboarded: false,
-        })
-        .select()
-        .single();
+        .select('*')
+        .eq('email', email)
+        .maybeSingle();
 
-      if (insertError) {
-        console.error('Error creating user:', insertError);
-        throw new Error(`Failed to create user: ${insertError.message}`);
+      if (selectError) {
+        console.error('Database Connectivity Error:', selectError);
+        // We don't throw here to allow potential fallback, but we log it
       }
 
-      console.log('New user created:', newUser.id);
+      let userData: UserProfile;
 
-      userData = {
-        id: newUser.id,
-        email: newUser.email,
-        companyName: newUser.company_name,
-        plan: newUser.plan,
-        createdAt: newUser.created_at,
-        onboarded: newUser.onboarded,
-      };
+      if (existingUser) {
+        console.log('Recognized returning user:', existingUser.id);
+        userData = {
+          id: existingUser.id,
+          email: existingUser.email,
+          companyName: existingUser.company_name,
+          plan: existingUser.plan || 'Free',
+          createdAt: existingUser.created_at,
+          onboarded: existingUser.onboarded || false,
+        };
+      } else {
+        console.log('Onboarding new enterprise entity...');
+        
+        // 2. Create new user record
+        const { data: newUser, error: insertError } = await supabase
+          .from('users')
+          .insert({
+            email,
+            company_name: companyName,
+            plan: 'Free',
+            onboarded: false,
+          })
+          .select()
+          .single();
+
+        if (insertError) {
+          console.error('Registration Failure:', insertError);
+          throw new Error(`Cloud sync failed: ${insertError.message}`);
+        }
+
+        userData = {
+          id: newUser.id,
+          email: newUser.email,
+          companyName: newUser.company_name,
+          plan: newUser.plan,
+          createdAt: newUser.created_at,
+          onboarded: newUser.onboarded,
+        };
+      }
+
+      // ==========================================
+      // CRITICAL FIX: KEY SYNCHRONIZATION
+      // ==========================================
+      
+      // We use 'naturexpress_auth' to match the Landing Page check
+      const sessionData = JSON.stringify(userData);
+      localStorage.setItem('naturexpress_auth', sessionData);
+      
+      // Also keep 'nx_user' if your older components depend on it (Dual-write)
+      localStorage.setItem('nx_user', sessionData);
+
+      // Update React State
+      setUser(userData);
+      
+      console.log('Session secured for:', userData.companyName);
+      return; // Return this so the UI knows it's finished
+      
+    } catch (error: any) {
+      console.error('Security Context Error:', error);
+      alert(`Access Denied: ${error.message || 'Connection timeout'}`);
+      throw error;
     }
-
-    setUser(userData);
-    localStorage.setItem('nx_user', JSON.stringify(userData));
-    
-    console.log('Login successful:', userData.id);
-  } catch (error: any) {
-    console.error('Login error:', error);
-    alert(`Login failed: ${error.message || 'Unknown error'}`);
-    throw error;
-  }
-};
+  };
 
   const logout = async () => {
+    console.log('Terminating secure session...');
+    
+    // Clear State
     setUser(null);
     setCurrentAssessmentState(null);
     setCurrentFormDataState(null);
@@ -330,7 +344,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSatelliteResults([]);
     setDDSSubmissions([]);
     setShipments([]);
+
+    // Clear all potential auth keys
+    localStorage.removeItem('naturexpress_auth');
     localStorage.removeItem('nx_user');
+    
+    // Force reload to clean memory
+    window.location.href = '/';
   };
 
   const setCurrentAssessment = async (result: ComplianceResult, formData: ExporterFormData) => {

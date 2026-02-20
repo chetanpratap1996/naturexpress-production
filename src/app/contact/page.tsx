@@ -108,8 +108,8 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 mb-1">Email Us</h3>
-                    <a href="mailto:support@naturexpress.com" className="text-blue-600 hover:underline text-sm">
-                      support@naturexpress.com
+                    <a href="mailto:support@eudr.naturexpress.in" className="text-blue-600 hover:underline text-sm">
+                      support@eudr.naturexpress.in
                     </a>
                     <p className="text-gray-500 text-xs mt-1">Response within 24 hours</p>
                   </div>
@@ -121,8 +121,8 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 mb-1">Call Us</h3>
-                    <a href="tel:+919876543210" className="text-green-600 hover:underline text-sm">
-                      +91 98765 43210
+                    <a href="tel:+918077170715" className="text-green-600 hover:underline text-sm">
+                      +91 80771 70715
                     </a>
                     <p className="text-gray-500 text-xs mt-1">Mon–Fri, 9 AM – 6 PM IST</p>
                   </div>

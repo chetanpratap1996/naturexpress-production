@@ -237,7 +237,7 @@ doc.setFillColor(r, g, b);
   const terms = [
     '1. This is a computer-generated invoice and does not require a signature.',
     '2. All payments are non-refundable except as per our refund policy.',
-    '3. For any queries, please contact support@naturexpress.com',
+    '3. For any queries, please contact support@eudr.naturexpress.in',
     '4. Invoice is valid for claiming input tax credit under GST Act.',
   ];
   
@@ -258,7 +258,7 @@ doc.setFillColor(r, g, b);
   
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text('Email: support@naturexpress.com | Web: www.naturexpress.com', 15, 283);
+  doc.text('Email: support@eudr.naturexpress.in | Web: www.eudr.naturexpress.in', 15, 283);
   doc.text('Thank you for your business!', 15, 288);
   
   doc.setTextColor(grayColor[0], grayColor[1], grayColor[2]);

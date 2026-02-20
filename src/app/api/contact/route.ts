@@ -17,8 +17,8 @@ export async function POST(request: NextRequest) {
     const resend = new Resend(process.env.RESEND_API_KEY);
 
     const { data, error } = await resend.emails.send({
-      from: 'NatureXpress Contact <noreply@naturexpress.com>',
-      to: 'support@naturexpress.com',
+      from: 'NatureXpress Contact <noreply@eudr.naturexpress.in>',
+      to: 'support@eudr.naturexpress.in',
       replyTo: email,
       subject: `[Contact Form] ${category.toUpperCase()}: ${subject || 'New Message'}`,
       html: `
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     // Also send auto-reply to user
     await resend.emails.send({
-      from: 'NatureXpress Support <noreply@naturexpress.com>',
+      from: 'NatureXpress Support <noreply@eudr.naturexpress.in>',
       to: email,
       subject: 'We received your message — NatureXpress',
       html: `
@@ -87,11 +87,11 @@ export async function POST(request: NextRequest) {
             </div>
 
             <p style="color: #374151;">
-              If you need immediate assistance, call us at <strong>+91 98765 43210</strong>
+              If you need immediate assistance, call us at <strong>+91 80771 70715</strong>
             </p>
             
             <div style="text-align: center; margin-top: 24px;">
-              <a href="https://naturexpress.com/dashboard" 
+              <a href="https://eudr.naturexpress.in/dashboard" 
                  style="background: #1d4ed8; color: white; padding: 12px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
                 Go to Dashboard
               </a>

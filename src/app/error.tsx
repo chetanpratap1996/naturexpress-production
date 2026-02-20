@@ -74,10 +74,10 @@ export default function ErrorPage({
           <div className="bg-orange-50 border-2 border-orange-200 rounded-2xl p-6">
             <p className="text-orange-800 font-semibold mb-2">Still having issues?</p>
             <p className="text-orange-700 text-sm mb-4">Contact our support team and we will help you resolve this quickly.</p>
-            <a href="mailto:support@naturexpress.com"
+            <a href="mailto:support@eudr.naturexpress.in"
               className="inline-flex items-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-xl font-semibold hover:bg-orange-700 transition-colors"
             >
-              <Mail size={18} /> support@naturexpress.com
+              <Mail size={18} /> support@eudr.naturexpress.in
             </a>
           </div>
         </div>
