@@ -247,7 +247,7 @@ export default function TermsPage() {
                   ))}
                 </ul>
                 <p className="mt-3">
-                  Any disputes shall be subject to the exclusive jurisdiction of courts in <strong>Bengaluru, Karnataka, India</strong>.
+                  Any disputes shall be subject to the exclusive jurisdiction of courts in <strong>Bulandshahr, Uttar Pradesh, India</strong>.
                 </p>
               </div>
             </section>
@@ -269,7 +269,9 @@ export default function TermsPage() {
               <div className="space-y-2 text-gray-700">
                 <p>📧 <strong>Email:</strong> legal@eudr.naturexpress.in</p>
                 <p>📞 <strong>Phone:</strong> +91 80771 70715</p>
-                <p>🏢 <strong>Address:</strong> NatureXpress, Bengaluru, Karnataka, India</p>
+                <p>🏢 <strong>Address:</strong> Pratwi Solutions Private Limited (NatureXpress)<br />
+                  &nbsp;&nbsp;&nbsp;&nbsp;• Bulandshahr, Uttar Pradesh, India<br />
+                  &nbsp;&nbsp;&nbsp;&nbsp;• Indore, Madhya Pradesh, India</p>
               </div>
               <button
                 onClick={() => router.push('/contact')}

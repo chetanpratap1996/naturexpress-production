@@ -323,7 +323,9 @@ export default function PrivacyPage() {
               <div className="space-y-2 text-gray-700">
                 <p>📧 <strong>Privacy Email:</strong> privacy@eudr.naturexpress.in</p>
                 <p>📞 <strong>Phone:</strong> +91 80771 70715</p>
-                <p>🏢 <strong>Data Controller:</strong> NatureXpress, Bengaluru, Karnataka, India</p>
+                <p>🏢 <strong>Data Controller:</strong> Pratwi Solutions Private Limited (NatureXpress)<br />
+                  &nbsp;&nbsp;&nbsp;&nbsp;• Bulandshahr, Uttar Pradesh, India<br />
+                  &nbsp;&nbsp;&nbsp;&nbsp;• Indore, Madhya Pradesh, India</p>
               </div>
               <button
                 onClick={() => router.push('/contact')}
