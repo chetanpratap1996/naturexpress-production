@@ -204,7 +204,7 @@ export default function RefundPage() {
                   {
                     step: '4',
                     title: 'Refund Processing (5-10 Business Days)',
-                    desc: 'Approved refunds are processed through Razorpay back to your original payment method.',
+                    desc: 'Approved refunds are processed through PhonePe back to your original payment method.',
                     detail: 'Total timeline: 7-14 business days from request to receipt.',
                   },
                 ].map((item, i) => (
@@ -231,7 +231,7 @@ export default function RefundPage() {
                     { method: 'Credit/Debit Card', time: '5-7 business days' },
                     { method: 'UPI', time: '1-3 business days' },
                     { method: 'Net Banking', time: '3-5 business days' },
-                    { method: 'Razorpay Wallet', time: 'Instant to 1 business day' },
+                    { method: 'PhonePe Wallet', time: 'Instant to 1 business day' },
                   ].map((item, i) => (
                     <div key={i} className="flex items-center justify-between p-3 bg-white rounded-lg">
                       <span className="font-semibold text-sm">{item.method}</span>

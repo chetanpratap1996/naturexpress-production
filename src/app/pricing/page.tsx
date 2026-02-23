@@ -243,7 +243,7 @@ export default function PricingPage() {
             <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
               <h3 className="font-bold text-gray-900 mb-2">What payment methods do you accept?</h3>
               <p className="text-gray-600">
-                We accept all major payment methods via Razorpay: Credit/Debit cards, UPI, 
+                We accept all major payment methods via PhonePe Payment Gateway: Credit/Debit cards, UPI, 
                 Net Banking, and Wallets.
               </p>
             </div>

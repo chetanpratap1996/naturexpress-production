@@ -7,7 +7,7 @@ import { Download, ArrowLeft, CheckCircle, AlertCircle, MapPin, FileSpreadsheet,
 import { Shipment, ShipmentFarmer } from '@/types';
 import { generateShipmentPDF } from '@/lib/pdfGenerator';
 import { generateTracesXML, generateTracesFilename } from '@/lib/tracesXMLGenerator';
-import { loadRazorpayScript, createRazorpayOrder, openRazorpayCheckout, verifyRazorpayPayment } from '@/lib/razorpayService';
+import { redirectToPhonePe } from '@/lib/phonePeService';
 import { supabase } from '@/lib/supabase';
 import dynamic from 'next/dynamic';
 import { generateInvoicePDF, generateInvoiceNumber, calculateInvoiceAmounts } from '@/lib/invoiceGenerator';
@@ -62,49 +62,49 @@ export default function ShipmentDetailPage() {
   };
 
   const handleDownloadPDF = async () => {
-  if (!shipment || !user) return;
-  
-  setGenerating(true);
-  try {
-    // Fetch user profile for company details
-    const { data: userData } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', user.id)
-      .single();
+    if (!shipment || !user) return;
     
-    const companyDetails = userData ? {
-      address: userData.company_address,
-      city: userData.company_city,
-      state: userData.company_state,
-      pincode: userData.company_pincode,
-      phone: userData.company_phone,
-      gstin: userData.company_gstin,
-      logoUrl: userData.logo_url,
-      brandColor: userData.brand_color || '#1d4ed8',
-    } : undefined;
-    
-    const pdfBlob = await generateShipmentPDF(
-      shipment, 
-      farmers, 
-      user.companyName,
-      companyDetails
-    );
-    
-    const url = URL.createObjectURL(pdfBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${shipment.shipment_name.replace(/\s+/g, '_')}_Compliance_Package.pdf`;
-    link.click();
-    
-    URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Error generating PDF:', error);
-    alert('Failed to generate PDF. Please try again.');
-  } finally {
-    setGenerating(false);
-  }
-};
+    setGenerating(true);
+    try {
+      // Fetch user profile for company details
+      const { data: userData } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+      
+      const companyDetails = userData ? {
+        address: userData.company_address,
+        city: userData.company_city,
+        state: userData.company_state,
+        pincode: userData.company_pincode,
+        phone: userData.company_phone,
+        gstin: userData.company_gstin,
+        logoUrl: userData.logo_url,
+        brandColor: userData.brand_color || '#1d4ed8',
+      } : undefined;
+      
+      const pdfBlob = await generateShipmentPDF(
+        shipment, 
+        farmers, 
+        user.companyName,
+        companyDetails
+      );
+      
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${shipment.shipment_name.replace(/\s+/g, '_')}_Compliance_Package.pdf`;
+      link.click();
+      
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Failed to generate PDF. Please try again.');
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   const handleDownloadXML = async () => {
     if (!shipment || !user) return;
@@ -144,294 +144,189 @@ export default function ShipmentDetailPage() {
   };
 
   const handleDownloadCompletePackage = async () => {
-  if (!shipment || !user) return;
-  
-  setGenerating(true);
-  setGeneratingXML(true);
-  
-  try {
-    // Fetch user profile for company details
-    const { data: userData } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', user.id)
-      .single();
+    if (!shipment || !user) return;
     
-    const companyDetails = userData ? {
-      address: userData.company_address,
-      city: userData.company_city,
-      state: userData.company_state,
-      pincode: userData.company_pincode,
-      phone: userData.company_phone,
-      gstin: userData.company_gstin,
-      logoUrl: userData.logo_url,
-    } : undefined;
+    setGenerating(true);
+    setGeneratingXML(true);
     
-    // Generate XML content
-    const xmlContent = generateTracesXML({
-      companyName: user.companyName,
-      companyAddress: companyDetails?.address || 'India',
-      productType: shipment.product_type,
-      hsCode: '0901',
-      netMass: shipment.total_land_area * 1000,
-      originCountry: 'IN',
-      farmers: farmers,
-      shipmentReference: shipment.id,
-      dateOfProduction: new Date().toISOString().split('T')[0],
-    });
-    
-    // Generate PDF with company details
-    const pdfBlob = await generateShipmentPDF(
-      shipment, 
-      farmers, 
-      user.companyName,
-      companyDetails
-    );
-    
-    // Download PDF
-    const pdfUrl = URL.createObjectURL(pdfBlob);
-    const pdfLink = document.createElement('a');
-    pdfLink.href = pdfUrl;
-    pdfLink.download = `${shipment.shipment_name.replace(/\s+/g, '_')}_Compliance_Package.pdf`;
-    pdfLink.click();
-    URL.revokeObjectURL(pdfUrl);
-    
-    // Download XML (with slight delay)
-    setTimeout(() => {
-      const xmlBlob = new Blob([xmlContent], { type: 'application/xml' });
-      const xmlUrl = URL.createObjectURL(xmlBlob);
-      const xmlLink = document.createElement('a');
-      xmlLink.href = xmlUrl;
-      xmlLink.download = generateTracesFilename(shipment.id);
-      xmlLink.click();
-      URL.revokeObjectURL(xmlUrl);
-    }, 500);
-    
-    alert('Complete compliance package downloaded! (PDF + TRACES XML)');
-    
-  } catch (error) {
-    console.error('Error generating package:', error);
-    alert('Failed to generate complete package. Please try again.');
-  } finally {
-    setGenerating(false);
-    setGeneratingXML(false);
-  }
-};
+    try {
+      // Fetch user profile for company details
+      const { data: userData } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+      
+      const companyDetails = userData ? {
+        address: userData.company_address,
+        city: userData.company_city,
+        state: userData.company_state,
+        pincode: userData.company_pincode,
+        phone: userData.company_phone,
+        gstin: userData.company_gstin,
+        logoUrl: userData.logo_url,
+      } : undefined;
+      
+      // Generate XML content
+      const xmlContent = generateTracesXML({
+        companyName: user.companyName,
+        companyAddress: companyDetails?.address || 'India',
+        productType: shipment.product_type,
+        hsCode: '0901',
+        netMass: shipment.total_land_area * 1000,
+        originCountry: 'IN',
+        farmers: farmers,
+        shipmentReference: shipment.id,
+        dateOfProduction: new Date().toISOString().split('T')[0],
+      });
+      
+      // Generate PDF with company details
+      const pdfBlob = await generateShipmentPDF(
+        shipment, 
+        farmers, 
+        user.companyName,
+        companyDetails
+      );
+      
+      // Download PDF
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      const pdfLink = document.createElement('a');
+      pdfLink.href = pdfUrl;
+      pdfLink.download = `${shipment.shipment_name.replace(/\s+/g, '_')}_Compliance_Package.pdf`;
+      pdfLink.click();
+      URL.revokeObjectURL(pdfUrl);
+      
+      // Download XML (with slight delay)
+      setTimeout(() => {
+        const xmlBlob = new Blob([xmlContent], { type: 'application/xml' });
+        const xmlUrl = URL.createObjectURL(xmlBlob);
+        const xmlLink = document.createElement('a');
+        xmlLink.href = xmlUrl;
+        xmlLink.download = generateTracesFilename(shipment.id);
+        xmlLink.click();
+        URL.revokeObjectURL(xmlUrl);
+      }, 500);
+      
+      alert('Complete compliance package downloaded! (PDF + TRACES XML)');
+      
+    } catch (error) {
+      console.error('Error generating package:', error);
+      alert('Failed to generate complete package. Please try again.');
+    } finally {
+      setGenerating(false);
+      setGeneratingXML(false);
+    }
+  };
 
   const handlePayAndDownload = async () => {
-  if (!shipment || !user) return;
+    if (!shipment || !user) return;
 
-  // Check if already paid
-  if (shipment.payment_status === 'paid') {
-    handleDownloadCompletePackage();
-    return;
-  }
-
-  setProcessingPayment(true);
-
-  try {
-    // Load Razorpay script
-    const scriptLoaded = await loadRazorpayScript();
-    if (!scriptLoaded) {
-      alert('Failed to load payment gateway. Please check your internet connection.');
-      setProcessingPayment(false);
+    // If already paid, just download
+    if (shipment.payment_status === 'paid') {
+      handleDownloadCompletePackage();
       return;
     }
 
-    // Create Razorpay order
-    const amount = 1999900; // ₹19,999 in paise
-    const orderData = {
-      amount: amount,
-      currency: 'INR',
-      receipt: `shipment_${shipment.id.substring(0, 8)}`,
-      notes: {
-        shipmentId: shipment.id,
-        companyName: user.companyName,
-        farmerCount: shipment.farmer_count.toString(),
-      }
-    };
+    setProcessingPayment(true);
 
-    const order = await createRazorpayOrder(orderData);
-
-    // Open Razorpay checkout
-    openRazorpayCheckout(
-      order.id,
-      amount,
-      async (paymentResponse) => {
-        // Payment successful
-        console.log('Payment successful:', paymentResponse);
-
-        // Verify payment on server
-        const verified = await verifyRazorpayPayment(paymentResponse);
-
-        if (verified) {
-          // Calculate amounts with GST
-          const amounts = calculateInvoiceAmounts(19999);
-          
-          // Generate invoice number
-          const invoiceNumber = generateInvoiceNumber();
-          const invoiceDate = new Date().toLocaleDateString('en-IN');
-          const paymentDate = new Date().toLocaleDateString('en-IN');
-
-          // Update shipment payment status in database
-          const { error: updateError } = await supabase
-            .from('shipments')
-            .update({
-              payment_status: 'paid',
-              amount_paid: amounts.total,
-              razorpay_order_id: order.id,
-              razorpay_payment_id: paymentResponse.razorpay_payment_id,
-              razorpay_signature: paymentResponse.razorpay_signature,
-              status: 'completed',
-              completed_at: new Date().toISOString(),
-            })
-            .eq('id', shipment.id);
-
-          if (!updateError) {
-            // Generate invoice PDF
-            try {
-              const invoiceData = {
-                invoiceNumber: invoiceNumber,
-                invoiceDate: invoiceDate,
-                companyName: user.companyName,
-                companyAddress: 'India', // Will be updated when we add profile
-                companyEmail: user.email,
-                shipmentName: shipment.shipment_name,
-                shipmentReference: shipment.id.substring(0, 12).toUpperCase(),
-                farmerCount: shipment.farmer_count,
-                landArea: shipment.total_land_area,
-                amount: amounts.amount,
-                gst: amounts.gst,
-                total: amounts.total,
-                paymentId: paymentResponse.razorpay_payment_id,
-                paymentDate: paymentDate,
-                paymentMethod: 'Razorpay',
-              };
-
-              const invoiceBlob = await generateInvoicePDF(invoiceData);
-              
-              // Convert blob to buffer for email attachment
-              const invoiceBuffer = await invoiceBlob.arrayBuffer();
-              
-              // Send payment receipt email with invoice
-              await sendPaymentReceiptEmail({
-                to: user.email,
-                companyName: user.companyName,
-                invoiceNumber: invoiceNumber,
-                amount: amounts.total,
-                paymentId: paymentResponse.razorpay_payment_id,
-                shipmentName: shipment.shipment_name,
-                farmerCount: shipment.farmer_count,
-                invoiceAttachment: Buffer.from(invoiceBuffer),
-              });
-
-              console.log('✓ Invoice generated and email sent');
-            } catch (emailError) {
-              console.error('Email sending failed (non-critical):', emailError);
-              // Don't block the flow if email fails
-            }
-
-            alert('🎉 Payment successful! Invoice sent to your email. Downloading compliance package...');
-            
-            // Reload shipment data
-            await loadShipmentData();
-            
-            // Download package
-            setTimeout(() => {
-              handleDownloadCompletePackage();
-            }, 1000);
-          } else {
-            alert('Payment recorded but failed to update database. Please contact support.');
-          }
-        } else {
-          alert('Payment verification failed. Please contact support with payment ID: ' + paymentResponse.razorpay_payment_id);
+    try {
+      // PhonePe is a redirect flow — user will be sent to PhonePe's hosted payment page.
+      // The browser navigates away on success so setProcessingPayment(false) is only
+      // needed when initiation itself fails (network error, bad credentials, etc.)
+      await redirectToPhonePe(
+        {
+          amount: 23599,        // ₹23,599 (₹19,999 + 18% GST) in rupees
+          userId: user.id,
+          shipmentId: shipment.id,
+        },
+        (error) => {
+          // Only fires if the API call to initiate payment fails — NOT on cancel/failure
+          console.error('PhonePe initiation failed:', error);
+          alert('Failed to initiate payment. Please check your connection and try again.');
+          setProcessingPayment(false);
         }
-        
-        setProcessingPayment(false);
-      },
-      (error) => {
-        // Payment failed or cancelled
-        console.error('Payment failed:', error);
-        alert('Payment was cancelled or failed. Please try again.');
-        setProcessingPayment(false);
-      }
-    );
+      );
+      // If redirectToPhonePe succeeds, window.location.href changes and
+      // the component unmounts — no code below this runs on success.
+    } catch (error) {
+      console.error('Payment error:', error);
+      alert('Failed to initiate payment. Please try again.');
+      setProcessingPayment(false);
+    }
+  };
 
-  } catch (error) {
-    console.error('Payment error:', error);
-    alert('Failed to initiate payment. Please try again.');
-    setProcessingPayment(false);
-  }
-};
-const handleDownloadInvoice = async () => {
-  if (!shipment || !user) return;
+  const handleDownloadInvoice = async () => {
+    if (!shipment || !user) return;
 
-  try {
-    const amounts = calculateInvoiceAmounts(shipment.amount_paid || 19999);
-    
-    const invoiceData = {
-      invoiceNumber: `NX${shipment.razorpay_payment_id?.substring(4, 12) || '00000000'}`,
-      invoiceDate: shipment.completed_at 
-        ? new Date(shipment.completed_at).toLocaleDateString('en-IN') 
-        : new Date().toLocaleDateString('en-IN'),
-      companyName: user.companyName,
-      companyAddress: 'India',
-      companyEmail: user.email,
-      shipmentName: shipment.shipment_name,
-      shipmentReference: shipment.id.substring(0, 12).toUpperCase(),
-      farmerCount: shipment.farmer_count,
-      landArea: shipment.total_land_area,
-      amount: amounts.amount,
-      gst: amounts.gst,
-      total: amounts.total,
-      paymentId: shipment.razorpay_payment_id || 'N/A',
-      paymentDate: shipment.completed_at 
-        ? new Date(shipment.completed_at).toLocaleDateString('en-IN') 
-        : new Date().toLocaleDateString('en-IN'),
-      paymentMethod: 'Razorpay',
-    };
+    try {
+      const amounts = calculateInvoiceAmounts(shipment.amount_paid || 19999);
+      
+      // Use phonepe_transaction_id if available, fall back to shipment id slice
+      const paymentId = shipment.phonepe_transaction_id || shipment.id.substring(0, 12).toUpperCase();
 
-    // ✅ Now awaited since function is async
-    const invoiceBlob = await generateInvoicePDF(invoiceData);
-    
-    const url = URL.createObjectURL(invoiceBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Invoice_${invoiceData.invoiceNumber}.pdf`;
-    link.click();
-    URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Error generating invoice:', error);
-    alert('Failed to generate invoice. Please try again.');
-  }
-};
-const handleExportFarmersExcel = () => {
-  if (!shipment || farmers.length === 0) {
-    alert('No farmer data to export');
-    return;
-  }
+      const invoiceData = {
+        invoiceNumber: `NX${paymentId.substring(4, 12)}`,
+        invoiceDate: shipment.completed_at 
+          ? new Date(shipment.completed_at).toLocaleDateString('en-IN') 
+          : new Date().toLocaleDateString('en-IN'),
+        companyName: user.companyName,
+        companyAddress: 'India',
+        companyEmail: user.email,
+        shipmentName: shipment.shipment_name,
+        shipmentReference: shipment.id.substring(0, 12).toUpperCase(),
+        farmerCount: shipment.farmer_count,
+        landArea: shipment.total_land_area,
+        amount: amounts.amount,
+        gst: amounts.gst,
+        total: amounts.total,
+        paymentId: paymentId,
+        paymentDate: shipment.completed_at 
+          ? new Date(shipment.completed_at).toLocaleDateString('en-IN') 
+          : new Date().toLocaleDateString('en-IN'),
+        paymentMethod: 'PhonePe',
+      };
 
-  const exportFarmers: ExportFarmer[] = farmers.map(f => ({
-    farmer_name: f.farmer_name,
-    village: f.village || '',
-    district: f.district || '',
-    state: f.state || '',
-    gps_latitude: f.gps_latitude,
-    gps_longitude: f.gps_longitude,
-    land_area_hectares: f.land_area_hectares,
-    plot_number: f.plot_number,
-    survey_number: f.survey_number,
-    phone: f.phone,
-    crop_type: f.crop_type,
-    satellite_status: f.satellite_status,
-    deforestation_detected: f.deforestation_detected,
-    gps_verified: f.gps_verified,
-    created_at: f.created_at,
-    shipment_name: shipment.shipment_name,
-  }));
+      const invoiceBlob = await generateInvoicePDF(invoiceData);
+      
+      const url = URL.createObjectURL(invoiceBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Invoice_${invoiceData.invoiceNumber}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error generating invoice:', error);
+      alert('Failed to generate invoice. Please try again.');
+    }
+  };
 
-  exportShipmentFarmersToExcel(exportFarmers, shipment.shipment_name);
-};
+  const handleExportFarmersExcel = () => {
+    if (!shipment || farmers.length === 0) {
+      alert('No farmer data to export');
+      return;
+    }
+
+    const exportFarmers: ExportFarmer[] = farmers.map(f => ({
+      farmer_name: f.farmer_name,
+      village: f.village || '',
+      district: f.district || '',
+      state: f.state || '',
+      gps_latitude: f.gps_latitude,
+      gps_longitude: f.gps_longitude,
+      land_area_hectares: f.land_area_hectares,
+      plot_number: f.plot_number,
+      survey_number: f.survey_number,
+      phone: f.phone,
+      crop_type: f.crop_type,
+      satellite_status: f.satellite_status,
+      deforestation_detected: f.deforestation_detected,
+      gps_verified: f.gps_verified,
+      created_at: f.created_at,
+      shipment_name: shipment.shipment_name,
+    }));
+
+    exportShipmentFarmersToExcel(exportFarmers, shipment.shipment_name);
+  };
 
   if (loading || !user) {
     return (
@@ -475,72 +370,72 @@ const handleExportFarmersExcel = () => {
           {/* Download Buttons - Conditional based on payment */}
           <div className="flex gap-3">
             {shipment.payment_status === 'paid' ? (
-  // Already paid - show download buttons
-  <>
-    <button
-      onClick={handleDownloadCompletePackage}
-      disabled={generating || generatingXML}
-      className="px-8 py-3 bg-green-600 text-white rounded-lg flex items-center gap-2 hover:bg-green-700 font-bold disabled:bg-gray-400 shadow-lg transition-all hover:shadow-xl"
-    >
-      <Download size={20} />
-      {(generating || generatingXML) ? 'Generating...' : 'Download Package (Paid ✓)'}
-    </button>
+              // Already paid - show download buttons
+              <>
+                <button
+                  onClick={handleDownloadCompletePackage}
+                  disabled={generating || generatingXML}
+                  className="px-8 py-3 bg-green-600 text-white rounded-lg flex items-center gap-2 hover:bg-green-700 font-bold disabled:bg-gray-400 shadow-lg transition-all hover:shadow-xl"
+                >
+                  <Download size={20} />
+                  {(generating || generatingXML) ? 'Generating...' : 'Download Package (Paid ✓)'}
+                </button>
 
-    {/* ✅ NEW: Excel Export Button */}
-    <button
-      onClick={handleExportFarmersExcel}
-      className="px-4 py-2 border-2 border-green-600 text-green-600 rounded-lg flex items-center gap-2 hover:bg-green-50 font-semibold transition-all"
-    >
-      <FileSpreadsheet size={18} />
-      Farmers Excel
-    </button>
-        
-    <button
-      onClick={handleDownloadInvoice}
-      className="px-4 py-2 border-2 border-blue-600 text-blue-600 rounded-lg flex items-center gap-2 hover:bg-blue-50 font-semibold transition-all"
-    >
-      <Download size={18} />
-      Invoice
-    </button>
-    
-    <button
-      onClick={handleDownloadXML}
-      disabled={generatingXML}
-      className="px-4 py-2 border-2 border-purple-600 text-purple-600 rounded-lg flex items-center gap-2 hover:bg-purple-50 font-semibold disabled:bg-gray-100 transition-all"
-    >
-      <Download size={18} />
-      XML Only
-    </button>
-    
-    <button
-      onClick={handleDownloadPDF}
-      disabled={generating}
-      className="px-4 py-2 border-2 border-green-600 text-green-600 rounded-lg flex items-center gap-2 hover:bg-green-50 font-semibold disabled:bg-gray-100 transition-all"
-    >
-      <Download size={18} />
-      PDF Only
-    </button>
-  </>
-) : (
-  // Not paid - show payment button
-  <button
-    onClick={handlePayAndDownload}
-    disabled={processingPayment}
-    className="px-8 py-4 bg-gradient-to-r from-blue-600 to-green-600 text-white rounded-lg flex items-center gap-3 hover:from-blue-700 hover:to-green-700 font-bold text-lg disabled:opacity-50 shadow-lg transition-all hover:shadow-xl"
-  >
-    {processingPayment ? (
-      <>
-        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-        Processing Payment...
-      </>
-    ) : (
-      <>
-        <Download size={22} />
-        Pay ₹23,599 & Download Package
-      </>
-    )}
-  </button>
-)}
+                {/* Excel Export Button */}
+                <button
+                  onClick={handleExportFarmersExcel}
+                  className="px-4 py-2 border-2 border-green-600 text-green-600 rounded-lg flex items-center gap-2 hover:bg-green-50 font-semibold transition-all"
+                >
+                  <FileSpreadsheet size={18} />
+                  Farmers Excel
+                </button>
+                    
+                <button
+                  onClick={handleDownloadInvoice}
+                  className="px-4 py-2 border-2 border-blue-600 text-blue-600 rounded-lg flex items-center gap-2 hover:bg-blue-50 font-semibold transition-all"
+                >
+                  <Download size={18} />
+                  Invoice
+                </button>
+                
+                <button
+                  onClick={handleDownloadXML}
+                  disabled={generatingXML}
+                  className="px-4 py-2 border-2 border-purple-600 text-purple-600 rounded-lg flex items-center gap-2 hover:bg-purple-50 font-semibold disabled:bg-gray-100 transition-all"
+                >
+                  <Download size={18} />
+                  XML Only
+                </button>
+                
+                <button
+                  onClick={handleDownloadPDF}
+                  disabled={generating}
+                  className="px-4 py-2 border-2 border-green-600 text-green-600 rounded-lg flex items-center gap-2 hover:bg-green-50 font-semibold disabled:bg-gray-100 transition-all"
+                >
+                  <Download size={18} />
+                  PDF Only
+                </button>
+              </>
+            ) : (
+              // Not paid - show payment button
+              <button
+                onClick={handlePayAndDownload}
+                disabled={processingPayment}
+                className="px-8 py-4 bg-gradient-to-r from-blue-600 to-green-600 text-white rounded-lg flex items-center gap-3 hover:from-blue-700 hover:to-green-700 font-bold text-lg disabled:opacity-50 shadow-lg transition-all hover:shadow-xl"
+              >
+                {processingPayment ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    Redirecting to PhonePe...
+                  </>
+                ) : (
+                  <>
+                    <Download size={22} />
+                    Pay ₹23,599 & Download Package
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -598,7 +493,7 @@ const handleExportFarmersExcel = () => {
           </div>
         </div>
 
-        {/* Payment Status Card */}
+        {/* Payment Status Card - Unpaid */}
         {shipment.payment_status !== 'paid' && (
           <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-xl p-6 mb-6">
             <div className="flex items-start gap-4">
@@ -632,6 +527,7 @@ const handleExportFarmersExcel = () => {
           </div>
         )}
 
+        {/* Payment Status Card - Paid */}
         {shipment.payment_status === 'paid' && (
           <div className="bg-gradient-to-r from-green-50 to-blue-50 border-2 border-green-300 rounded-xl p-6 mb-6">
             <div className="flex items-start gap-4">
@@ -647,9 +543,17 @@ const handleExportFarmersExcel = () => {
                   You can now download your compliance package anytime.
                 </p>
                 <div className="flex items-center gap-4 text-sm text-gray-600">
-                  <span><strong>Payment ID:</strong> {shipment.razorpay_payment_id?.substring(0, 20)}...</span>
+                  <span>
+                    <strong>Payment ID:</strong>{' '}
+                    {shipment.phonepe_transaction_id
+                      ? shipment.phonepe_transaction_id.substring(0, 20) + '...'
+                      : 'N/A'}
+                  </span>
                   <span><strong>Paid:</strong> ₹{shipment.amount_paid?.toLocaleString()}</span>
-                  <span><strong>Date:</strong> {shipment.completed_at ? new Date(shipment.completed_at).toLocaleDateString() : 'N/A'}</span>
+                  <span>
+                    <strong>Date:</strong>{' '}
+                    {shipment.completed_at ? new Date(shipment.completed_at).toLocaleDateString() : 'N/A'}
+                  </span>
                 </div>
               </div>
             </div>

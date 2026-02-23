@@ -328,12 +328,12 @@ export interface Shipment {
   pdf_url?: string;
   xml_url?: string;
   
-  // Payment (Razorpay Integration)
+  // Payment (PhonePe Integration)
   payment_status: 'unpaid' | 'paid' | 'refunded';
   amount_paid: number;
-  razorpay_order_id?: string;
-  razorpay_payment_id?: string;
-  razorpay_signature?: string;
+  phonepe_transaction_id?: string;
+  phonepe_order_id?: string;
+  phonepe_payment_state?: string;
   
   // Timestamps
   created_at: string;

@@ -93,7 +93,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user } = useApp();
+  const { user, loading: authLoading } = useApp();
   
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -123,12 +123,14 @@ export default function DashboardPage() {
   const [allShipments, setAllShipments] = useState<any[]>([]);
 
   useEffect(() => {
+    if (authLoading) return;
+
     if (!user) {
       router.push('/');
       return;
     }
     loadDashboardData();
-  }, [user, router]);
+  }, [user, authLoading, router]);
 
   const loadDashboardData = async (isRefresh = false) => {
     if (!user) return;
@@ -334,7 +336,10 @@ export default function DashboardPage() {
     router.push('/');
   };
 
-  if (loading || !user) {
+  // Show spinner while AppContext is restoring session from localStorage.
+  // This prevents the mobile blink — we never render dashboard OR redirect
+  // until we actually know the auth state.
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
@@ -343,6 +348,10 @@ export default function DashboardPage() {
         </div>
       </div>
     );
+  }
+
+  if (!user) {
+    return null; // useEffect will redirect — avoid rendering anything
   }
 
   const complianceRate = stats.totalFarmers > 0 

@@ -130,7 +130,7 @@ export default function TermsPage() {
                   <p className="font-bold text-blue-700">Total: ₹23,599 per shipment</p>
                 </div>
                 <p>
-                  <strong>Payment Processing:</strong> Payments are processed securely through Razorpay. We accept all major credit cards, debit cards, UPI, and net banking.
+                  <strong>Payment Processing:</strong> Payments are processed securely through PhonePe. We accept all major credit cards, debit cards, UPI, and net banking.
                 </p>
                 <p>
                   <strong>GST:</strong> All prices are exclusive of GST. GST at 18% will be applied on all transactions as per Indian tax regulations.
@@ -172,7 +172,7 @@ export default function TermsPage() {
                     'Satellite verification results based on incorrect GPS coordinates',
                     'Any business losses resulting from delays in document generation',
                     'Changes in EUDR regulations that may affect compliance requirements',
-                    'Third-party service outages (Razorpay, Supabase, satellite data providers)',
+                    'Third-party service outages (PhonePe, Supabase, satellite data providers)',
                   ].map((item, i) => (
                     <li key={i} className="flex items-start gap-3">
                       <span className="text-yellow-600 font-bold mt-0.5">•</span>

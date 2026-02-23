@@ -90,14 +90,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loadUserSession = async () => {
     try {
-      const savedUser = localStorage.getItem('nx_user');
+      // Check both keys — login() writes to both, but we prioritise naturexpress_auth
+      // which is the key the landing page also checks
+      const savedUser =
+        localStorage.getItem('naturexpress_auth') ||
+        localStorage.getItem('nx_user');
+
       if (savedUser) {
         const userData = JSON.parse(savedUser);
+        // Ensure both keys are always in sync going forward
+        localStorage.setItem('naturexpress_auth', JSON.stringify(userData));
+        localStorage.setItem('nx_user', JSON.stringify(userData));
         setUser(userData);
       }
     } catch (error) {
       console.error('Error loading session:', error);
+      // Clear potentially corrupted keys
+      localStorage.removeItem('naturexpress_auth');
+      localStorage.removeItem('nx_user');
     } finally {
+      // Always set loading false — this is the gate the dashboard waits for
       setLoading(false);
     }
   };

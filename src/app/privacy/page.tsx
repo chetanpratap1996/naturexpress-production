@@ -126,7 +126,7 @@ export default function PrivacyPage() {
                 <div className="border-2 border-gray-100 rounded-xl p-5">
                   <h3 className="font-bold text-gray-900 mb-3">💳 Payment Information</h3>
                   <p className="text-gray-700 text-sm">
-                    Payment processing is handled entirely by Razorpay. We do not store any credit card, debit card, or banking information. We only receive transaction confirmation, payment ID, and amount from Razorpay.
+                    Payment processing is handled entirely by PhonePe. We do not store any credit card, debit card, or banking information. We only receive transaction confirmation, payment ID, and amount from PhonePe.
                   </p>
                 </div>
 
@@ -153,7 +153,7 @@ export default function PrivacyPage() {
                   { icon: '🛰️', title: 'Satellite Verification', desc: 'Running GPS coordinates through satellite deforestation detection' },
                   { icon: '📄', title: 'Document Generation', desc: 'Creating compliance PDFs and TRACES XML exports' },
                   { icon: '📧', title: 'Email Notifications', desc: 'Sending shipment updates, invoices, and alerts' },
-                  { icon: '💰', title: 'Payment Processing', desc: 'Processing payments through Razorpay and generating invoices' },
+                  { icon: '💰', title: 'Payment Processing', desc: 'Processing payments through PhonePe and generating invoices' },
                   { icon: '🔧', title: 'Service Improvement', desc: 'Analyzing usage patterns to improve platform features' },
                   { icon: '⚖️', title: 'Legal Compliance', desc: 'Meeting Indian tax, GST, and regulatory requirements' },
                 ].map((item, i) => (
@@ -184,10 +184,10 @@ export default function PrivacyPage() {
                     compliance: 'GDPR compliant, SOC 2 Type II certified',
                   },
                   {
-                    name: 'Razorpay',
+                    name: 'PhonePe',
                     purpose: 'Payment processing',
                     data: 'Payment transaction data',
-                    privacy: 'https://razorpay.com/privacy/',
+                    privacy: 'https://www.phonepe.com/privacy-policy',
                     compliance: 'PCI DSS Level 1 certified, RBI regulated',
                   },
                   {
