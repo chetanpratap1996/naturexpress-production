@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
-import { Download, ArrowLeft, CheckCircle, AlertCircle, MapPin, FileSpreadsheet, /* other imports */ } from 'lucide-react';
+import { Download, ArrowLeft, CheckCircle, AlertCircle, MapPin, FileSpreadsheet } from 'lucide-react';
 import { Shipment, ShipmentFarmer } from '@/types';
 import { generateShipmentPDF } from '@/lib/pdfGenerator';
 import { generateTracesXML, generateTracesFilename } from '@/lib/tracesXMLGenerator';
@@ -60,6 +60,56 @@ export default function ShipmentDetailPage() {
       setLoading(false);
     }
   };
+
+  // ✅ PAYMENT RETURN HANDLER - Handles user returning from PhonePe
+  useEffect(() => {
+    const handlePaymentReturn = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const paymentStatus = urlParams.get('payment');
+      const transactionId = urlParams.get('txnId');
+      
+      if (!paymentStatus || !shipment || loading) return;
+      
+      if (paymentStatus === 'success' && transactionId) {
+        try {
+          // Update shipment status in database
+          const { error } = await supabase
+            .from('shipments')
+            .update({
+              payment_status: 'paid',
+              phonepe_transaction_id: transactionId,
+              amount_paid: 23599,
+              completed_at: new Date().toISOString(),
+            })
+            .eq('id', shipment.id);
+          
+          if (!error) {
+            // Reload shipment data to show updated status
+            await loadShipmentData();
+            
+            // Clear URL parameters
+            window.history.replaceState({}, '', window.location.pathname);
+            
+            // Show success message
+            alert('🎉 Payment successful! Your compliance package is ready for download.');
+          } else {
+            console.error('Error updating shipment:', error);
+            alert('Payment successful but status update failed. Please contact support.');
+          }
+        } catch (error) {
+          console.error('Error processing payment return:', error);
+          alert('Payment successful but we encountered an error. Please refresh the page.');
+        }
+      } else if (paymentStatus === 'failed') {
+        alert('Payment failed or cancelled. Please try again.');
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    };
+    
+    if (shipment && !loading) {
+      handlePaymentReturn();
+    }
+  }, [shipment, loading]);
 
   const handleDownloadPDF = async () => {
     if (!shipment || !user) return;
@@ -231,8 +281,6 @@ export default function ShipmentDetailPage() {
 
     try {
       // PhonePe is a redirect flow — user will be sent to PhonePe's hosted payment page.
-      // The browser navigates away on success so setProcessingPayment(false) is only
-      // needed when initiation itself fails (network error, bad credentials, etc.)
       await redirectToPhonePe(
         {
           amount: 23599,        // ₹23,599 (₹19,999 + 18% GST) in rupees
@@ -240,7 +288,7 @@ export default function ShipmentDetailPage() {
           shipmentId: shipment.id,
         },
         (error) => {
-          // Only fires if the API call to initiate payment fails — NOT on cancel/failure
+          // Only fires if the API call to initiate payment fails
           console.error('PhonePe initiation failed:', error);
           alert('Failed to initiate payment. Please check your connection and try again.');
           setProcessingPayment(false);

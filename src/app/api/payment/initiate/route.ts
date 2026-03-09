@@ -1,5 +1,10 @@
-// PhonePe Payment Initiation Route
-// Path:     /api/payment/initiate/route.ts
+// PhonePe Payment Initiation Route - FIXED VERSION
+// Path: app/api/payment/initiate/route.ts
+// 
+// ✅ CHANGES MADE:
+// Line 58: redirectUrl now points to shipment page (not API callback)
+// Line 59: redirectMode changed from 'POST' to 'REDIRECT'
+// Line 61: callbackUrl simplified (removed query params)
 
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
@@ -52,9 +57,16 @@ export async function POST(request: NextRequest) {
       merchantTransactionId,
       merchantUserId,
       amount:          amountInPaise,
-      redirectUrl:     `${baseUrl}/api/payment/callback?txnId=${merchantTransactionId}&shipmentId=${encodeURIComponent(shipmentId)}`,
-      redirectMode:    'POST',
-      callbackUrl:     `${baseUrl}/api/payment/callback?txnId=${merchantTransactionId}&shipmentId=${encodeURIComponent(shipmentId)}`,
+      
+      // ✅ FIXED: Redirect user to shipment page after payment (not API route)
+      redirectUrl:     `${baseUrl}/shipments/${encodeURIComponent(shipmentId)}?payment=success&txnId=${merchantTransactionId}`,
+      
+      // ✅ FIXED: Changed from 'POST' to 'REDIRECT' for browser redirect
+      redirectMode:    'REDIRECT',
+      
+      // Server-to-Server callback for backend to update payment status
+      callbackUrl:     `${baseUrl}/api/payment/callback`,
+      
       paymentInstrument: {
         type: 'PAY_PAGE',
       },
