@@ -93,7 +93,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useApp();
+  const { user, loading: authLoading, logout } = useApp();
   
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -331,9 +331,8 @@ export default function DashboardPage() {
     XLSX.writeFile(wb, `NatureXpress_Analytics_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('nx_user');
-    router.push('/');
+  const handleLogout = async () => {
+    await logout();
   };
 
   // Show spinner while AppContext is restoring session from localStorage.

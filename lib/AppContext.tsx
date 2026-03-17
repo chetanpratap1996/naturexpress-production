@@ -176,7 +176,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── LOGOUT ────────────────────────────────────────────────────────────────
   const logout = async () => {
-    await supabase.auth.signOut();
+    // 1. Clear all local state FIRST so UI reacts immediately
     setUser(null);
     setCurrentAssessmentState(null);
     setCurrentFormDataState(null);
@@ -187,7 +187,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSatelliteResults([]);
     setDDSSubmissions([]);
     setShipments([]);
-    window.location.href = '/';
+
+    // 2. Sign out from Supabase (clears session cookie + localStorage)
+    await supabase.auth.signOut();
+
+    // 3. Hard redirect AFTER signOut completes — window.location.replace
+    //    prevents back-button from returning to dashboard
+    window.location.replace('/');
   };
 
   // ── Load all user data from Supabase ──────────────────────────────────────
