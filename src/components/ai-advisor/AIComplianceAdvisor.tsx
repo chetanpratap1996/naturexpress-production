@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { createClient } from '@supabase/supabase-js'
 
 interface ActionItem {
   priority: 'Critical' | 'High' | 'Medium' | 'Low'
@@ -35,7 +35,7 @@ const RISK_BADGE: Record<string, string> = {
 }
 
 function getSupabase() {
-  return createBrowserClient(
+  return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
