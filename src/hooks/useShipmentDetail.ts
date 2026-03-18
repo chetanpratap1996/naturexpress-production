@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@supabase/supabase-js'
 
 export interface ShipmentFarmer {
   id: string
