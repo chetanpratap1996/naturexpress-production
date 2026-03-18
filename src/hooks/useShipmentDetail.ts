@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
-import { createBrowserClient } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js'
 
 export interface ShipmentFarmer {
   id: string
@@ -70,14 +70,13 @@ export interface ShipmentDetail {
 }
 
 function getSupabase() {
-  return createBrowserClient(
+  return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 }
 
 export function useShipmentDetail(shipmentId: string | null) {
-  const supabase = getSupabase()
   const [data, setData] = useState<ShipmentDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -87,6 +86,7 @@ export function useShipmentDetail(shipmentId: string | null) {
     setLoading(true)
     setError(null)
     try {
+      const supabase = getSupabase()
       const { data: result, error: rpcError } = await supabase
         .rpc('get_shipment_detail', { p_shipment_id: shipmentId })
       if (rpcError) throw rpcError
@@ -102,6 +102,7 @@ export function useShipmentDetail(shipmentId: string | null) {
 
   useEffect(() => {
     if (!shipmentId) return
+    const supabase = getSupabase()
     const channel = supabase
       .channel(`shipment-${shipmentId}`)
       .on('postgres_changes', {
