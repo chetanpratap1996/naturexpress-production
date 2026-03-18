@@ -148,7 +148,18 @@ export default function DashboardPage() {
   const load = useCallback(async () => {
     setLoading(true); setError(null)
     try {
-      const { data: r, error: e } = await getSupabase().rpc('get_dashboard_data')
+      const supabase = getSupabase()
+      // Get session first so auth.uid() works in the RPC, AND pass user_id
+      // explicitly as a fallback for cases where session restores after the call
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        setError('Please log in to view your dashboard')
+        setLoading(false)
+        return
+      }
+      const { data: r, error: e } = await supabase.rpc('get_dashboard_data', {
+        p_user_id: session.user.id
+      })
       if (e) throw e
       const d = r as DashboardData; setData(d)
       if (d?.user?.onboarded === false) setShowOnboarding(true)
