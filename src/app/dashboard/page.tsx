@@ -1,7 +1,60 @@
 'use client'
-import { use, useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import AIComplianceAdvisor from '@/components/ai-advisor/AIComplianceAdvisor'
+import OnboardingWizard from '@/components/onboarding/OnboardingWizard'
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+interface DashboardData {
+  user: {
+    id: string
+    email: string
+    company_name: string
+    plan: string
+    onboarded: boolean
+    logo_url: string | null
+    company_city: string | null
+    company_state: string | null
+  }
+  metrics: {
+    total_shipments: number
+    active_shipments: number
+    completed_shipments: number
+    total_farmers: number
+    compliant_farmers: number
+    risk_farmers: number
+    pending_checks: number
+    total_dds: number
+    submitted_dds: number
+    overall_compliance_pct: number | null
+  }
+  recent_shipments: Array<{
+    id: string
+    shipment_name: string
+    status: string
+    payment_status: string
+    farmer_count: number
+    compliance_score: number
+    risk_level: string
+    created_at: string
+  }>
+  pending_satellite: Array<{
+    id: string
+    farmer_name: string
+    village: string
+    district: string
+    shipment_id: string
+    satellite_status: string
+    gps_verified: boolean
+  }>
+  recent_dds: Array<{
+    id: string
+    reference_number: string
+    buyer_name: string
+    status: string
+    created_at: string
+  }>
+}
 
 function getSupabase() {
   return createClient(
@@ -10,321 +63,321 @@ function getSupabase() {
   )
 }
 
-interface Farmer {
-  id: string
-  farmer_name: string
-  village: string | null
-  district: string | null
-  state: string | null
-  gps_latitude: number
-  gps_longitude: number
-  land_area_hectares: number
-  gps_verified: boolean
-  satellite_status: string
-  satellite_checked_at: string | null
-  deforestation_detected: boolean
-  certification: string | null
-  crop_type: string
-}
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
-interface Compliance {
-  total: number
-  compliant: number
-  risk: number
-  pending: number
-  failed: number
-  deforested: number
-  gps_verified: number
-  total_land_ha: number
-}
+function MetricCard({
+  label, value, sub, color = 'default',
+}: {
+  label: string
+  value: string | number
+  sub?: string
+  color?: 'default' | 'green' | 'red' | 'yellow' | 'blue'
+}) {
+  const valueClass = {
+    default: 'text-gray-900',
+    green:   'text-green-700',
+    red:     'text-red-600',
+    yellow:  'text-amber-600',
+    blue:    'text-blue-700',
+  }[color]
 
-interface ShipmentData {
-  shipment: {
-    id: string
-    shipment_name: string
-    product_type: string
-    destination_country: string
-    status: string
-    payment_status: string
-    farmer_count: number
-    compliance_score: number | null
-    risk_level: string | null
-    pdf_url: string | null
-    xml_url: string | null
-    created_at: string
-  }
-  farmers: Farmer[]
-  compliance: Compliance
-}
-
-function SatelliteStatusBadge({ status, deforested }: { status: string; deforested: boolean }) {
-  if (deforested) return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-      🌲 Deforested
-    </span>
-  )
-  const map: Record<string, string> = {
-    compliant: 'bg-green-100 text-green-700',
-    risk:      'bg-orange-100 text-orange-700',
-    pending:   'bg-gray-100 text-gray-500',
-    failed:    'bg-red-100 text-red-600',
-  }
-  const label: Record<string, string> = {
-    compliant: '✓ Compliant',
-    risk:      '⚠ At risk',
-    pending:   '◷ Pending',
-    failed:    '✕ Failed',
-  }
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${map[status] ?? 'bg-gray-100 text-gray-500'}`}>
-      {label[status] ?? status}
-    </span>
-  )
-}
-
-function ComplianceStat({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="text-center">
-      <div className={`text-2xl font-bold ${color}`}>{value}</div>
-      <div className="text-xs text-gray-500 mt-0.5">{label}</div>
+    <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+      <p className="text-xs font-medium text-gray-500 mb-1">{label}</p>
+      <p className={`text-2xl font-semibold ${valueClass}`}>{value}</p>
+      {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
     </div>
   )
 }
 
-export default function ShipmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id: shipmentId } = use(params)
-  const [data, setData] = useState<ShipmentData | null>(null)
+function SkeletonCard() {
+  return (
+    <div className="rounded-xl border border-gray-100 bg-white p-4 animate-pulse">
+      <div className="h-3 w-24 bg-gray-100 rounded mb-3" />
+      <div className="h-7 w-16 bg-gray-200 rounded" />
+    </div>
+  )
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    draft:       'bg-gray-100 text-gray-600',
+    processing:  'bg-blue-100 text-blue-700',
+    completed:   'bg-green-100 text-green-700',
+    paid:        'bg-emerald-100 text-emerald-700',
+    Low:         'bg-green-100 text-green-700',
+    Medium:      'bg-amber-100 text-amber-700',
+    High:        'bg-red-100 text-red-700',
+    Critical:    'bg-red-200 text-red-800',
+    Pending:     'bg-gray-100 text-gray-600',
+    compliant:   'bg-green-100 text-green-700',
+    risk:        'bg-red-100 text-red-700',
+    pending:     'bg-gray-100 text-gray-500',
+    Submitted:   'bg-green-100 text-green-700',
+    Draft:       'bg-gray-100 text-gray-600',
+  }
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${map[status] ?? 'bg-gray-100 text-gray-600'}`}>
+      {status}
+    </span>
+  )
+}
+
+function ComplianceBar({ pct }: { pct: number }) {
+  const color = pct >= 80 ? 'bg-green-500' : pct >= 50 ? 'bg-amber-500' : 'bg-red-500'
+  const textColor = pct >= 80 ? 'text-green-700' : pct >= 50 ? 'text-amber-700' : 'text-red-600'
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+        <div className={`h-full rounded-full transition-all duration-700 ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+      <span className={`text-sm font-semibold tabular-nums ${textColor}`}>{pct}%</span>
+    </div>
+  )
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+
+export default function DashboardPage() {
+  const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [showOnboarding, setShowOnboarding] = useState(false)
 
   const load = useCallback(async () => {
-    if (!shipmentId) return
     setLoading(true)
+    setError(null)
     try {
-      const { data: result, error: rpcErr } = await getSupabase()
-        .rpc('get_shipment_detail', { p_shipment_id: shipmentId })
+      const supabase = getSupabase()
+      const { data: result, error: rpcErr } = await supabase.rpc('get_dashboard_data')
       if (rpcErr) throw rpcErr
-      setData(result as ShipmentData)
+      const d = result as DashboardData
+      setData(d)
+      if (d.user && d.user.onboarded === false) {
+        setShowOnboarding(true)
+      }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to load shipment')
+      setError(e instanceof Error ? e.message : 'Failed to load dashboard')
     } finally {
       setLoading(false)
     }
-  }, [shipmentId])
+  }, [])
 
   useEffect(() => { load() }, [load])
 
-  // Real-time: refresh when satellite status changes
+  // Real-time satellite updates
   useEffect(() => {
-    if (!shipmentId) return
     const supabase = getSupabase()
     const channel = supabase
-      .channel(`shipment-detail-${shipmentId}`)
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'shipment_farmers',
-        filter: `shipment_id=eq.${shipmentId}`,
-      }, () => load())
+      .channel('dashboard-rt')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'shipment_farmers' }, () => load())
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [shipmentId, load])
+  }, [load])
 
-  if (loading) return (
-    <div className="p-6 max-w-5xl mx-auto space-y-4">
-      {[1, 2, 3].map(i => (
-        <div key={i} className="h-24 rounded-xl bg-gray-100 animate-pulse" />
-      ))}
-    </div>
-  )
-
-  if (error) return (
-    <div className="p-6">
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {error} — <button onClick={load} className="underline">Retry</button>
+  if (error) {
+    return (
+      <div className="p-6">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error} — <button onClick={load} className="underline">Retry</button>
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
 
-  if (!data) return null
-
-  const s = data.shipment
-  const c = data.compliance
-  const farmers = data.farmers ?? []
-  const compliancePct = c.total > 0 ? Math.round((c.compliant / c.total) * 100) : 0
+  const m = data?.metrics
+  const pct = m?.overall_compliance_pct ?? null
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 space-y-6 max-w-6xl mx-auto">
 
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-gray-400">
-        <a href="/shipments" className="hover:text-gray-600">Shipments</a>
-        <span>/</span>
-        <span className="text-gray-700 font-medium truncate">{s.shipment_name}</span>
-      </div>
+      {/* Onboarding wizard overlay */}
+      {showOnboarding && data?.user && (
+        <OnboardingWizard
+          userId={data.user.id}
+          onComplete={() => { setShowOnboarding(false); load() }}
+        />
+      )}
 
-      {/* Header card */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-900">{s.shipment_name}</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {s.product_type} → {s.destination_country} · {s.farmer_count} farmers · {Number(c.total_land_ha).toFixed(1)} ha
-            </p>
-            <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                s.status === 'completed' ? 'bg-green-100 text-green-700' :
-                s.status === 'processing' ? 'bg-blue-100 text-blue-700' :
-                'bg-gray-100 text-gray-600'
-              }`}>{s.status}</span>
-              <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                s.payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
-              }`}>{s.payment_status}</span>
-              {s.risk_level && (
-                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  s.risk_level === 'Low' ? 'bg-green-100 text-green-700' :
-                  s.risk_level === 'Medium' ? 'bg-amber-100 text-amber-700' :
-                  'bg-red-100 text-red-700'
-                }`}>{s.risk_level} risk</span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            {s.pdf_url && (
-              <a href={s.pdf_url} target="_blank" rel="noopener noreferrer"
-                className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                📄 Certificate
-              </a>
+      {/* Header */}
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">
+            {loading ? (
+              <span className="inline-block h-7 w-48 animate-pulse rounded bg-gray-200" />
+            ) : (
+              `Welcome back${data?.user?.company_name ? ', ' + data.user.company_name : ''}`
             )}
-            {s.xml_url && (
-              <a href={s.xml_url} target="_blank" rel="noopener noreferrer"
-                className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                📁 DDS XML
-              </a>
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            {loading ? '' : `${data?.user?.plan ?? 'Free'} plan · EUDR Compliance Dashboard`}
+          </p>
+        </div>
+        <a
+          href="/shipments/new"
+          className="inline-flex items-center gap-2 rounded-lg bg-green-900 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 transition"
+        >
+          + New shipment
+        </a>
+      </div>
+
+      {/* Overall compliance bar */}
+      {(loading || pct !== null) && (
+        <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium text-gray-700">Overall compliance</span>
+            {!loading && pct !== null && (
+              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                pct >= 80 ? 'bg-green-100 text-green-700' :
+                pct >= 50 ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-600'
+              }`}>
+                {pct >= 80 ? 'On track' : pct >= 50 ? 'Needs attention' : 'At risk'}
+              </span>
             )}
-            <a href={`/shipments/${shipmentId}/farmers/add`}
-              className="rounded-lg bg-green-900 px-3 py-2 text-xs font-medium text-white hover:bg-green-800 transition">
-              + Add farmer
-            </a>
           </div>
+          {loading ? (
+            <div className="h-2 w-full rounded-full bg-gray-100 animate-pulse" />
+          ) : pct !== null ? (
+            <ComplianceBar pct={pct} />
+          ) : (
+            <p className="text-sm text-gray-400">No satellite checks run yet</p>
+          )}
         </div>
+      )}
 
-        {/* Compliance bar */}
-        <div className="mt-4 pt-4 border-t border-gray-100">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-medium text-gray-600">Compliance progress</span>
-            <span className={`text-sm font-bold ${
-              compliancePct >= 80 ? 'text-green-700' :
-              compliancePct >= 50 ? 'text-amber-600' : 'text-red-600'
-            }`}>{compliancePct}%</span>
-          </div>
-          <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-700 ${
-                compliancePct >= 80 ? 'bg-green-500' :
-                compliancePct >= 50 ? 'bg-amber-500' : 'bg-red-500'
-              }`}
-              style={{ width: `${compliancePct}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Compliance stats row */}
-      <div className="grid grid-cols-4 gap-3 sm:grid-cols-7">
-        <div className="col-span-4 sm:col-span-1 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-          <ComplianceStat label="Total" value={c.total} color="text-gray-900" />
-        </div>
-        <div className="rounded-xl border border-green-100 bg-green-50 p-4">
-          <ComplianceStat label="Compliant" value={c.compliant} color="text-green-700" />
-        </div>
-        <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
-          <ComplianceStat label="Pending" value={c.pending} color="text-amber-600" />
-        </div>
-        <div className="rounded-xl border border-red-100 bg-red-50 p-4">
-          <ComplianceStat label="At risk" value={c.risk} color="text-red-600" />
-        </div>
-        <div className={`rounded-xl border p-4 ${c.deforested > 0 ? 'border-red-200 bg-red-50' : 'border-gray-100 bg-white'}`}>
-          <ComplianceStat label="Deforested" value={c.deforested} color={c.deforested > 0 ? 'text-red-700' : 'text-gray-400'} />
-        </div>
-        <div className="rounded-xl border border-gray-100 bg-white p-4">
-          <ComplianceStat label="GPS verified" value={c.gps_verified} color="text-blue-700" />
-        </div>
-        <div className="rounded-xl border border-gray-100 bg-white p-4">
-          <div className="text-center">
-            <div className="text-2xl font-bold text-gray-700">{Number(c.total_land_ha).toFixed(1)}</div>
-            <div className="text-xs text-gray-500 mt-0.5">Total ha</div>
-          </div>
-        </div>
-      </div>
-
-      {/* AI Compliance Advisor */}
-      <AIComplianceAdvisor shipmentId={shipmentId} />
-
-      {/* Farmers table */}
-      <div className="rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
-          <h2 className="text-sm font-semibold text-gray-900">
-            Farmers ({farmers.length})
-          </h2>
-          <div className="flex items-center gap-2">
-            <a href={`/shipments/${shipmentId}/import`}
-              className="text-xs text-green-700 border border-green-200 rounded-lg px-3 py-1.5 hover:bg-green-50 transition">
-              ↑ Bulk import CSV
-            </a>
-          </div>
-        </div>
-
-        {farmers.length === 0 ? (
-          <div className="px-5 py-12 text-center">
-            <p className="text-3xl mb-2">🌱</p>
-            <p className="text-sm text-gray-500 mb-3">No farmers added yet</p>
-            <a href={`/shipments/${shipmentId}/farmers/add`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-green-900 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">
-              Add first farmer
-            </a>
-          </div>
+      {/* Metric grid */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {loading ? (
+          Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Farmer</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Location</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">GPS</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Area</th>
-                  <th className="text-right px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {farmers.map(f => (
-                  <tr key={f.id} className={`hover:bg-gray-50 transition ${f.deforestation_detected ? 'bg-red-50/40' : ''}`}>
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-gray-900">{f.farmer_name}</p>
-                      {f.certification && <p className="text-xs text-green-700 mt-0.5">{f.certification}</p>}
-                    </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">
-                      {[f.village, f.district, f.state].filter(Boolean).join(', ') || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs font-mono">
-                      {f.gps_verified
-                        ? `${Number(f.gps_latitude).toFixed(4)}, ${Number(f.gps_longitude).toFixed(4)}`
-                        : <span className="text-red-400">Not verified</span>}
-                    </td>
-                    <td className="px-4 py-3 text-right text-gray-600">
-                      {f.land_area_hectares} ha
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <SatelliteStatusBadge status={f.satellite_status} deforested={f.deforestation_detected} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <MetricCard label="Total shipments"    value={m?.total_shipments ?? 0}    sub={`${m?.active_shipments ?? 0} active`} />
+            <MetricCard label="Farmers registered" value={m?.total_farmers ?? 0}      sub={`${m?.compliant_farmers ?? 0} compliant`}   color="green" />
+            <MetricCard label="Pending checks"     value={m?.pending_checks ?? 0}     sub="awaiting satellite"                           color={(m?.pending_checks ?? 0) > 0 ? 'yellow' : 'default'} />
+            <MetricCard label="At-risk farmers"    value={m?.risk_farmers ?? 0}       sub="deforestation detected"                       color={(m?.risk_farmers ?? 0) > 0 ? 'red' : 'default'} />
+            <MetricCard label="DDS submitted"      value={m?.submitted_dds ?? 0}      sub={`of ${m?.total_dds ?? 0} total`}             color="blue" />
+            <MetricCard label="Completed"          value={m?.completed_shipments ?? 0} sub="shipments"                                  color="green" />
+            <MetricCard label="Plan"               value={data?.user?.plan ?? 'Free'} sub={data?.user?.company_city ?? ''} />
+            <MetricCard
+              label="Status"
+              value={(m?.risk_farmers ?? 0) > 0 ? 'Needs attention' : (m?.pending_checks ?? 0) > 0 ? 'In progress' : 'On track'}
+              color={(m?.risk_farmers ?? 0) > 0 ? 'red' : (m?.pending_checks ?? 0) > 0 ? 'yellow' : 'green'}
+            />
+          </>
         )}
       </div>
 
+      {/* Bottom two-column layout */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+        {/* Recent shipments */}
+        <div className="rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Recent shipments</h2>
+            <a href="/shipments" className="text-xs text-green-700 hover:underline">View all →</a>
+          </div>
+          {loading ? (
+            <div className="p-5 space-y-3">
+              {[1, 2, 3].map(i => <div key={i} className="h-12 animate-pulse rounded-lg bg-gray-100" />)}
+            </div>
+          ) : !data?.recent_shipments?.length ? (
+            <div className="px-5 py-8 text-center">
+              <p className="text-sm text-gray-400">No shipments yet</p>
+              <a href="/shipments/new" className="mt-2 inline-block text-sm text-green-700 hover:underline">Create your first shipment →</a>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {data.recent_shipments.map(s => (
+                <a
+                  key={s.id}
+                  href={`/shipments/${s.id}`}
+                  className="flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition group"
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate group-hover:text-green-800">{s.shipment_name}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{s.farmer_count} farmers · {new Date(s.created_at).toLocaleDateString('en-IN')}</p>
+                  </div>
+                  <div className="flex items-center gap-2 ml-3">
+                    <StatusBadge status={s.risk_level} />
+                    <StatusBadge status={s.status} />
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Pending satellite checks */}
+        <div className="rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+            <h2 className="text-sm font-semibold text-gray-900">Pending satellite checks</h2>
+            {(data?.pending_satellite?.length ?? 0) > 0 && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                {data?.pending_satellite.length} pending
+              </span>
+            )}
+          </div>
+          {loading ? (
+            <div className="p-5 space-y-3">
+              {[1, 2, 3].map(i => <div key={i} className="h-10 animate-pulse rounded-lg bg-gray-100" />)}
+            </div>
+          ) : !data?.pending_satellite?.length ? (
+            <div className="px-5 py-8 text-center">
+              <p className="text-2xl mb-2">✅</p>
+              <p className="text-sm text-gray-400">All satellite checks complete</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {data.pending_satellite.map(f => (
+                <a
+                  key={f.id}
+                  href={`/shipments/${f.shipment_id}`}
+                  className="flex items-center justify-between px-5 py-3 hover:bg-gray-50 transition"
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{f.farmer_name}</p>
+                    <p className="text-xs text-gray-400">{[f.village, f.district].filter(Boolean).join(', ')}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {!f.gps_verified && (
+                      <span className="text-xs text-red-500">No GPS</span>
+                    )}
+                    <StatusBadge status={f.satellite_status} />
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Recent DDS */}
+        {(loading || (data?.recent_dds?.length ?? 0) > 0) && (
+          <div className="rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden lg:col-span-2">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+              <h2 className="text-sm font-semibold text-gray-900">DDS submissions</h2>
+              <a href="/dds" className="text-xs text-green-700 hover:underline">View all →</a>
+            </div>
+            {loading ? (
+              <div className="p-5 space-y-3">
+                {[1, 2].map(i => <div key={i} className="h-10 animate-pulse rounded-lg bg-gray-100" />)}
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-50">
+                {data!.recent_dds.map(d => (
+                  <div key={d.id} className="flex items-center justify-between px-5 py-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{d.reference_number}</p>
+                      <p className="text-xs text-gray-400">{d.buyer_name} · {new Date(d.created_at).toLocaleDateString('en-IN')}</p>
+                    </div>
+                    <StatusBadge status={d.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+      </div>
     </div>
   )
 }
