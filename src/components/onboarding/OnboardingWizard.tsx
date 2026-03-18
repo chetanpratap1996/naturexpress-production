@@ -16,7 +16,12 @@ function getSupabase() {
   )
 }
 
-export default function OnboardingWizard({ userId }: { userId: string }) {
+interface Props {
+  userId: string
+  onComplete?: () => void
+}
+
+export default function OnboardingWizard({ userId, onComplete }: Props) {
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [saving, setSaving] = useState(false)
@@ -37,8 +42,7 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
     if (!company.company_name.trim()) { setError('Company name is required'); return }
     setSaving(true); setError(null)
     try {
-      const supabase = getSupabase()
-      const { error: err } = await supabase.from('users').update({
+      const { error: err } = await getSupabase().from('users').update({
         ...company,
         company_gstin: company.company_gstin || null,
         updated_at: new Date().toISOString(),
@@ -93,12 +97,15 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
   }
 
   async function finish() {
-    const supabase = getSupabase()
-    await supabase.from('users')
+    await getSupabase().from('users')
       .update({ onboarded: true, updated_at: new Date().toISOString() })
       .eq('id', userId)
-    router.push(shipmentId ? `/shipments/${shipmentId}` : '/dashboard')
-    router.refresh()
+    if (onComplete) {
+      onComplete()
+    } else {
+      router.push(shipmentId ? `/shipments/${shipmentId}` : '/dashboard')
+      router.refresh()
+    }
   }
 
   const inp = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600 disabled:opacity-50'
@@ -107,17 +114,21 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden">
 
+        {/* Progress bar */}
         <div className="h-1 bg-gray-100">
-          <div className="h-full bg-green-600 transition-all duration-500"
-            style={{ width: `${((step - 1) / (STEPS.length - 1)) * 100}%` }} />
+          <div
+            className="h-full bg-green-600 transition-all duration-500"
+            style={{ width: `${((step - 1) / (STEPS.length - 1)) * 100}%` }}
+          />
         </div>
 
-        <div className="flex items-center gap-0 px-6 py-4 border-b border-gray-100">
+        {/* Step indicators */}
+        <div className="flex items-center px-6 py-4 border-b border-gray-100">
           {STEPS.map((s, i) => (
             <div key={s.id} className="flex items-center flex-1">
               <div className="flex items-center gap-1.5">
                 <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition-all ${
-                  step > s.id ? 'bg-green-600 text-white' :
+                  step > s.id  ? 'bg-green-600 text-white' :
                   step === s.id ? 'bg-green-900 text-white ring-2 ring-green-100' :
                   'bg-gray-100 text-gray-400'
                 }`}>
@@ -139,6 +150,7 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
             </div>
           )}
 
+          {/* Step 1 — Company */}
           {step === 1 && (
             <div className="space-y-4">
               <div>
@@ -179,11 +191,12 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">GSTIN (optional)</label>
                   <input className={inp} placeholder="29AABCC1234A1Z5"
-                    value={company.company_gstin} onChange={e => setCompany(p => ({ ...p, company_gstin: e.target.value.toUpperCase() }))} />
+                    value={company.company_gstin}
+                    onChange={e => setCompany(p => ({ ...p, company_gstin: e.target.value.toUpperCase() }))} />
                 </div>
               </div>
               <button onClick={saveCompany} disabled={saving}
-                className="w-full rounded-lg bg-green-900 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60 transition active:scale-95">
+                className="w-full rounded-lg bg-green-900 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60 transition">
                 {saving ? 'Saving…' : 'Continue →'}
               </button>
               <button onClick={finish} className="w-full text-center text-xs text-gray-400 hover:text-gray-600">
@@ -192,6 +205,7 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
             </div>
           )}
 
+          {/* Step 2 — Farmer */}
           {step === 2 && (
             <div className="space-y-4">
               <div>
@@ -237,7 +251,7 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
                 </button>
                 <button onClick={saveFarmer} disabled={saving}
                   className="flex-[2] rounded-lg bg-green-900 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60 transition">
-                  {saving ? 'Creating…' : 'Create shipment →'}
+                  {saving ? 'Creating…' : 'Create first shipment →'}
                 </button>
               </div>
               <button onClick={finish} className="w-full text-center text-xs text-gray-400 hover:text-gray-600">
@@ -246,12 +260,13 @@ export default function OnboardingWizard({ userId }: { userId: string }) {
             </div>
           )}
 
+          {/* Step 3 — Done */}
           {step === 3 && (
             <div className="space-y-5 text-center">
               <div className="mx-auto h-16 w-16 rounded-2xl bg-green-50 flex items-center justify-center text-3xl">🛰️</div>
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">Your first shipment is ready!</h2>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-gray-500 mt-1 leading-relaxed">
                   We&apos;ve registered your first farmer and created a shipment.
                   Run the satellite check to verify their farm plot for EUDR compliance.
                 </p>
