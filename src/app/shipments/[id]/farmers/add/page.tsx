@@ -40,33 +40,40 @@ export default function AddFarmerPage({ params }: { params: Promise<{ id: string
 
     setSaving(true); setError(null);
     try {
-      const { error: e } = await supabase.from('shipment_farmers').insert({
-        shipment_id: shipmentId,
-        user_id: user!.id,
-        farmer_name: form.farmer_name.trim(),
-        phone: form.phone || null,
-        village: form.village || null,
-        district: form.district || null,
-        state: form.state || null,
-        gps_latitude: lat,
-        gps_longitude: lng,
-        land_area_hectares: area,
-        plot_number: form.plot_number || null,
-        survey_number: form.survey_number || null,
-        crop_type: form.crop_type,
-        certification: form.certification || null,
-        notes: form.notes || null,
-        gps_verified: false,
-        satellite_status: 'pending',
-        deforestation_detected: false,
-      });
-      if (e) throw e;
+      const { data: newFarmer, error: insertError } = await supabase
+        .from('shipment_farmers')
+        .insert({
+          shipment_id: shipmentId,
+          user_id: user!.id,
+          farmer_name: form.farmer_name.trim(),
+          phone: form.phone || null,
+          village: form.village || null,
+          district: form.district || null,
+          state: form.state || null,
+          gps_latitude: lat,
+          gps_longitude: lng,
+          land_area_hectares: area,
+          plot_number: form.plot_number || null,
+          survey_number: form.survey_number || null,
+          crop_type: form.crop_type,
+          certification: form.certification || null,
+          notes: form.notes || null,
+          gps_verified: false,
+          satellite_status: 'pending',
+          deforestation_detected: false,
+        })
+        .select('id')
+        .single();
 
-      // Update farmer_count on shipment
-      await supabase.rpc('trigger_satellite_check', {
-        p_farmer_id: (await supabase.from('shipment_farmers').select('id').eq('shipment_id', shipmentId).eq('farmer_name', form.farmer_name.trim()).order('created_at', { ascending: false }).limit(1).single()).data?.id,
-        p_user_id: user!.id,
-      }).catch(() => {}); // non-blocking
+      if (insertError) throw insertError;
+
+      // Trigger satellite check non-blocking — fire and forget
+      if (newFarmer?.id) {
+        supabase.rpc('trigger_satellite_check', {
+          p_farmer_id: newFarmer.id,
+          p_user_id: user!.id,
+        }).then(() => {}).catch(() => {});
+      }
 
       router.push(`/shipments/${shipmentId}`);
     } catch (e: unknown) {
@@ -101,7 +108,6 @@ export default function AddFarmerPage({ params }: { params: Promise<{ id: string
           <div className="px-6 py-5 space-y-5">
             {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-            {/* Identity */}
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Full name *</label>
@@ -119,7 +125,6 @@ export default function AddFarmerPage({ params }: { params: Promise<{ id: string
               </div>
             </div>
 
-            {/* Location */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Village</label>
@@ -137,7 +142,6 @@ export default function AddFarmerPage({ params }: { params: Promise<{ id: string
               </div>
             </div>
 
-            {/* GPS */}
             <div className="rounded-lg bg-blue-50 border border-blue-100 p-4 space-y-3">
               <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide">📍 GPS Coordinates *</p>
               <div className="grid grid-cols-2 gap-3">
@@ -155,7 +159,6 @@ export default function AddFarmerPage({ params }: { params: Promise<{ id: string
               <p className="text-xs text-blue-600">Open Google Maps → long press on farm → copy the numbers</p>
             </div>
 
-            {/* Land */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Land area (hectares) *</label>
