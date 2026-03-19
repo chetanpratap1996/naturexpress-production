@@ -10,18 +10,33 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <body className="antialiased" style={{ margin: 0, padding: 0, background: '#f0f9f9' }}>
         <AppProvider>
           <Navbar />
-          {/* Offset content for desktop sidebar (w-56) and mobile top bar (h-14) */}
-          <div className="lg:pl-56 pt-14 lg:pt-0">
+          {/*
+            Desktop: padding-left 220px (sidebar width) + padding-top 0
+            Mobile:  padding-left 0 + padding-top 56px (top bar height)
+            Done via inline styles + a style tag since we can't rely on
+            arbitrary Tailwind classes being purged correctly.
+          */}
+          <div id="main-content" style={{ minHeight: '100vh' }}>
             {children}
           </div>
+          <style>{`
+            #main-content {
+              padding-left: 0;
+              padding-top: 56px;
+            }
+            @media (min-width: 1024px) {
+              #main-content {
+                padding-left: 220px;
+                padding-top: 0;
+              }
+            }
+          `}</style>
         </AppProvider>
       </body>
     </html>
