@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AppProvider } from "@/lib/AppContext";
+import Navbar from "@/components/Navbar";
 
 export const metadata: Metadata = {
   title: "NatureXpress - EUDR Compliance Platform",
@@ -16,7 +17,11 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         <AppProvider>
-          {children}
+          <Navbar />
+          {/* Offset content for desktop sidebar (w-56) and mobile top bar (h-14) */}
+          <div className="lg:pl-56 pt-14 lg:pt-0">
+            {children}
+          </div>
         </AppProvider>
       </body>
     </html>
