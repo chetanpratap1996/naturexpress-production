@@ -67,12 +67,14 @@ export default function AddFarmerPage({ params }: { params: Promise<{ id: string
 
       if (insertError) throw insertError;
 
-      // Trigger satellite check non-blocking — fire and forget
+      // Fire satellite check non-blocking — void it to avoid PromiseLike issue
       if (newFarmer?.id) {
-        supabase.rpc('trigger_satellite_check', {
-          p_farmer_id: newFarmer.id,
-          p_user_id: user!.id,
-        }).then(() => {}).catch(() => {});
+        void Promise.resolve(
+          supabase.rpc('trigger_satellite_check', {
+            p_farmer_id: newFarmer.id,
+            p_user_id: user!.id,
+          })
+        ).catch(() => {});
       }
 
       router.push(`/shipments/${shipmentId}`);
