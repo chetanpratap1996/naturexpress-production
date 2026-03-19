@@ -1,415 +1,291 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
-import { 
-  Package, 
-  Calendar, 
-  Users, 
-  MapPin, 
-  ArrowRight, 
-  Plus,
-  FileSpreadsheet,
-  Download,
-  TrendingUp,
-  CheckCircle,
-  Clock
-} from 'lucide-react';
-import { exportAllFarmersToExcel, ExportFarmer } from '@/lib/excelExportService';
+import { Plus, Upload, Search, ChevronRight, AlertCircle, CheckCircle, Clock, Package } from 'lucide-react';
 
-export default function ShipmentListPage() {
+interface Shipment {
+  id: string;
+  shipment_name: string;
+  product_type: string;
+  destination_country: string;
+  status: string;
+  payment_status: string;
+  farmer_count: number;
+  compliance_score: number | null;
+  risk_level: string | null;
+  created_at: string;
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const cfg: Record<string, { label: string; className: string }> = {
+    draft:      { label: 'Draft',      className: 'bg-gray-100 text-gray-600' },
+    processing: { label: 'Processing', className: 'bg-blue-100 text-blue-700' },
+    completed:  { label: 'Completed',  className: 'bg-green-100 text-green-700' },
+    rejected:   { label: 'Rejected',   className: 'bg-red-100 text-red-700' },
+  };
+  const c = cfg[status] ?? cfg.draft;
+  return (
+    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${c.className}`}>
+      {c.label}
+    </span>
+  );
+}
+
+function ComplianceBar({ score }: { score: number | null }) {
+  if (score === null) return <span className="text-xs text-gray-400">Pending</span>;
+  const color = score >= 80 ? 'bg-green-500' : score >= 50 ? 'bg-yellow-500' : 'bg-red-500';
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${score}%` }} />
+      </div>
+      <span className="text-xs font-semibold text-gray-700 w-8 text-right">{score}%</span>
+    </div>
+  );
+}
+
+export default function ShipmentsListPage() {
   const router = useRouter();
-  const { user, shipments } = useApp();
+  const { user } = useApp();
+
+  const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
     if (!user) {
       router.push('/');
-    } else {
+      return;
+    }
+    loadShipments();
+  }, [user]);
+
+  async function loadShipments() {
+    setLoading(true);
+    setError(null);
+    try {
+      const { data, error: e } = await supabase
+        .from('shipments')
+        .select('id, shipment_name, product_type, destination_country, status, payment_status, farmer_count, compliance_score, risk_level, created_at')
+        .eq('user_id', user!.id)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false });
+
+      if (e) throw e;
+      setShipments(data ?? []);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to load shipments');
+    } finally {
       setLoading(false);
     }
-  }, [user, router]);
-
-  // ==================== EXPORT ALL FARMERS ====================
-  const handleExportAllFarmers = async () => {
-    if (!user) return;
-    setExporting(true);
-
-    try {
-      const { data: farmersData, error } = await supabase
-        .from('shipment_farmers')
-        .select(`
-          *,
-          shipments (shipment_name)
-        `)
-        .eq('user_id', user.id);
-
-      if (error) throw error;
-
-      if (!farmersData || farmersData.length === 0) {
-        alert('No farmer data found. Please create a shipment first.');
-        return;
-      }
-
-      const exportFarmers: ExportFarmer[] = farmersData.map(f => ({
-        farmer_name: f.farmer_name,
-        village: f.village || '',
-        district: f.district || '',
-        state: f.state || '',
-        gps_latitude: f.gps_latitude,
-        gps_longitude: f.gps_longitude,
-        land_area_hectares: f.land_area_hectares,
-        plot_number: f.plot_number,
-        survey_number: f.survey_number,
-        phone: f.phone,
-        crop_type: f.crop_type,
-        satellite_status: f.satellite_status,
-        deforestation_detected: f.deforestation_detected,
-        gps_verified: f.gps_verified,
-        created_at: f.created_at,
-        shipment_name: (f.shipments as any)?.shipment_name || '',
-      }));
-
-      exportAllFarmersToExcel(exportFarmers);
-    } catch (error) {
-      console.error('Error exporting farmers:', error);
-      alert('Failed to export farmers. Please try again.');
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  // ==================== HELPERS ====================
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'completed': return 'bg-green-100 text-green-800 border-green-200';
-      case 'processing': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'draft': return 'bg-gray-100 text-gray-800 border-gray-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
-  };
-
-  const getPaymentColor = (status: string) => {
-    switch (status) {
-      case 'paid': return 'bg-green-100 text-green-800 border-green-200';
-      case 'unpaid': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      default: return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-    }
-  };
-
-  // ==================== COMPUTED STATS ====================
-  const totalFarmers = shipments.reduce((sum, s) => sum + s.farmer_count, 0);
-  const totalLandArea = shipments.reduce((sum, s) => sum + s.total_land_area, 0);
-  const completedShipments = shipments.filter(s => s.status === 'completed').length;
-  const paidShipments = shipments.filter(s => s.payment_status === 'paid').length;
-  const totalRevenue = shipments.reduce((sum, s) => sum + (s.amount_paid || 0), 0);
-
-  // ==================== LOADING STATE ====================
-  if (loading || !user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-blue-700 mx-auto mb-4"></div>
-          <p className="text-gray-600 font-medium">Loading shipments...</p>
-        </div>
-      </div>
-    );
   }
 
-  // ==================== RENDER ====================
+  if (!user) return null;
+
+  const filtered = shipments.filter(s => {
+    const matchSearch = !search ||
+      s.shipment_name.toLowerCase().includes(search.toLowerCase()) ||
+      s.destination_country.toLowerCase().includes(search.toLowerCase()) ||
+      s.product_type.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === 'all' || s.status === statusFilter;
+    return matchSearch && matchStatus;
+  });
+
+  const stats = {
+    total: shipments.length,
+    completed: shipments.filter(s => s.status === 'completed').length,
+    processing: shipments.filter(s => s.status === 'processing').length,
+    draft: shipments.filter(s => s.status === 'draft').length,
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white border-b-2 border-gray-200 sticky top-0 z-50 shadow-sm">
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          {/* Logo + Nav */}
-          <div className="flex items-center gap-10">
-            <img
-              src="/images/naturexpress logo 200-60.png"
-              alt="NatureXpress"
-              className="h-12 w-auto"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-                const next = e.currentTarget.nextElementSibling as HTMLElement;
-                if (next) next.classList.remove('hidden');
-              }}
-            />
-            <span className="hidden text-2xl font-bold text-blue-700">
-              NatureXpress
-            </span>
-
-            <nav className="hidden md:flex items-center gap-8">
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="text-gray-600 hover:text-blue-700 font-medium transition-colors"
-              >
-                Dashboard
-              </button>
-              <button
-                onClick={() => router.push('/shipments/list')}
-                className="text-blue-700 font-semibold border-b-2 border-blue-700 pb-1"
-              >
-                Shipments
-              </button>
-              <button
-                onClick={() => router.push('/profile')}
-                className="text-gray-600 hover:text-blue-700 font-medium transition-colors"
-              >
-                Profile
-              </button>
-              <button
-                onClick={() => router.push('/settings')}
-                className="text-gray-600 hover:text-blue-700 font-medium transition-colors"
-              >
-                Settings
-              </button>
-              <button
-                onClick={() => router.push('/pricing')}
-                className="text-gray-600 hover:text-blue-700 font-medium transition-colors"
-              >
-                Pricing
-              </button>
-            </nav>
-          </div>
-
-          {/* Action Buttons */}
+      <header className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
-              onClick={handleExportAllFarmers}
-              disabled={exporting || shipments.length === 0}
-              className="hidden md:flex items-center gap-2 px-4 py-2 border-2 border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => router.push('/dashboard')}
+              className="text-gray-500 hover:text-gray-700 text-sm"
             >
-              <FileSpreadsheet size={18} />
-              {exporting ? 'Exporting...' : 'Export All Farmers'}
+              ← Dashboard
             </button>
-
+            <span className="text-gray-300">/</span>
+            <h1 className="text-lg font-bold text-gray-900">Shipments</h1>
+          </div>
+          <div className="flex items-center gap-3">
             <button
               onClick={() => router.push('/shipments')}
-              className="flex items-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold transition-all shadow-lg"
+              className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              <Plus size={18} />
+              <Upload size={16} />
+              Bulk Upload
+            </button>
+            <button
+              onClick={() => router.push('/shipments/new')}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700"
+            >
+              <Plus size={16} />
               New Shipment
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-10">
-        {/* Page Title */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">My Shipments</h1>
-          <p className="text-gray-600">
-            Manage all your EUDR compliance packages
-          </p>
-        </div>
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-          <div className="bg-white p-5 rounded-2xl border-2 border-gray-100 shadow-sm">
-            <div className="flex items-center gap-2 mb-2">
-              <Package size={18} className="text-blue-600" />
-              <span className="text-xs font-semibold text-gray-500">Total</span>
-            </div>
-            <div className="text-3xl font-bold text-gray-900">{shipments.length}</div>
-            <div className="text-xs text-gray-500 mt-1">Shipments</div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border-2 border-gray-100 shadow-sm">
-            <div className="flex items-center gap-2 mb-2">
-              <Users size={18} className="text-purple-600" />
-              <span className="text-xs font-semibold text-gray-500">Farmers</span>
-            </div>
-            <div className="text-3xl font-bold text-gray-900">{totalFarmers}</div>
-            <div className="text-xs text-gray-500 mt-1">Total verified</div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border-2 border-gray-100 shadow-sm">
-            <div className="flex items-center gap-2 mb-2">
-              <MapPin size={18} className="text-orange-600" />
-              <span className="text-xs font-semibold text-gray-500">Land</span>
-            </div>
-            <div className="text-3xl font-bold text-gray-900">
-              {totalLandArea.toFixed(0)}
-            </div>
-            <div className="text-xs text-gray-500 mt-1">Hectares</div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border-2 border-gray-100 shadow-sm">
-            <div className="flex items-center gap-2 mb-2">
-              <CheckCircle size={18} className="text-green-600" />
-              <span className="text-xs font-semibold text-gray-500">Completed</span>
-            </div>
-            <div className="text-3xl font-bold text-green-600">
-              {completedShipments}
-            </div>
-            <div className="text-xs text-gray-500 mt-1">
-              of {shipments.length}
-            </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border-2 border-gray-100 shadow-sm">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp size={18} className="text-green-600" />
-              <span className="text-xs font-semibold text-gray-500">Revenue</span>
-            </div>
-            <div className="text-2xl font-bold text-gray-900">
-              ₹{(totalRevenue / 1000).toFixed(0)}K
-            </div>
-            <div className="text-xs text-gray-500 mt-1">
-              {paidShipments} paid
-            </div>
-          </div>
-        </div>
-
-        {/* Shipments List */}
-        {shipments.length === 0 ? (
-          <div className="bg-white rounded-2xl border-2 border-gray-100 p-16 text-center shadow-sm">
-            <div className="p-6 bg-gray-100 rounded-full inline-block mb-6">
-              <Package className="text-gray-400" size={64} />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-3">
-              No Shipments Yet
-            </h3>
-            <p className="text-gray-600 mb-8 max-w-md mx-auto">
-              Create your first shipment by uploading farmer CSV data. 
-              We'll handle the satellite verification automatically.
-            </p>
-            <button
-              onClick={() => router.push('/shipments')}
-              className="inline-flex items-center gap-2 px-8 py-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg"
-            >
-              <Plus size={22} />
-              Create First Shipment
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {shipments.map((shipment) => (
-              <div
-                key={shipment.id}
-                className="bg-white rounded-2xl border-2 border-gray-100 p-6 hover:border-blue-200 hover:shadow-md transition-all cursor-pointer group"
-                onClick={() => router.push(`/shipments/${shipment.id}`)}
-              >
-                <div className="flex items-center justify-between">
-                  {/* Left: Shipment Info */}
-                  <div className="flex items-center gap-5 flex-1">
-                    {/* Icon */}
-                    <div className={`p-4 rounded-xl ${
-                      shipment.payment_status === 'paid' 
-                        ? 'bg-green-100' 
-                        : 'bg-blue-100'
-                    }`}>
-                      <Package 
-                        size={28} 
-                        className={
-                          shipment.payment_status === 'paid' 
-                            ? 'text-green-700' 
-                            : 'text-blue-700'
-                        } 
-                        strokeWidth={2} 
-                      />
-                    </div>
-
-                    {/* Details */}
-                    <div className="flex-1">
-                      {/* Title + Badges */}
-                      <div className="flex items-center gap-3 mb-3 flex-wrap">
-                        <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
-                          {shipment.shipment_name}
-                        </h3>
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase border ${getStatusColor(shipment.status)}`}>
-                          {shipment.status}
-                        </span>
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase border ${getPaymentColor(shipment.payment_status || 'unpaid')}`}>
-                          {shipment.payment_status === 'paid' ? '✓ Paid' : 'Unpaid'}
-                        </span>
-                      </div>
-
-                      {/* Meta Info */}
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <Users size={15} className="text-gray-400" />
-                          <span className="font-medium">{shipment.farmer_count} Farmers</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <MapPin size={15} className="text-gray-400" />
-                          <span className="font-medium">{shipment.total_land_area.toFixed(1)} ha</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <Package size={15} className="text-gray-400" />
-                          <span className="font-medium">{shipment.product_type}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <Calendar size={15} className="text-gray-400" />
-                          <span className="font-medium">
-                            {new Date(shipment.created_at).toLocaleDateString('en-IN')}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right: Amount + Arrow */}
-                  <div className="flex items-center gap-4 ml-4">
-                    {shipment.payment_status === 'paid' && shipment.amount_paid ? (
-                      <div className="text-right hidden md:block">
-                        <div className="text-lg font-bold text-green-600">
-                          ₹{shipment.amount_paid.toLocaleString('en-IN')}
-                        </div>
-                        <div className="text-xs text-gray-500">Amount paid</div>
-                      </div>
-                    ) : (
-                      <div className="text-right hidden md:block">
-                        <div className="text-sm font-semibold text-yellow-600">
-                          Payment pending
-                        </div>
-                        <div className="text-xs text-gray-500">₹23,599 due</div>
-                      </div>
-                    )}
-
-                    <div className="p-3 bg-gray-100 group-hover:bg-blue-100 rounded-xl transition-colors">
-                      <ArrowRight 
-                        size={22} 
-                        className="text-gray-500 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" 
-                      />
-                    </div>
-                  </div>
-                </div>
+        {/* Stats */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: 'Total', value: stats.total, icon: <Package size={18} />, color: 'text-gray-700 bg-gray-100' },
+            { label: 'Completed', value: stats.completed, icon: <CheckCircle size={18} />, color: 'text-green-700 bg-green-100' },
+            { label: 'Processing', value: stats.processing, icon: <Clock size={18} />, color: 'text-blue-700 bg-blue-100' },
+            { label: 'Draft', value: stats.draft, icon: <AlertCircle size={18} />, color: 'text-gray-500 bg-gray-100' },
+          ].map(s => (
+            <div key={s.label} className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
+              <div className={`p-2 rounded-lg ${s.color}`}>{s.icon}</div>
+              <div>
+                <p className="text-2xl font-bold text-gray-900">{s.value}</p>
+                <p className="text-xs text-gray-500">{s.label}</p>
               </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Search + Filter */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="relative flex-1 min-w-48">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search shipments…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div className="flex bg-white border border-gray-200 rounded-lg p-1 gap-1">
+            {['all', 'draft', 'processing', 'completed'].map(s => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold capitalize transition-all ${
+                  statusFilter === s ? 'bg-blue-600 text-white' : 'text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                {s}
+              </button>
             ))}
           </div>
-        )}
+        </div>
 
-        {/* Bottom Export Section */}
-        {shipments.length > 0 && (
-          <div className="mt-8 bg-white rounded-2xl border-2 border-gray-100 p-6 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Export Data</h3>
-            <div className="flex flex-wrap gap-4">
-              <button
-                onClick={handleExportAllFarmers}
-                disabled={exporting}
-                className="flex items-center gap-2 px-6 py-3 border-2 border-blue-600 text-blue-600 rounded-xl hover:bg-blue-50 font-semibold transition-all disabled:opacity-50 shadow-sm"
-              >
-                <FileSpreadsheet size={20} />
-                {exporting ? 'Exporting...' : 'Export All Farmers'}
-              </button>
-
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="flex items-center gap-2 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 font-semibold transition-all shadow-sm"
-              >
-                <TrendingUp size={20} />
-                View Analytics
-              </button>
+        {/* Error */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
+            <AlertCircle size={18} className="text-red-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm text-red-700">{error}</p>
+              <button onClick={loadShipments} className="text-xs text-red-600 underline mt-1">Retry</button>
             </div>
-            <p className="text-xs text-gray-500 mt-3">
-              Export includes all farmer data across all shipments with compliance status
-            </p>
           </div>
         )}
+
+        {/* Table */}
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          {loading ? (
+            <div className="p-6 space-y-3">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse" />
+              ))}
+            </div>
+          ) : !filtered.length ? (
+            <div className="py-16 text-center">
+              <Package size={48} className="mx-auto text-gray-300 mb-4" />
+              <h3 className="text-base font-semibold text-gray-900 mb-1">
+                {search || statusFilter !== 'all' ? 'No shipments found' : 'No shipments yet'}
+              </h3>
+              <p className="text-sm text-gray-500 mb-6">
+                {search ? `No results for "${search}"` : 'Create your first shipment to get started with EUDR compliance'}
+              </p>
+              {!search && statusFilter === 'all' && (
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    onClick={() => router.push('/shipments')}
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    <Upload size={16} />
+                    Bulk Upload CSV
+                  </button>
+                  <button
+                    onClick={() => router.push('/shipments/new')}
+                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700"
+                  >
+                    <Plus size={16} />
+                    New Shipment
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Shipment</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Destination</th>
+                      <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">Farmers</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-36">Compliance</th>
+                      <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+                      <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Date</th>
+                      <th className="px-4 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filtered.map(s => (
+                      <tr
+                        key={s.id}
+                        onClick={() => router.push(`/shipments/${s.id}`)}
+                        className="hover:bg-gray-50 cursor-pointer transition-colors"
+                      >
+                        <td className="px-5 py-4">
+                          <p className="font-semibold text-gray-900 text-sm">{s.shipment_name}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">{s.product_type}</p>
+                        </td>
+                        <td className="px-4 py-4 text-sm text-gray-700">{s.destination_country}</td>
+                        <td className="px-4 py-4 text-center text-sm font-medium text-gray-900">{s.farmer_count}</td>
+                        <td className="px-4 py-4 w-36">
+                          <ComplianceBar score={s.compliance_score} />
+                        </td>
+                        <td className="px-4 py-4 text-center">
+                          <StatusBadge status={s.status} />
+                        </td>
+                        <td className="px-5 py-4 text-right text-xs text-gray-400">
+                          {new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </td>
+                        <td className="px-4 py-4 text-right">
+                          <ChevronRight size={16} className="text-gray-400 ml-auto" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="px-5 py-3 border-t border-gray-100 bg-gray-50">
+                <p className="text-xs text-gray-400">
+                  {filtered.length} of {shipments.length} shipment{shipments.length !== 1 ? 's' : ''}
+                  {(search || statusFilter !== 'all') && ' (filtered)'}
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+
       </main>
     </div>
   );
