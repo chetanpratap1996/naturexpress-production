@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { Shipment } from '@/types';
+import OnboardingWizard from '@/components/OnboardingWizard';
 
 interface Stats {
   totalShipments: number; totalFarmers: number; compliantFarmers: number;
@@ -168,6 +169,11 @@ export default function DashboardPage() {
   }, [user?.id, shipments.length]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Show onboarding wizard for new users
+  if (!loading && user && user.onboarded === false) {
+    return <OnboardingWizard />;
+  }
 
   if (loading) return (
     <div style={{ minHeight: '100vh', background: '#f5f8ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
