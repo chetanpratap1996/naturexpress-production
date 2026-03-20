@@ -6,8 +6,8 @@ import { useApp } from '@/lib/AppContext';
 import dynamic from 'next/dynamic';
 import { supabase } from '@/lib/supabase';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-interface FarmerStatus {
+// ─── Local type — matches both FarmerMap and SatelliteStatusCard ──────────────
+interface Farmer {
   id: string;
   farmer_name: string;
   satellite_status: string;
@@ -23,8 +23,8 @@ interface FarmerStatus {
   shipment_id: string;
 }
 
-// ─── Dynamic imports — no SSR for Leaflet ────────────────────────────────────
-const FarmMap = dynamic(() => import('@/components/FarmMap'), {
+// ─── Dynamic imports — no SSR ─────────────────────────────────────────────────
+const FarmerMap = dynamic(() => import('@/components/FarmerMap'), {
   ssr: false,
   loading: () => (
     <div style={{ height: 500, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -46,28 +46,25 @@ const SC: Record<string, { bg: string; text: string; dot: string; label: string 
   pending:   { bg: '#dbeafe', text: '#1d4ed8', dot: '#60a5fa', label: 'Scanning'  },
 };
 
-// ─── Skeleton loader ─────────────────────────────────────────────────────────
 const Skel = ({ h = 14, w = '100%' }: { h?: number; w?: string }) => (
   <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e4eaf4 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
 );
 
-// ─── Main page ────────────────────────────────────────────────────────────────
 export default function FarmersPage() {
   const router = useRouter();
   const { user, loading } = useApp();
 
-  const [farmers, setFarmers]           = useState<FarmerStatus[]>([]);
+  const [farmers, setFarmers]               = useState<Farmer[]>([]);
   const [farmersLoading, setFarmersLoading] = useState(true);
-  const [lastUpdate, setLastUpdate]     = useState<Date | null>(null);
-  const [selectedFarmer, setSelectedFarmer] = useState<FarmerStatus | null>(null);
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [searchQuery, setSearchQuery]   = useState('');
-  const [runningChecks, setRunningChecks] = useState(false);
+  const [lastUpdate, setLastUpdate]         = useState<Date | null>(null);
+  const [selectedFarmer, setSelectedFarmer] = useState<Farmer | null>(null);
+  const [filterStatus, setFilterStatus]     = useState('all');
+  const [searchQuery, setSearchQuery]       = useState('');
+  const [runningChecks, setRunningChecks]   = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
 
-  // ── Load farmers ────────────────────────────────────────────────────────────
   const loadFarmers = useCallback(async () => {
     if (!user?.id) return;
     setFarmersLoading(true);
@@ -78,36 +75,29 @@ export default function FarmersPage() {
         .eq('user_id', user.id)
         .is('deleted_at', null)
         .order('farmer_name');
-      setFarmers((data ?? []) as FarmerStatus[]);
+      setFarmers((data ?? []) as Farmer[]);
     } catch (e) { console.error(e); }
     finally { setFarmersLoading(false); }
   }, [user?.id]);
 
   useEffect(() => { loadFarmers(); }, [loadFarmers]);
 
-  // ── Supabase Realtime subscription ─────────────────────────────────────────
+  // Realtime subscription
   useEffect(() => {
     if (!user?.id) return;
-
     channelRef.current = supabase
-      .channel(`farmers-realtime-${user.id}`)
-      .on(
-        'postgres_changes',
+      .channel(`farmers-rt-${user.id}`)
+      .on('postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'shipment_farmers', filter: `user_id=eq.${user.id}` },
         (payload) => {
-          const updated = payload.new as FarmerStatus;
+          const updated = payload.new as Farmer;
           setFarmers(prev => prev.map(f => f.id === updated.id ? { ...f, ...updated } : f));
           setLastUpdate(new Date());
         }
-      )
-      .subscribe();
-
-    return () => {
-      if (channelRef.current) supabase.removeChannel(channelRef.current);
-    };
+      ).subscribe();
+    return () => { if (channelRef.current) supabase.removeChannel(channelRef.current); };
   }, [user?.id]);
 
-  // ── Run satellite checks ────────────────────────────────────────────────────
   async function runAllChecks() {
     if (!user?.id) return;
     setRunningChecks(true);
@@ -115,17 +105,14 @@ export default function FarmersPage() {
       const pendingShipments = [...new Set(
         farmers.filter(f => f.satellite_status === 'pending').map(f => f.shipment_id)
       )];
-      await Promise.all(
-        pendingShipments.map(sid =>
-          supabase.rpc('trigger_shipment_satellite_checks', { p_shipment_id: sid, p_user_id: user!.id })
-        )
-      );
+      await Promise.all(pendingShipments.map(sid =>
+        supabase.rpc('trigger_shipment_satellite_checks', { p_shipment_id: sid, p_user_id: user!.id })
+      ));
       await loadFarmers();
     } catch (e) { console.error(e); }
     finally { setRunningChecks(false); }
   }
 
-  // ── Derived values ──────────────────────────────────────────────────────────
   const total     = farmers.length;
   const compliant = farmers.filter(f => f.satellite_status === 'compliant').length;
   const pending   = farmers.filter(f => f.satellite_status === 'pending').length;
@@ -133,15 +120,14 @@ export default function FarmersPage() {
   const failed    = farmers.filter(f => f.satellite_status === 'failed').length;
   const totalHa   = farmers.reduce((s, f) => s + Number(f.land_area_hectares || 0), 0);
   const pct       = total > 0 ? Math.round((compliant / total) * 100) : 0;
-  const scanning  = pending > 0 || runningChecks;
 
-  const filteredFarmers = farmers.filter(f => {
-    const matchStatus = filterStatus === 'all' || f.satellite_status === filterStatus;
-    const matchSearch = !searchQuery ||
+  const filtered = farmers.filter(f => {
+    const ms = filterStatus === 'all' || f.satellite_status === filterStatus;
+    const mq = !searchQuery ||
       f.farmer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (f.village ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (f.district ?? '').toLowerCase().includes(searchQuery.toLowerCase());
-    return matchStatus && matchSearch;
+    return ms && mq;
   });
 
   if (loading) return (
@@ -153,23 +139,15 @@ export default function FarmersPage() {
 
   const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
 
-  const statusFilters = [
-    { key: 'all',       label: 'All',       count: total },
-    { key: 'compliant', label: 'Compliant', count: compliant },
-    { key: 'pending',   label: 'Scanning',  count: pending },
-    { key: 'risk',      label: 'At Risk',   count: atRisk },
-    { key: 'failed',    label: 'Failed',    count: failed },
-  ];
-
   return (
     <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter', system-ui, sans-serif" }}>
 
-      {/* ── Topbar ─────────────────────────────────────────────── */}
+      {/* Topbar */}
       <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#0f172a' }}>Farmers & Farm Map</h1>
-            {scanning && (
+            {(pending > 0 || runningChecks) && (
               <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#1a56db', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 7, padding: '2px 8px' }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#1a56db', display: 'inline-block', animation: 'nx-ping 1.5s infinite' }} />
                 Live
@@ -178,10 +156,10 @@ export default function FarmersPage() {
           </div>
           <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>
             {total} farmers · {totalHa.toFixed(1)} ha · {pct}% compliant
-            {lastUpdate && ` · Updated ${lastUpdate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
+            {lastUpdate && ` · ${lastUpdate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10 }}>
           {pending > 0 && (
             <button onClick={runAllChecks} disabled={runningChecks}
               style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: runningChecks ? 'wait' : 'pointer', boxShadow: '0 2px 8px rgba(26,86,219,0.22)' }}>
@@ -199,14 +177,14 @@ export default function FarmersPage() {
 
       <div style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-        {/* ── KPI strip ──────────────────────────────────────────── */}
+        {/* KPI strip */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 12 }}>
           {[
-            { label: 'Total Farmers', val: farmersLoading ? '—' : total,            sub: 'Registered',        color: '#1a56db' },
-            { label: 'Compliant',     val: farmersLoading ? '—' : compliant,         sub: `${pct}% verified`,  color: '#15803d' },
-            { label: 'Scanning',      val: farmersLoading ? '—' : pending,           sub: 'Awaiting check',    color: '#1d4ed8' },
-            { label: 'At Risk',       val: farmersLoading ? '—' : atRisk,            sub: 'Need attention',    color: '#c2410c' },
-            { label: 'Total Land',    val: farmersLoading ? '—' : `${totalHa.toFixed(1)} ha`, sub: 'Area tracked', color: '#7c3aed' },
+            { label: 'Total Farmers', val: farmersLoading ? '—' : total,    sub: 'Registered' },
+            { label: 'Compliant',     val: farmersLoading ? '—' : compliant, sub: `${pct}% verified` },
+            { label: 'Scanning',      val: farmersLoading ? '—' : pending,   sub: 'Awaiting check' },
+            { label: 'At Risk',       val: farmersLoading ? '—' : atRisk,    sub: 'Need attention' },
+            { label: 'Total Land',    val: farmersLoading ? '—' : `${totalHa.toFixed(1)} ha`, sub: 'Area tracked' },
           ].map(k => (
             <div key={k.label} style={{ ...C, padding: '14px 16px' }}>
               {farmersLoading
@@ -221,23 +199,17 @@ export default function FarmersPage() {
           ))}
         </div>
 
-        {/* ── Map + satellite status ──────────────────────────────── */}
+        {/* Map + satellite status */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 16 }}>
-
-          {/* Map */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farm plot locations</p>
-            </div>
-            <FarmMap
-              farmers={filteredFarmers}
+            <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farm plot locations</p>
+            <FarmerMap
+              farmers={filtered}
               height={500}
               selectedFarmerId={selectedFarmer?.id ?? null}
-              onFarmerClick={setSelectedFarmer}
+              onFarmerClick={(f: Farmer) => setSelectedFarmer(f)}
             />
           </div>
-
-          {/* Right column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <SatelliteStatusCard
               farmers={farmers}
@@ -246,13 +218,11 @@ export default function FarmersPage() {
               onRunChecks={runAllChecks}
               runningChecks={runningChecks}
             />
-
-            {/* Selected farmer card */}
             {selectedFarmer && (
               <div style={{ ...C, padding: '14px 16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#0f172a' }}>Selected farm</p>
-                  <button onClick={() => setSelectedFarmer(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>×</button>
+                  <button onClick={() => setSelectedFarmer(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 16 }}>×</button>
                 </div>
                 <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{selectedFarmer.farmer_name}</p>
                 {(() => {
@@ -262,17 +232,13 @@ export default function FarmersPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', background: cfg.bg, borderRadius: 7 }}>
                         <div style={{ width: 7, height: 7, borderRadius: '50%', background: cfg.dot }} />
                         <span style={{ fontSize: 12, fontWeight: 600, color: cfg.text }}>{cfg.label}</span>
-                        {selectedFarmer.deforestation_detected && <span style={{ fontSize: 10, color: '#b91c1c', marginLeft: 4 }}>⚠ Deforestation</span>}
                       </div>
                       <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.6 }}>
                         <div>📍 {[selectedFarmer.village, selectedFarmer.district, selectedFarmer.state].filter(Boolean).join(', ') || '—'}</div>
                         <div>🌱 {selectedFarmer.land_area_hectares} ha · {selectedFarmer.crop_type || '—'}</div>
-                        <div style={{ fontFamily: 'monospace', fontSize: 10 }}>
-                          {Number(selectedFarmer.gps_latitude).toFixed(5)}°, {Number(selectedFarmer.gps_longitude).toFixed(5)}°
-                        </div>
                       </div>
                       <button onClick={() => router.push(`/shipments/${selectedFarmer.shipment_id}`)}
-                        style={{ marginTop: 4, background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 8, padding: '7px', fontSize: 11, fontWeight: 600, color: '#1a56db', cursor: 'pointer' }}>
+                        style={{ background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 8, padding: '7px', fontSize: 11, fontWeight: 600, color: '#1a56db', cursor: 'pointer' }}>
                         View shipment →
                       </button>
                     </div>
@@ -283,7 +249,7 @@ export default function FarmersPage() {
           </div>
         </div>
 
-        {/* ── Farmer table ───────────────────────────────────────── */}
+        {/* Farmer table */}
         <div style={{ ...C, overflow: 'hidden' }}>
           <div style={{ padding: '14px 20px', borderBottom: '1px solid #f0f4ff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>All farmers</p>
@@ -291,21 +257,26 @@ export default function FarmersPage() {
               <input placeholder="Search name, village…" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
                 style={{ padding: '6px 12px', border: '1px solid #e4eaf4', borderRadius: 8, fontSize: 12, color: '#374151', outline: 'none', width: 180, background: '#f8fafc' }} />
               <div style={{ display: 'flex', gap: 4 }}>
-                {statusFilters.filter(f => f.count > 0 || f.key === 'all').map(f => (
+                {[
+                  { key: 'all', label: 'All', count: total },
+                  { key: 'compliant', label: 'Compliant', count: compliant },
+                  { key: 'pending', label: 'Scanning', count: pending },
+                  { key: 'risk', label: 'At Risk', count: atRisk },
+                  { key: 'failed', label: 'Failed', count: failed },
+                ].filter(f => f.count > 0 || f.key === 'all').map(f => (
                   <button key={f.key} onClick={() => setFilterStatus(f.key)}
                     style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 7, border: '1px solid', cursor: 'pointer', transition: 'all 0.12s',
                       background: filterStatus === f.key ? '#1a56db' : '#f8fafc',
                       color: filterStatus === f.key ? '#fff' : '#64748b',
                       borderColor: filterStatus === f.key ? '#1a56db' : '#e4eaf4',
                     }}>
-                    {f.label}{f.count > 0 && f.key !== 'all' ? ` (${f.count})` : f.key === 'all' ? ` (${f.count})` : ''}
+                    {f.label} ({f.count})
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Table header */}
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1.5fr 70px 70px 100px', padding: '8px 20px', background: '#fafbfd', borderBottom: '1px solid #f0f4ff', gap: 8 }}>
             {['Farmer','Location','GPS','Area','Crop','Satellite'].map(h => (
               <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
@@ -316,7 +287,7 @@ export default function FarmersPage() {
             <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {[1,2,3,4,5].map(i => <Skel key={i} h={36} />)}
             </div>
-          ) : filteredFarmers.length === 0 ? (
+          ) : filtered.length === 0 ? (
             <div style={{ padding: '40px 20px', textAlign: 'center' }}>
               <div style={{ fontSize: 38, marginBottom: 8 }}>🌱</div>
               <p style={{ fontSize: 13, fontWeight: 600, color: '#374151', margin: '0 0 4px' }}>
@@ -324,51 +295,47 @@ export default function FarmersPage() {
               </p>
               {!searchQuery && filterStatus === 'all' && (
                 <>
-                  <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 14px' }}>Upload a CSV to bulk-import farmers with GPS coordinates</p>
-                  <button onClick={() => router.push('/shipments')} style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                    Upload farmers →
-                  </button>
+                  <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 14px' }}>Upload a CSV to import farmers</p>
+                  <button onClick={() => router.push('/shipments')} style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Upload farmers →</button>
                 </>
               )}
             </div>
-          ) : (
-            filteredFarmers.map(farmer => {
-              const isSelected = selectedFarmer?.id === farmer.id;
-              const cfg = SC[farmer.satellite_status] ?? SC.pending;
-              const isPending = farmer.satellite_status === 'pending';
-              return (
-                <div key={farmer.id} onClick={() => setSelectedFarmer(isSelected ? null : farmer)}
-                  style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1.5fr 70px 70px 100px', padding: '11px 20px', gap: 8, borderBottom: '1px solid #f8fafc', cursor: 'pointer', alignItems: 'center', transition: 'background 0.1s', background: isSelected ? '#f0f4ff' : undefined }}
-                  onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
-                  onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLDivElement).style.background = ''; }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{farmer.farmer_name}</p>
-                    {farmer.deforestation_detected && <p style={{ margin: 0, fontSize: 10, color: '#b91c1c' }}>⚠ Deforestation detected</p>}
-                  </div>
-                  <span style={{ fontSize: 11, color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {[farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ') || '—'}
-                  </span>
-                  <span style={{ fontSize: 10, color: '#94a3b8', fontFamily: 'monospace' }}>
-                    {Number(farmer.gps_latitude).toFixed(3)}, {Number(farmer.gps_longitude).toFixed(3)}
-                  </span>
-                  <span style={{ fontSize: 12, color: '#475569' }}>{farmer.land_area_hectares} ha</span>
-                  <span style={{ fontSize: 11, color: '#475569' }}>{farmer.crop_type || '—'}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                    {isPending ? (
-                      <span style={{ position: 'relative', display: 'inline-flex', width: 8, height: 8, flexShrink: 0 }}>
-                        <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: cfg.dot, opacity: 0.4, animation: 'nx-ping 1.2s ease infinite' }} />
-                        <span style={{ position: 'relative', width: 8, height: 8, borderRadius: '50%', background: cfg.dot, display: 'inline-flex' }} />
-                      </span>
-                    ) : (
-                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: cfg.dot, flexShrink: 0 }} />
-                    )}
-                    <span style={{ fontSize: 10, fontWeight: 600, color: cfg.text, background: cfg.bg, padding: '2px 6px', borderRadius: 7 }}>{cfg.label}</span>
-                  </div>
+          ) : filtered.map(farmer => {
+            const isSelected = selectedFarmer?.id === farmer.id;
+            const cfg = SC[farmer.satellite_status] ?? SC.pending;
+            const isPending = farmer.satellite_status === 'pending';
+            return (
+              <div key={farmer.id} onClick={() => setSelectedFarmer(isSelected ? null : farmer)}
+                style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1.5fr 70px 70px 100px', padding: '11px 20px', gap: 8, borderBottom: '1px solid #f8fafc', cursor: 'pointer', alignItems: 'center', transition: 'background 0.1s', background: isSelected ? '#f0f4ff' : undefined }}
+                onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
+                onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLDivElement).style.background = ''; }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{farmer.farmer_name}</p>
+                  {farmer.deforestation_detected && <p style={{ margin: 0, fontSize: 10, color: '#b91c1c' }}>⚠ Deforestation</p>}
                 </div>
-              );
-            })
-          )}
+                <span style={{ fontSize: 11, color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {[farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ') || '—'}
+                </span>
+                <span style={{ fontSize: 10, color: '#94a3b8', fontFamily: 'monospace' }}>
+                  {Number(farmer.gps_latitude).toFixed(3)}, {Number(farmer.gps_longitude).toFixed(3)}
+                </span>
+                <span style={{ fontSize: 12, color: '#475569' }}>{farmer.land_area_hectares} ha</span>
+                <span style={{ fontSize: 11, color: '#475569' }}>{farmer.crop_type || '—'}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  {isPending ? (
+                    <span style={{ position: 'relative', display: 'inline-flex', width: 8, height: 8, flexShrink: 0 }}>
+                      <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: cfg.dot, opacity: 0.4, animation: 'nx-ping 1.2s ease infinite' }} />
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: cfg.dot, display: 'inline-flex' }} />
+                    </span>
+                  ) : (
+                    <div style={{ width: 7, height: 7, borderRadius: '50%', background: cfg.dot, flexShrink: 0 }} />
+                  )}
+                  <span style={{ fontSize: 10, fontWeight: 600, color: cfg.text, background: cfg.bg, padding: '2px 6px', borderRadius: 7 }}>{cfg.label}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
