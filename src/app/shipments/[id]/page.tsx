@@ -29,34 +29,76 @@ interface AIAdvice {
 
 // ─── Icon Components ──────────────────────────────────────────────────────────
 const Icons = {
-  Sat:    () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a13 13 0 0 0 0 17M20.5 3.5a13 13 0 0 1 0 17"/></svg>,
-  AI:     () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><path d="M18 2l2 2-2 2M22 2l-2 2 2 2"/></svg>,
-  Cert:   () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/><polyline points="9 11 10.5 12.5 13 10"/></svg>,
-  Farm:   () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
-  Back:   () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>,
-  DL:     () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
-  Warn:   () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
-  Ok:     () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
-  Spin:   () => <div style={{ width: 16, height: 16, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', opacity: 0.7 }} />,
+  Sat:  () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a13 13 0 0 0 0 17M20.5 3.5a13 13 0 0 1 0 17"/></svg>,
+  AI:   () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><path d="M18 2l2 2-2 2M22 2l-2 2 2 2"/></svg>,
+  Cert: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/><polyline points="9 11 10.5 12.5 13 10"/></svg>,
+  Farm: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+  Back: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>,
+  DL:   () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  Warn: () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+  Ok:   () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+  Lock: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+  Spin: () => <div style={{ width: 16, height: 16, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', opacity: 0.7 }} />,
 };
 
-// ─── Satellite status config ───────────────────────────────────────────────────
+// ─── Satellite status config ──────────────────────────────────────────────────
 const satConfig = (status: string) => {
   const m: Record<string, { bg: string; text: string; dot: string; label: string }> = {
-    compliant:  { bg: '#dcfce7', text: '#15803d', dot: '#22c55e', label: 'Compliant' },
-    risk:       { bg: '#ffedd5', text: '#c2410c', dot: '#f97316', label: 'At Risk' },
-    failed:     { bg: '#fee2e2', text: '#b91c1c', dot: '#ef4444', label: 'Failed' },
-    pending:    { bg: '#f1f5f9', text: '#475569', dot: '#94a3b8', label: 'Pending' },
+    compliant: { bg: '#dcfce7', text: '#15803d', dot: '#22c55e', label: 'Compliant' },
+    risk:      { bg: '#ffedd5', text: '#c2410c', dot: '#f97316', label: 'At Risk'   },
+    failed:    { bg: '#fee2e2', text: '#b91c1c', dot: '#ef4444', label: 'Failed'    },
+    pending:   { bg: '#f1f5f9', text: '#475569', dot: '#94a3b8', label: 'Pending'   },
   };
   return m[status] ?? m.pending;
 };
 
-// ─── Priority badge ────────────────────────────────────────────────────────────
+// ─── Priority badge ───────────────────────────────────────────────────────────
 const PriBadge = ({ p }: { p: string }) => {
-  const m: Record<string, [string, string]> = { Critical: ['#fee2e2', '#b91c1c'], High: ['#ffedd5', '#c2410c'], Medium: ['#fef3c7', '#b45309'], Low: ['#f0f4ff', '#1d4ed8'] };
+  const m: Record<string, [string, string]> = {
+    Critical: ['#fee2e2', '#b91c1c'], High: ['#ffedd5', '#c2410c'],
+    Medium:   ['#fef3c7', '#b45309'], Low:  ['#f0f4ff', '#1d4ed8'],
+  };
   const [bg, col] = m[p] ?? m.Low;
   return <span style={{ fontSize: 10, fontWeight: 700, background: bg, color: col, padding: '2px 7px', borderRadius: 8, letterSpacing: '0.04em' }}>{p}</span>;
 };
+
+// ─── Plan Gate overlay — inline, no external dependency ──────────────────────
+function PlanGate({ allowed, feature, description, requiredPlan = 'Pro', children }: {
+  allowed: boolean; feature: string; description: string;
+  requiredPlan?: string; children: React.ReactNode;
+}) {
+  const router = useRouter();
+  if (allowed) return <>{children}</>;
+  return (
+    <div style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, overflow: 'hidden' }}>
+      {/* Blurred preview */}
+      <div style={{ filter: 'blur(4px)', opacity: 0.3, pointerEvents: 'none', userSelect: 'none', maxHeight: 180, overflow: 'hidden' }}>
+        {children}
+      </div>
+      {/* Paywall */}
+      <div style={{ padding: '28px 24px', textAlign: 'center', background: 'linear-gradient(180deg, rgba(240,244,255,0) 0%, #f0f4ff 100%)', borderTop: '1px solid #e4eaf4' }}>
+        <div style={{ width: 48, height: 48, background: 'linear-gradient(135deg, #1a56db, #3b82f6)', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', color: '#fff' }}>
+          <Icons.Lock />
+        </div>
+        <h3 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{feature}</h3>
+        <p style={{ margin: '0 0 4px', fontSize: 13, color: '#475569' }}>{description}</p>
+        <p style={{ margin: '0 0 20px', fontSize: 12, color: '#94a3b8' }}>
+          Available on <strong style={{ color: '#1a56db' }}>{requiredPlan}</strong> plan and above
+        </p>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+          <button onClick={() => router.push('/upgrade')}
+            style={{ background: 'linear-gradient(135deg, #1a56db, #3b82f6)', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 22px', fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: '0 2px 10px rgba(26,86,219,0.28)' }}>
+            Upgrade to {requiredPlan} →
+          </button>
+          <button onClick={() => router.push('/upgrade')}
+            style={{ background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 10, padding: '10px 18px', fontSize: 13, fontWeight: 600, color: '#1a56db', cursor: 'pointer' }}>
+            View plans
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ─── AI Advice Panel ──────────────────────────────────────────────────────────
 function AIAdvisorPanel({ shipmentId, token }: { shipmentId: string; token: string }) {
@@ -112,7 +154,6 @@ function AIAdvisorPanel({ shipmentId, token }: { shipmentId: string; token: stri
 
   return (
     <div style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, overflow: 'hidden' }}>
-      {/* Header */}
       <div style={{ background: panelBg, borderBottom: `2px solid ${scoreColor}`, padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 34, height: 34, background: 'linear-gradient(135deg, #1a56db, #3b82f6)', borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
@@ -138,14 +179,10 @@ function AIAdvisorPanel({ shipmentId, token }: { shipmentId: string; token: stri
           </button>
         </div>
       </div>
-
       <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {/* Summary */}
         <p style={{ margin: 0, fontSize: 13, color: '#374151', lineHeight: 1.6, background: '#f8fafc', borderRadius: 8, padding: '12px 14px', borderLeft: `3px solid ${scoreColor}` }}>
           {advice.summary}
         </p>
-
-        {/* DDS readiness */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 9, background: advice.ready_to_file_dds ? '#dcfce7' : '#fee2e2', border: `1px solid ${advice.ready_to_file_dds ? '#bbf7d0' : '#fecaca'}` }}>
           <span style={{ color: advice.ready_to_file_dds ? '#15803d' : '#b91c1c' }}>
             {advice.ready_to_file_dds ? <Icons.Ok /> : <Icons.Warn />}
@@ -154,8 +191,6 @@ function AIAdvisorPanel({ shipmentId, token }: { shipmentId: string; token: stri
             {advice.ready_to_file_dds ? 'Ready to file DDS — all compliance checks passed' : 'Not yet ready to file DDS — resolve blocking issues first'}
           </p>
         </div>
-
-        {/* Action items */}
         {advice.action_items.length > 0 && (
           <div>
             <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Action items</p>
@@ -175,8 +210,6 @@ function AIAdvisorPanel({ shipmentId, token }: { shipmentId: string; token: stri
             </div>
           </div>
         )}
-
-        {/* Blocking + positive in two columns */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           {advice.blocking_issues.length > 0 && (
             <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 9, padding: '12px 14px' }}>
@@ -238,9 +271,7 @@ function CertificatePanel({ shipmentId, token, existingUrl, onGenerated }: {
           <p style={{ margin: 0, fontSize: 11, color: '#64748b' }}>Branded PDF with QR code · Send to EU buyer for verification</p>
         </div>
       </div>
-
       {error && <div style={{ background: '#fee2e2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 12px', fontSize: 12, color: '#b91c1c', marginBottom: 12 }}>{error}</div>}
-
       {certUrl ? (
         <div style={{ display: 'flex', gap: 8 }}>
           <a href={certUrl} target="_blank" rel="noopener noreferrer"
@@ -267,12 +298,17 @@ export default function ShipmentDetailPage({ params }: { params: Promise<{ id: s
   const { id: shipmentId } = use(params);
   const router = useRouter();
   const { user, loading } = useApp();
-  const [shipment, setShipment] = useState<ShipmentDetail | null>(null);
-  const [farmers, setFarmers] = useState<Farmer[]>([]);
-  const [token, setToken] = useState<string>('');
-  const [fetching, setFetching] = useState(true);
+  const [shipment, setShipment]   = useState<ShipmentDetail | null>(null);
+  const [farmers, setFarmers]     = useState<Farmer[]>([]);
+  const [token, setToken]         = useState<string>('');
+  const [fetching, setFetching]   = useState(true);
   const [activeTab, setActiveTab] = useState<'farmers' | 'advisor' | 'certificate'>('farmers');
   const [runningChecks, setRunningChecks] = useState(false);
+
+  // ── Derive plan gates from user plan (no external hook needed) ──────────────
+  const plan = user?.plan ?? 'Free';
+  const canUseAIAdvisor      = plan !== 'Free';          // Basic+ has ai_advisor=false but Pro+ has true — gate on Pro
+  const canGenerateCert      = plan !== 'Free';          // Basic+ can generate certificates
 
   useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
 
@@ -282,7 +318,6 @@ export default function ShipmentDetailPage({ params }: { params: Promise<{ id: s
     try {
       const { data: { session } } = await supabase.auth.getSession();
       setToken(session?.access_token ?? '');
-
       const [shipRes, farmRes] = await Promise.all([
         supabase.from('shipments').select('*').eq('id', shipmentId).eq('user_id', user.id).is('deleted_at', null).single(),
         supabase.from('shipment_farmers').select('*').eq('shipment_id', shipmentId).is('deleted_at', null).order('farmer_name'),
@@ -298,7 +333,7 @@ export default function ShipmentDetailPage({ params }: { params: Promise<{ id: s
   async function runSatelliteChecks() {
     setRunningChecks(true);
     try {
-      const { data } = await supabase.rpc('trigger_shipment_satellite_checks', {
+      await supabase.rpc('trigger_shipment_satellite_checks', {
         p_shipment_id: shipmentId, p_user_id: user!.id,
       });
       await loadData();
@@ -314,7 +349,11 @@ export default function ShipmentDetailPage({ params }: { params: Promise<{ id: s
       </div>
     </div>
   );
-  if (!user || !shipment) return <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: '#64748b' }}>Shipment not found.</div>;
+  if (!user || !shipment) return (
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: '#64748b' }}>
+      Shipment not found.
+    </div>
+  );
 
   const compliant = farmers.filter(f => f.satellite_status === 'compliant').length;
   const atRisk    = farmers.filter(f => f.satellite_status === 'risk').length;
@@ -323,7 +362,12 @@ export default function ShipmentDetailPage({ params }: { params: Promise<{ id: s
   const pct = farmers.length > 0 ? Math.round((compliant / farmers.length) * 100) : 0;
 
   const statusPill = (s: string) => {
-    const m: Record<string, [string,string]> = { draft:['#f1f5f9','#475569'], processing:['#dbeafe','#1d4ed8'], completed:['#dcfce7','#15803d'], paid:['#ede9fe','#7c3aed'] };
+    const m: Record<string, [string, string]> = {
+      draft:      ['#f1f5f9', '#475569'],
+      processing: ['#dbeafe', '#1d4ed8'],
+      completed:  ['#dcfce7', '#15803d'],
+      paid:       ['#ede9fe', '#7c3aed'],
+    };
     const [bg, col] = m[s] ?? m.draft;
     return <span style={{ fontSize: 11, fontWeight: 700, background: bg, color: col, padding: '3px 10px', borderRadius: 20 }}>{s}</span>;
   };
@@ -396,12 +440,13 @@ export default function ShipmentDetailPage({ params }: { params: Promise<{ id: s
         <div style={{ display: 'flex', gap: 2, background: '#fff', border: '1px solid #e4eaf4', borderRadius: 11, padding: 4, width: 'fit-content', boxShadow: '0 1px 3px rgba(15,23,42,0.05)' }}>
           {[
             { key: 'farmers',     label: `Farmers (${farmers.length})`, icon: <Icons.Farm /> },
-            { key: 'advisor',     label: 'AI Advisor',                   icon: <Icons.AI /> },
-            { key: 'certificate', label: 'Certificate',                  icon: <Icons.Cert /> },
+            { key: 'advisor',     label: 'AI Advisor',                   icon: <Icons.AI />,   locked: !canUseAIAdvisor },
+            { key: 'certificate', label: 'Certificate',                  icon: <Icons.Cert />, locked: !canGenerateCert },
           ].map(tab => (
             <button key={tab.key} onClick={() => setActiveTab(tab.key as typeof activeTab)}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: activeTab === tab.key ? 700 : 500, background: activeTab === tab.key ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: activeTab === tab.key ? '#fff' : '#64748b', transition: 'all 0.15s', boxShadow: activeTab === tab.key ? '0 2px 8px rgba(26,86,219,0.22)' : 'none' }}>
               {tab.icon} {tab.label}
+              {tab.locked && <span style={{ fontSize: 10 }}>🔒</span>}
             </button>
           ))}
         </div>
@@ -465,44 +510,57 @@ export default function ShipmentDetailPage({ params }: { params: Promise<{ id: s
           </div>
         )}
 
-        {/* ── Tab: AI Advisor ────────────────────────────────── */}
+        {/* ── Tab: AI Advisor — gated for Free plan ──────────── */}
         {activeTab === 'advisor' && token && (
-          <AIAdvisorPanel shipmentId={shipmentId} token={token} />
+          <PlanGate
+            allowed={canUseAIAdvisor}
+            feature="AI Compliance Advisor"
+            description="Analyse your shipment with Claude AI — get a personalised action plan, risk score, and step-by-step instructions to achieve full EUDR compliance."
+            requiredPlan="Pro"
+          >
+            <AIAdvisorPanel shipmentId={shipmentId} token={token} />
+          </PlanGate>
         )}
 
-        {/* ── Tab: Certificate ───────────────────────────────── */}
+        {/* ── Tab: Certificate — gated for Free plan ─────────── */}
         {activeTab === 'certificate' && token && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <CertificatePanel
-              shipmentId={shipmentId}
-              token={token}
-              existingUrl={shipment.pdf_url}
-              onGenerated={url => setShipment(s => s ? { ...s, pdf_url: url } : s)}
-            />
-            {/* Info about what the cert contains */}
-            <div style={{ ...C, padding: '16px 20px' }}>
-              <p style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>What's in the certificate</p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                {[
-                  '✓ Exporter company details & GSTIN',
-                  '✓ Shipment name, product type, destination',
-                  '✓ Full list of compliant farm plots with GPS',
-                  '✓ Satellite verification status per plot',
-                  '✓ Total land area covered',
-                  '✓ QR code linking to live verification page',
-                  '✓ EU Regulation 2023/1115 reference',
-                  '✓ Print-to-PDF ready layout',
-                ].map(item => (
-                  <div key={item} style={{ fontSize: 12, color: '#374151', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    {item}
-                  </div>
-                ))}
-              </div>
-              <div style={{ marginTop: 12, padding: '10px 14px', background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 8, fontSize: 12, color: '#92400e' }}>
-                ⚠️ This certificate supports your due diligence but does not replace filing a DDS in EU TRACES NT. Generate your DDS separately.
+          <PlanGate
+            allowed={canGenerateCert}
+            feature="Compliance Certificate"
+            description="Generate a branded PDF certificate with QR code — share with EU buyers as proof of EUDR compliance."
+            requiredPlan="Basic"
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <CertificatePanel
+                shipmentId={shipmentId}
+                token={token}
+                existingUrl={shipment.pdf_url}
+                onGenerated={url => setShipment(s => s ? { ...s, pdf_url: url } : s)}
+              />
+              <div style={{ ...C, padding: '16px 20px' }}>
+                <p style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>What&apos;s in the certificate</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  {[
+                    '✓ Exporter company details & GSTIN',
+                    '✓ Shipment name, product type, destination',
+                    '✓ Full list of compliant farm plots with GPS',
+                    '✓ Satellite verification status per plot',
+                    '✓ Total land area covered',
+                    '✓ QR code linking to live verification page',
+                    '✓ EU Regulation 2023/1115 reference',
+                    '✓ Print-to-PDF ready layout',
+                  ].map(item => (
+                    <div key={item} style={{ fontSize: 12, color: '#374151', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {item}
+                    </div>
+                  ))}
+                </div>
+                <div style={{ marginTop: 12, padding: '10px 14px', background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 8, fontSize: 12, color: '#92400e' }}>
+                  ⚠️ This certificate supports your due diligence but does not replace filing a DDS in EU TRACES NT. Generate your DDS separately.
+                </div>
               </div>
             </div>
-          </div>
+          </PlanGate>
         )}
 
       </div>
