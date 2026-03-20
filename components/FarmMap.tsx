@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { FarmerStatus } from '@/hooks/useRealtimeSatellite';
 
 interface FarmMapProps {
   farmers: FarmerStatus[];
