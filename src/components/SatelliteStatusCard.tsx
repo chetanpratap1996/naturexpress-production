@@ -1,6 +1,6 @@
 'use client';
 
-import { FarmerStatus } from '@/hooks/useRealtimeSatellite';
+import { FarmerStatus } from '@/components/FarmMap';
 
 interface SatelliteStatusCardProps {
   farmers: FarmerStatus[];
