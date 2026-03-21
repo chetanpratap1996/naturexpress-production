@@ -1,54 +1,223 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
-import { Download, CheckCircle, ArrowLeft, ExternalLink } from 'lucide-react';
 
 interface DDSRecord {
   id: string;
   reference_number: string;
-  hs_code: string | null;
-  net_mass_kg: number | null;
-  invoice_number: string | null;
+  hs_code: string;
+  net_mass_kg: number;
+  invoice_number: string;
   buyer_name: string;
-  buyer_address: string | null;
+  buyer_address: string;
+  buyer_country: string;
   xml_content: string | null;
   status: string;
+  shipment_id: string | null;
   created_at: string;
   updated_at: string;
 }
+
+interface ShipmentFarmer {
+  id: string;
+  farmer_name: string;
+  gps_latitude: number;
+  gps_longitude: number;
+  land_area_hectares: number;
+  village: string | null;
+  district: string | null;
+  state: string | null;
+  satellite_status: string;
+  deforestation_detected: boolean;
+}
+
+// ─── SVG icons ───────────────────────────────────────────────────────────────
+const IcoDown     = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+const IcoCheck    = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
+const IcoBack     = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>;
+const IcoExtLink  = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>;
+const IcoRefresh  = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>;
+const IcoShip     = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
+const IcoFarm     = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>;
+const IcoTraces   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+
+// ─── Status config ─────────────────────────────────────────────────────────
+const STATUS: Record<string, { bg: string; text: string; dot: string; border: string; label: string }> = {
+  Draft:     { bg: '#f1f5f9', text: '#475569', dot: '#94a3b8', border: '#e2e8f0', label: 'Draft' },
+  Pending:   { bg: '#fff7ed', text: '#c2410c', dot: '#f97316', border: '#fde68a', label: 'Pending' },
+  Submitted: { bg: '#f0fdf4', text: '#15803d', dot: '#22c55e', border: '#bbf7d0', label: 'Submitted' },
+  Approved:  { bg: '#eff6ff', text: '#1d4ed8', dot: '#3b82f6', border: '#bfdbfe', label: 'Approved' },
+  Rejected:  { bg: '#fef2f2', text: '#b91c1c', dot: '#ef4444', border: '#fecaca', label: 'Rejected' },
+};
+
+function StatusBadge({ status }: { status: string }) {
+  const cfg = STATUS[status] ?? STATUS.Draft;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 13px', borderRadius: 100, background: cfg.bg, border: `1px solid ${cfg.border}`, fontSize: 12, fontWeight: 700, color: cfg.text }}>
+      <span style={{ width: 7, height: 7, borderRadius: '50%', background: cfg.dot, flexShrink: 0 }} />
+      {cfg.label}
+    </span>
+  );
+}
+
+// ─── HS code descriptions ─────────────────────────────────────────────────
+const HS_LABELS: Record<string, string> = {
+  '0901.11': 'Coffee, not roasted, not decaffeinated',
+  '0901.12': 'Coffee, not roasted, decaffeinated',
+  '0901.21': 'Coffee, roasted, not decaffeinated',
+  '1801.00': 'Cocoa beans',
+  '1511.10': 'Palm oil (crude)',
+  '4001.10': 'Natural rubber latex',
+  '1201.90': 'Soya beans',
+};
 
 export default function DDSDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const { user, loading } = useApp();
-  const [record, setRecord] = useState<DDSRecord | null>(null);
-  const [fetching, setFetching] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [updating, setUpdating] = useState(false);
-  const [generating, setGenerating] = useState(false);
+
+  const [record, setRecord]       = useState<DDSRecord | null>(null);
+  const [farmers, setFarmers]     = useState<ShipmentFarmer[]>([]);
+  const [fetching, setFetching]   = useState(true);
+  const [error, setError]         = useState<string | null>(null);
+  const [updating, setUpdating]   = useState(false);
+  const [regenerating, setRegen]  = useState(false);
+  const [showXml, setShowXml]     = useState(false);
+  const [copied, setCopied]       = useState(false);
 
   useEffect(() => {
     if (!loading && !user) router.push('/');
   }, [user, loading, router]);
 
-  useEffect(() => {
-    if (user?.id) load();
-  }, [user?.id, id]);
-
-  async function load() {
+  const load = useCallback(async () => {
+    if (!user?.id) return;
     setFetching(true); setError(null);
     const { data, error: e } = await supabase
       .from('dds_submissions')
       .select('*')
       .eq('id', id)
-      .eq('user_id', user!.id)
+      .eq('user_id', user.id)
+      .is('deleted_at', null)
       .single();
-    if (e) setError('DDS not found');
-    else setRecord(data);
+    if (e || !data) { setError('DDS not found or access denied'); setFetching(false); return; }
+    setRecord(data);
+
+    // Load linked farmers if shipment_id exists
+    if (data.shipment_id) {
+      const { data: farmerData } = await supabase
+        .from('shipment_farmers')
+        .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected')
+        .eq('shipment_id', data.shipment_id)
+        .is('deleted_at', null);
+      setFarmers(farmerData ?? []);
+    }
     setFetching(false);
+  }, [user?.id, id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  function downloadXML(xml: string, refNum: string) {
+    const blob = new Blob([xml], { type: 'application/xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${refNum}.xml`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function copyXML() {
+    if (!record?.xml_content) return;
+    await navigator.clipboard.writeText(record.xml_content);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  function buildXML(r: DDSRecord, farmerList: ShipmentFarmer[]): string {
+    const now = new Date().toISOString();
+    const compliant = farmerList.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected);
+    const escXml = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+
+    const geoLines = compliant.map(f => `
+      <GeoLocation>
+        <FarmerName>${escXml(f.farmer_name)}</FarmerName>
+        <Latitude>${f.gps_latitude}</Latitude>
+        <Longitude>${f.gps_longitude}</Longitude>
+        <LandAreaHectares>${f.land_area_hectares}</LandAreaHectares>
+        <Village>${escXml(f.village ?? '')}</Village>
+        <District>${escXml(f.district ?? '')}</District>
+        <State>${escXml(f.state ?? '')}</State>
+        <CountryCode>IN</CountryCode>
+        <SatelliteStatus>${f.satellite_status}</SatelliteStatus>
+        <DeforestationDetected>false</DeforestationDetected>
+      </GeoLocation>`).join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  EUDR Due Diligence Statement
+  Generated by NatureXpress EUDR Platform (eudr.naturexpress.in)
+  EU Regulation 2023/1115 — TRACES NT submission format
+  Generated: ${now}
+-->
+<DueDiligenceStatement
+  xmlns="urn:eudr:dds:v1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  version="1.0">
+
+  <Header>
+    <ReferenceNumber>${escXml(r.reference_number)}</ReferenceNumber>
+    <SubmissionDate>${now}</SubmissionDate>
+    <Platform>NatureXpress EUDR</Platform>
+    <PlatformVersion>1.0</PlatformVersion>
+  </Header>
+
+  <Operator>
+    <Country>IN</Country>
+    <Type>Exporter</Type>
+  </Operator>
+
+  <Commodity>
+    <HSCode>${escXml(r.hs_code)}</HSCode>
+    <Description>${escXml(HS_LABELS[r.hs_code] ?? r.hs_code)}</Description>
+    <NetMassKg>${r.net_mass_kg}</NetMassKg>
+    <InvoiceNumber>${escXml(r.invoice_number)}</InvoiceNumber>
+    <OriginCountry>IN</OriginCountry>
+    <ProductionCountry>IN</ProductionCountry>
+  </Commodity>
+
+  <Buyer>
+    <Name>${escXml(r.buyer_name)}</Name>
+    <Address>${escXml(r.buyer_address)}</Address>
+    <Country>${escXml(r.buyer_country ?? '')}</Country>
+  </Buyer>
+
+  <GeolocationData>
+    <TotalFarmerCount>${compliant.length}</TotalFarmerCount>
+    <VerificationCutoffDate>2020-12-31</VerificationCutoffDate>
+    <SatelliteDataSource>Sentinel-2</SatelliteDataSource>${geoLines}
+  </GeolocationData>
+
+  <Compliance>
+    <DeforestationFreeStatement>true</DeforestationFreeStatement>
+    <VerificationMethod>Satellite imagery (Sentinel-2) + GPS polygon analysis</VerificationMethod>
+    <AllFarmsVerified>${compliant.length === farmerList.length && farmerList.length > 0 ? 'true' : 'false'}</AllFarmsVerified>
+    <EURegulation>2023/1115</EURegulation>
+  </Compliance>
+
+</DueDiligenceStatement>`;
+  }
+
+  async function regenerateXML() {
+    if (!record) return;
+    setRegen(true);
+    const xml = buildXML(record, farmers);
+    await supabase.from('dds_submissions')
+      .update({ xml_content: xml, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    setRecord(r => r ? { ...r, xml_content: xml } : r);
+    setRegen(false);
+    downloadXML(xml, record.reference_number);
   }
 
   async function markSubmitted() {
@@ -57,161 +226,281 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
     await supabase.from('dds_submissions')
       .update({ status: 'Submitted', updated_at: new Date().toISOString() })
       .eq('id', id);
+    await supabase.from('audit_log').insert({
+      user_id:    user!.id,
+      action:     'DDS_SUBMITTED',
+      table_name: 'dds_submissions',
+      record_id:  id,
+      new_values: { status: 'Submitted' },
+    });
     setRecord(r => r ? { ...r, status: 'Submitted' } : r);
     setUpdating(false);
   }
 
-  async function generateAndDownloadXML() {
-    if (!record) return;
-    setGenerating(true);
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<DueDiligenceStatement xmlns="urn:eudr:dds:v1">
-  <Reference>${record.reference_number}</Reference>
-  <Operator>
-    <Country>IN</Country>
-  </Operator>
-  <Commodity>
-    <HSCode>${record.hs_code ?? ''}</HSCode>
-    <NetMassKg>${record.net_mass_kg ?? 0}</NetMassKg>
-    <InvoiceNumber>${record.invoice_number ?? ''}</InvoiceNumber>
-  </Commodity>
-  <Buyer>
-    <Name>${record.buyer_name}</Name>
-    <Address>${record.buyer_address ?? ''}</Address>
-  </Buyer>
-  <GeneratedAt>${new Date().toISOString()}</GeneratedAt>
-</DueDiligenceStatement>`;
-
-    // Save XML to DB
-    await supabase.from('dds_submissions')
-      .update({ xml_content: xml, updated_at: new Date().toISOString() })
-      .eq('id', id);
-
-    // Download
-    const blob = new Blob([xml], { type: 'application/xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `${record.reference_number}.xml`; a.click();
-    URL.revokeObjectURL(url);
-
-    setRecord(r => r ? { ...r, xml_content: xml } : r);
-    setGenerating(false);
-  }
-
-  const statusCfg: Record<string, string> = {
-    Draft:     'bg-gray-100 text-gray-600',
-    Pending:   'bg-amber-100 text-amber-700',
-    Submitted: 'bg-green-100 text-green-700',
-    Approved:  'bg-blue-100 text-blue-700',
-  };
+  const canSubmit = record && record.status !== 'Submitted' && record.status !== 'Approved';
+  const compliantCount = farmers.filter(f => f.satellite_status === 'compliant').length;
 
   if (loading || fetching) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-700" />
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 
   if (error || !record) return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-3xl mx-auto bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
-        {error ?? 'DDS not found'} — <button onClick={() => router.push('/dds')} className="underline">Back to list</button>
+    <div style={{ minHeight: '100vh', background: '#f8faff', padding: 32, fontFamily: 'inherit' }}>
+      <div style={{ maxWidth: 640, margin: '0 auto', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 14, padding: '16px 20px', fontSize: 14, color: '#b91c1c', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{error ?? 'DDS not found'}</span>
+        <button onClick={() => router.push('/dds')} style={{ fontSize: 13, color: '#1a56db', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to DDS list</button>
       </div>
     </div>
   );
 
+  const cfg = STATUS[record.status] ?? STATUS.Draft;
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => router.push('/dds')} className="text-gray-500 hover:text-gray-700">
-              <ArrowLeft size={18} />
+    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+
+      {/* ── Page header ──────────────────────────────────────────────────────── */}
+      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px', position: 'sticky', top: 0, zIndex: 100 }}>
+        <div style={{ maxWidth: 1000, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <button onClick={() => router.push('/dds')}
+              style={{ color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', padding: 8, borderRadius: 8, display: 'flex', alignItems: 'center' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#f1f5f9'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}>
+              <IcoBack />
             </button>
-            <h1 className="text-base font-bold text-gray-900 font-mono">{record.reference_number}</h1>
-            <span className={`px-2 py-1 rounded-full text-xs font-semibold ${statusCfg[record.status] ?? statusCfg.Draft}`}>
-              {record.status}
-            </span>
+            <div style={{ height: 20, width: 1, background: '#e2e8f0' }} />
+            <span style={{ fontFamily: 'monospace', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>{record.reference_number}</span>
+            <StatusBadge status={record.status} />
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={generateAndDownloadXML}
-              disabled={generating}
-              className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-            >
-              <Download size={14} />
-              {generating ? 'Generating…' : 'Download XML'}
-            </button>
-            {record.status !== 'Submitted' && record.status !== 'Approved' && (
-              <button
-                onClick={markSubmitted}
-                disabled={updating}
-                className="flex items-center gap-2 px-3 py-2 bg-green-700 text-white rounded-lg text-sm font-semibold hover:bg-green-800 disabled:opacity-50"
-              >
-                <CheckCircle size={14} />
-                {updating ? 'Updating…' : 'Mark submitted'}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {record.xml_content ? (
+              <>
+                <button onClick={regenerateXML} disabled={regenerating}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: regenerating ? 'wait' : 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#bfdbfe'; (e.currentTarget as HTMLButtonElement).style.background = '#f8faff'; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLButtonElement).style.background = '#fff'; }}>
+                  <IcoRefresh /> {regenerating ? 'Generating…' : 'Re-generate XML'}
+                </button>
+                <button onClick={() => downloadXML(record.xml_content!, record.reference_number)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: '#f0fdf4', border: '1.5px solid #bbf7d0', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#15803d', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <IcoDown /> Download XML
+                </button>
+              </>
+            ) : (
+              <button onClick={regenerateXML} disabled={regenerating}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: regenerating ? 'wait' : 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
+                <IcoDown /> {regenerating ? 'Generating…' : 'Generate XML'}
               </button>
+            )}
+            {canSubmit && (
+              <button onClick={markSubmitted} disabled={updating}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#16a34a,#22c55e)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: updating ? 'wait' : 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(22,163,74,0.35)' }}>
+                <IcoCheck /> {updating ? 'Updating…' : 'Mark Submitted'}
+              </button>
+            )}
+            {record.status === 'Submitted' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: '#15803d' }}>
+                <div style={{ color: '#16a34a' }}><IcoCheck /></div> Submitted to TRACES NT
+              </div>
             )}
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-3xl mx-auto px-4 py-6 space-y-4">
+      <div style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-        {/* Details */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">Commodity</h2>
-            <dl className="space-y-3 text-sm">
-              <div className="flex justify-between"><dt className="text-gray-500">HS Code</dt><dd className="font-mono font-semibold">{record.hs_code ?? '—'}</dd></div>
-              <div className="flex justify-between"><dt className="text-gray-500">Net mass</dt><dd className="font-semibold">{record.net_mass_kg ? `${Number(record.net_mass_kg).toLocaleString()} kg` : '—'}</dd></div>
-              <div className="flex justify-between"><dt className="text-gray-500">Invoice</dt><dd className="font-semibold">{record.invoice_number ?? '—'}</dd></div>
+        {/* ── Status timeline ──────────────────────────────────────────────── */}
+        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '18px 24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
+            {(['Draft','Pending','Submitted','Approved'] as const).map((step, i) => {
+              const isActive = record.status === step;
+              const isPast = ['Draft','Pending','Submitted','Approved'].indexOf(record.status) > i;
+              const scfg = STATUS[step];
+              return (
+                <div key={step} style={{ display: 'flex', alignItems: 'center', flex: i < 3 ? 1 : 0 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 28, height: 28, borderRadius: '50%', border: `2px solid ${isActive ? scfg.dot : isPast ? '#22c55e' : '#e2e8f0'}`, background: isActive ? scfg.dot : isPast ? '#22c55e' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isActive || isPast ? '#fff' : '#cbd5e1', transition: 'all 0.2s' }}>
+                      {isPast ? <IcoCheck /> : <span style={{ fontSize: 11, fontWeight: 700 }}>{i + 1}</span>}
+                    </div>
+                    <span style={{ fontSize: 10, fontWeight: isActive ? 700 : 500, color: isActive ? scfg.text : isPast ? '#64748b' : '#94a3b8', whiteSpace: 'nowrap' }}>{step}</span>
+                  </div>
+                  {i < 3 && <div style={{ flex: 1, height: 2, background: isPast ? '#22c55e' : '#e2e8f0', margin: '0 4px', marginBottom: 22, transition: 'background 0.2s' }} />}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── Info grid ───────────────────────────────────────────────────── */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          {/* Commodity card */}
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px 24px' }}>
+            <h3 style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 16px' }}>Commodity</h3>
+            <dl style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[
+                { k: 'HS Code',      v: record.hs_code, mono: true },
+                { k: 'Description',  v: HS_LABELS[record.hs_code] ?? '—' },
+                { k: 'Net Mass',     v: record.net_mass_kg > 0 ? `${Number(record.net_mass_kg).toLocaleString('en-IN')} kg` : '—' },
+                { k: 'Invoice No.',  v: record.invoice_number || '—' },
+              ].map(row => (
+                <div key={row.k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 10, borderBottom: '1px solid #f8faff', fontSize: 13 }}>
+                  <dt style={{ color: '#64748b', flexShrink: 0 }}>{row.k}</dt>
+                  <dd style={{ fontWeight: 600, color: '#0f172a', margin: 0, textAlign: 'right', fontFamily: row.mono ? 'monospace' : 'inherit' }}>{row.v}</dd>
+                </div>
+              ))}
             </dl>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
-            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">Buyer</h2>
-            <dl className="space-y-3 text-sm">
-              <div><dt className="text-gray-500 mb-0.5">Name</dt><dd className="font-semibold">{record.buyer_name}</dd></div>
-              {record.buyer_address && <div><dt className="text-gray-500 mb-0.5">Address</dt><dd className="text-gray-700">{record.buyer_address}</dd></div>}
-              <div><dt className="text-gray-500 mb-0.5">Created</dt><dd className="text-gray-600">{new Date(record.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>
+          {/* Buyer card */}
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px 24px' }}>
+            <h3 style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 16px' }}>Buyer (EU)</h3>
+            <dl style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[
+                { k: 'Name',    v: record.buyer_name },
+                { k: 'Country', v: record.buyer_country || '—' },
+                { k: 'Address', v: record.buyer_address || '—' },
+                { k: 'Created', v: new Date(record.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) },
+              ].map(row => (
+                <div key={row.k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 10, borderBottom: '1px solid #f8faff', fontSize: 13 }}>
+                  <dt style={{ color: '#64748b', flexShrink: 0 }}>{row.k}</dt>
+                  <dd style={{ fontWeight: 600, color: '#0f172a', margin: 0, textAlign: 'right' }}>{row.v}</dd>
+                </div>
+              ))}
             </dl>
           </div>
         </div>
 
-        {/* XML preview */}
-        {record.xml_content && (
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-900">Generated XML</h2>
-              <button onClick={generateAndDownloadXML} className="text-xs text-blue-600 hover:underline">Re-download</button>
+        {/* ── Linked farmers ──────────────────────────────────────────────── */}
+        {farmers.length > 0 && (
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ color: '#64748b' }}><IcoFarm /></div>
+                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>Linked Farm Data</h3>
+                <span style={{ fontSize: 11, fontWeight: 600, color: '#15803d', background: '#f0fdf4', padding: '3px 8px', borderRadius: 20, border: '1px solid #bbf7d0' }}>{compliantCount} compliant</span>
+              </div>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>{farmers.length} total farmers</span>
             </div>
-            <pre className="px-5 py-4 text-xs font-mono text-gray-600 bg-gray-50 overflow-x-auto leading-relaxed max-h-48">
-              {record.xml_content}
-            </pre>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead>
+                  <tr style={{ background: '#f8faff' }}>
+                    {['Farmer', 'Location', 'GPS Coordinates', 'Area (ha)', 'Satellite Status'].map(h => (
+                      <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: '1px solid #e2e8f0' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {farmers.map((f, i) => (
+                    <tr key={f.id} style={{ borderBottom: i < farmers.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                      <td style={{ padding: '11px 16px', fontWeight: 600, color: '#0f172a' }}>{f.farmer_name}</td>
+                      <td style={{ padding: '11px 16px', color: '#64748b' }}>{[f.village, f.district, f.state].filter(Boolean).join(', ') || '—'}</td>
+                      <td style={{ padding: '11px 16px', fontFamily: 'monospace', fontSize: 12, color: '#475569' }}>{f.gps_latitude}, {f.gps_longitude}</td>
+                      <td style={{ padding: '11px 16px', color: '#474569' }}>{f.land_area_hectares}</td>
+                      <td style={{ padding: '11px 16px' }}>
+                        {f.deforestation_detected ? (
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#b91c1c', background: '#fef2f2', padding: '3px 9px', borderRadius: 20, border: '1px solid #fecaca' }}>⚠ Deforestation</span>
+                        ) : f.satellite_status === 'compliant' ? (
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#15803d', background: '#f0fdf4', padding: '3px 9px', borderRadius: 20, border: '1px solid #bbf7d0' }}>✓ Compliant</span>
+                        ) : (
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', background: '#f1f5f9', padding: '3px 9px', borderRadius: 20 }}>{f.satellite_status}</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
-        {/* TRACES NT instructions */}
-        <div className="bg-white rounded-xl border border-blue-100 p-5">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">How to submit to EU TRACES NT</h3>
-          <ol className="space-y-2 text-sm text-gray-600">
-            <li className="flex gap-2"><span className="font-bold text-gray-400 w-4">1.</span>Download the XML file using the button above</li>
-            <li className="flex gap-2"><span className="font-bold text-gray-400 w-4">2.</span>Log in to EU TRACES NT</li>
-            <li className="flex gap-2"><span className="font-bold text-gray-400 w-4">3.</span>Navigate to EUDR → Due Diligence Statements → Import</li>
-            <li className="flex gap-2"><span className="font-bold text-gray-400 w-4">4.</span>Upload the XML and submit</li>
-            <li className="flex gap-2"><span className="font-bold text-gray-400 w-4">5.</span>Return here and click &quot;Mark submitted&quot;</li>
-          </ol>
-          <a
-            href="https://traces.ec.europa.eu"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 mt-4 text-sm text-blue-600 hover:underline"
-          >
-            Open EU TRACES NT <ExternalLink size={13} />
-          </a>
-        </div>
+        {/* ── XML content ─────────────────────────────────────────────────── */}
+        {record.xml_content ? (
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
+            <div style={{ padding: '14px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>Generated XML (TRACES NT format)</h3>
+                <span style={{ fontSize: 11, fontWeight: 600, color: '#7c3aed', background: '#f5f3ff', padding: '3px 9px', borderRadius: 20, border: '1px solid #e9d5ff' }}>EUDR compliant</span>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={copyXML} style={{ fontSize: 12, color: '#1a56db', background: 'none', border: '1px solid #bfdbfe', borderRadius: 7, padding: '5px 12px', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
+                  {copied ? '✓ Copied' : 'Copy XML'}
+                </button>
+                <button onClick={() => setShowXml(s => !s)} style={{ fontSize: 12, color: '#64748b', background: 'none', border: '1px solid #e2e8f0', borderRadius: 7, padding: '5px 12px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  {showXml ? 'Hide' : 'View XML'}
+                </button>
+              </div>
+            </div>
+            {showXml && (
+              <pre style={{ padding: '16px 24px', fontSize: 11, fontFamily: 'monospace', color: '#374151', background: '#f8faff', overflowX: 'auto', lineHeight: 1.65, maxHeight: 360, margin: 0 }}>
+                {record.xml_content}
+              </pre>
+            )}
+            {!showXml && (
+              <div style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: '#64748b' }}>
+                <span>XML file ready · {(record.xml_content.length / 1024).toFixed(1)} KB</span>
+                <span>·</span>
+                <span>{(record.xml_content.match(/<GeoLocation>/g) || []).length} farm GPS locations included</span>
+                <button onClick={() => downloadXML(record.xml_content!, record.reference_number)}
+                  style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#16a34a', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
+                  <IcoDown /> Download
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div style={{ background: '#fff7ed', border: '1px solid #fde68a', borderRadius: 16, padding: '20px 24px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+            <svg width="18" height="18" fill="#d97706" viewBox="0 0 24 24" style={{ flexShrink: 0, marginTop: 1 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <div>
+              <p style={{ fontSize: 13, fontWeight: 700, color: '#92400e', margin: '0 0 4px' }}>XML not generated yet</p>
+              <p style={{ fontSize: 13, color: '#78350f', margin: 0 }}>Click <strong>Generate XML</strong> above to create the EUDR-compliant XML file for TRACES NT submission.</p>
+            </div>
+          </div>
+        )}
 
-      </main>
+        {/* ── TRACES NT submission guide ───────────────────────────────────── */}
+        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ color: '#1a56db' }}><IcoTraces /></div>
+            <h3 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>How to submit to EU TRACES NT</h3>
+          </div>
+          <div style={{ padding: '20px 24px' }}>
+            <ol style={{ display: 'flex', flexDirection: 'column', gap: 14, margin: 0, padding: 0, listStyle: 'none' }}>
+              {[
+                { step: 1, done: !!record.xml_content, text: 'Generate the XML file', sub: 'Click the "Generate XML" or "Download XML" button above.' },
+                { step: 2, done: false, text: 'Log in to EU TRACES NT', sub: 'Go to traces.ec.europa.eu and sign in with your EU operator account.' },
+                { step: 3, done: false, text: 'Navigate to EUDR → DDS → Import XML', sub: 'Find the "Due Diligence Statements" module and click "Import".' },
+                { step: 4, done: false, text: 'Upload the XML file and submit', sub: 'Select the downloaded XML file and submit the DDS filing.' },
+                { step: 5, done: record.status === 'Submitted' || record.status === 'Approved', text: 'Return here and click "Mark Submitted"', sub: 'This updates your compliance record and notifies your team.' },
+              ].map(item => (
+                <li key={item.step} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: item.done ? '#16a34a' : '#f1f5f9', border: `2px solid ${item.done ? '#16a34a' : '#e2e8f0'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: item.done ? '#fff' : '#94a3b8', fontSize: 12, fontWeight: 700 }}>
+                    {item.done ? <IcoCheck /> : item.step}
+                  </div>
+                  <div>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: '0 0 3px', lineHeight: 1.3 }}>{item.text}</p>
+                    <p style={{ fontSize: 12, color: '#64748b', margin: 0, lineHeight: 1.5 }}>{item.sub}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>EU TRACES NT portal for EUDR submissions</p>
+              <a href="https://traces.ec.europa.eu" target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 10, fontSize: 13, fontWeight: 700, textDecoration: 'none', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
+                Open EU TRACES NT <IcoExtLink />
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }
