@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -54,7 +54,7 @@ const HS_CODES: { code: string; label: string }[] = [
   { code: '1201.90', label: '1201.90 — Soya beans' },
 ];
 
-export default function NewDDSPage() {
+function NewDDSInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading } = useApp();
@@ -546,5 +546,19 @@ export default function NewDDSPage() {
 
       <style>{`@keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}`}</style>
     </div>
+  );
+}
+
+// Next.js App Router requires useSearchParams() to be inside a Suspense boundary
+export default function NewDDSPage() {
+  return (
+    <Suspense fallback={
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
+        <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      </div>
+    }>
+      <NewDDSInner />
+    </Suspense>
   );
 }
