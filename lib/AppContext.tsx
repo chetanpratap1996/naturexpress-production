@@ -19,7 +19,7 @@ import {
 export type PlanType = 'Free' | 'Basic' | 'Pro' | 'Enterprise';
 
 // ─── Extended UserProfile with billing fields ─────────────────────────────────
-export interface UserProfileExtended extends Omit<UserProfile, 'plan'> {
+export interface UserProfileExtended extends Omit<UserProfile, 'plan' | 'logoUrl'> {
   plan: PlanType;
   billingPeriod: 'monthly' | 'annual';
   planStartedAt: string | null;
@@ -31,7 +31,7 @@ export interface UserProfileExtended extends Omit<UserProfile, 'plan'> {
   companyState: string;
   companyPincode: string;
   companyGstin: string;
-  logoUrl: string | null;
+  logoUrl: string | null | undefined;
 }
 
 interface AppContextType {
