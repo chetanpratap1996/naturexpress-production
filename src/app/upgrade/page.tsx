@@ -131,8 +131,10 @@ export default function UpgradePage() {
     try {
       // In production: initiate PhonePe/Stripe checkout
       // For now: update plan directly (replace with real payment gate)
+      if (!user?.id) throw new Error('Not authenticated');
+      const uid = user.id;
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Not authenticated');
+      if (!session) throw new Error('Session expired');
 
       // TODO: Replace this block with real payment gateway call
       // const payRes = await fetch('/api/payments/create-subscription', {
@@ -149,13 +151,13 @@ export default function UpgradePage() {
         billing_period: annual ? 'annual' : 'monthly',
         plan_started_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      }).eq('id', user.id);
+      }).eq('id', uid);
 
       await supabase.from('audit_log').insert({
-        user_id: user.id,
+        user_id: uid,
         action: 'PLAN_UPGRADED',
         table_name: 'users',
-        record_id: user.id,
+        record_id: uid,
         new_values: { plan: planKey, billing_period: annual ? 'annual' : 'monthly' },
       });
 
