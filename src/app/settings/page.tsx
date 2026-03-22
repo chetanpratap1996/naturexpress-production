@@ -75,10 +75,11 @@ export default function SettingsPage() {
 
   const loadProfile = useCallback(async () => {
     if (!user?.id) return;
+    const uid = user.id;
     const { data } = await supabase
       .from('users')
       .select('company_name,contact_person,company_phone,company_city,company_state,company_pincode,company_gstin,logo_url')
-      .eq('id', user.id)
+      .eq('id', uid)
       .single();
     if (data) {
       setForm({
@@ -400,6 +401,7 @@ export default function SettingsPage() {
                     </div>
                     <button
                       onClick={async () => {
+                        if (!user?.email) return;
                         await supabase.auth.resetPasswordForEmail(user.email);
                         setSaved(true);
                         setTimeout(() => setSaved(false), 3000);
