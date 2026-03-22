@@ -1,528 +1,489 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import Papa from 'papaparse';
-import { Upload, CheckCircle, AlertCircle, FileText, Download } from 'lucide-react';
-import { ShipmentFarmer } from '@/types';
 
-export default function ShipmentsPage() {
-  const router = useRouter();
-  const { user, addShipment } = useApp();
-  
-  const [shipmentName, setShipmentName] = useState('');
-  const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [parsedData, setParsedData] = useState<ShipmentFarmer[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [step, setStep] = useState<'upload' | 'preview' | 'success'>('upload');
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface ParsedFarmer {
+  farmer_name: string;
+  village: string;
+  district: string;
+  state: string;
+  gps_latitude: number;
+  gps_longitude: number;
+  land_area_hectares: number;
+  plot_number: string;
+  survey_number: string;
+  phone: string;
+  crop_type: string;
+  gps_verified: boolean;
+  satellite_status: 'pending' | 'compliant' | 'risk' | 'failed';
+  deforestation_detected: boolean;
+}
 
-  useEffect(() => {
-    if (!user) {
-      router.push('/');
-    }
-  }, [user, router]);
+// ─── SVG Icons (no lucide-react) ─────────────────────────────────────────────
+const IcoUp    = () => <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
+const IcoDown  = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+const IcoFile  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>;
+const IcoOk    = () => <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
+const IcoErr   = () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>;
+const IcoBack  = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>;
+const IcoShip  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-gray-500">Redirecting...</div>
-      </div>
-    );
-  }
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setCsvFile(file);
-      parseCSV(file);
-    }
-  };
-
-  const parseCSV = (file: File) => {
-    setIsProcessing(true);
-    setErrors([]);
-
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (results) => {
-        validateAndTransformData(results.data as any[]);
-      },
-      error: (error) => {
-        setErrors([`CSV parsing error: ${error.message}`]);
-        setIsProcessing(false);
-      },
-    });
-  };
-
-  const validateAndTransformData = async (rows: any[]) => {
-    const validatedFarmers: ShipmentFarmer[] = [];
-    const validationErrors: string[] = [];
-
-    for (let index = 0; index < rows.length; index++) {
-      const row = rows[index];
-      const rowNum = index + 2;
-
-      if (!row['Farmer Name']) {
-        validationErrors.push(`Row ${rowNum}: Missing Farmer Name`);
-        continue;
-      }
-
-      const lat = parseFloat(row['GPS Latitude']);
-      const lng = parseFloat(row['GPS Longitude']);
-      const area = parseFloat(row['Land Area (Hectares)']);
-
-      if (isNaN(lat) || lat < -90 || lat > 90) {
-        validationErrors.push(`Row ${rowNum}: Invalid GPS Latitude`);
-        continue;
-      }
-
-      if (isNaN(lng) || lng < -180 || lng > 180) {
-        validationErrors.push(`Row ${rowNum}: Invalid GPS Longitude`);
-        continue;
-      }
-
-      if (isNaN(area) || area <= 0) {
-        validationErrors.push(`Row ${rowNum}: Invalid Land Area`);
-        continue;
-      }
-
-      validatedFarmers.push({
-        id: '',
-        shipment_id: '',
-        user_id: user.id,
-        farmer_name: row['Farmer Name']?.trim() || '',
-        village: row['Village']?.trim() || '',
-        district: row['District']?.trim() || '',
-        state: row['State']?.trim() || '',
-        gps_latitude: lat,
-        gps_longitude: lng,
-        land_area_hectares: area,
-        plot_number: row['Plot Number']?.trim(),
-        survey_number: row['Survey Number']?.trim(),
-        phone: row['Phone']?.trim(),
-        crop_type: row['Crop Type']?.trim() || 'Coffee',
-        gps_verified: false,
-        satellite_status: 'pending',
-        deforestation_detected: false,
-        created_at: new Date().toISOString(),
-      });
-    }
-
-    if (validationErrors.length > 0) {
-      setErrors(validationErrors);
-      setIsProcessing(false);
-      return;
-    }
-
-    console.log(`🛰️ Running satellite verification for ${validatedFarmers.length} farmers...`);
-    
-    try {
-      const { batchCheckSatellite } = await import('@/lib/satelliteService');
-      
-      const farmersToCheck = validatedFarmers.map((f, index) => ({
-        id: index.toString(),
-        lat: f.gps_latitude,
-        lng: f.gps_longitude,
-      }));
-
-      const satelliteResults = await batchCheckSatellite(farmersToCheck);
-
-      validatedFarmers.forEach((farmer, index) => {
-        const result = satelliteResults.get(index.toString());
-        if (result) {
-          farmer.satellite_status = result.status;
-          farmer.deforestation_detected = result.deforestationDetected;
-          farmer.gps_verified = true;
-        }
-      });
-
-      console.log(`✅ Satellite verification complete!`);
-      console.log(`🟢 Compliant: ${validatedFarmers.filter(f => f.satellite_status === 'compliant').length}`);
-      console.log(`🔴 Risk: ${validatedFarmers.filter(f => f.satellite_status === 'risk').length}`);
-      console.log(`🟡 Pending: ${validatedFarmers.filter(f => f.satellite_status === 'pending').length}`);
-
-    } catch (error) {
-      console.error('Satellite verification error:', error);
-    }
-
-    setParsedData(validatedFarmers);
-    setStep('preview');
-    setIsProcessing(false);
-  };
-
-  const downloadTemplate = () => {
-    const template = `Farmer Name,Village,District,State,GPS Latitude,GPS Longitude,Land Area (Hectares),Plot Number,Survey Number,Phone,Crop Type
+// ─── CSV template ─────────────────────────────────────────────────────────────
+const CSV_TEMPLATE = `Farmer Name,Village,District,State,GPS Latitude,GPS Longitude,Land Area (Hectares),Plot Number,Survey Number,Phone,Crop Type
 Rajesh Kumar,Kadakola,Chikmagalur,Karnataka,13.3161,75.7720,2.5,Plot-001,Survey-123,8077170715,Coffee
 Priya Devi,Mudigere,Hassan,Karnataka,13.1333,75.6333,1.8,Plot-002,Survey-124,9876543211,Coffee
 Manjunath,Sakleshpur,Hassan,Karnataka,12.9411,75.7847,3.2,Plot-003,Survey-125,9876543212,Coffee`;
 
-    const blob = new Blob([template], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'farmer_upload_template.csv';
-    a.click();
-  };
+export default function ShipmentsCSVPage() {
+  const router = useRouter();
+  const { user, addShipment } = useApp();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const createShipment = async () => {
-    if (!shipmentName.trim()) {
-      setErrors(['Please enter a shipment name']);
+  const [shipmentName, setShipmentName] = useState('');
+  const [productType, setProductType]   = useState('Coffee');
+  const [destination, setDestination]   = useState('Germany');
+  const [csvFile, setCsvFile]           = useState<File | null>(null);
+  const [parsedData, setParsedData]     = useState<ParsedFarmer[]>([]);
+  const [valErrors, setValErrors]       = useState<string[]>([]);
+  const [processing, setProcessing]     = useState(false);
+  const [step, setStep]                 = useState<'upload' | 'preview' | 'success'>('upload');
+  const [createdId, setCreatedId]       = useState<string | null>(null);
+  const [dragOver, setDragOver]         = useState(false);
+
+  useEffect(() => {
+    if (user === null) router.push('/');
+  }, [user, router]);
+
+  if (!user) return null;
+
+  // ── CSV parsing & validation ────────────────────────────────────────────────
+  function parseCSV(file: File) {
+    setProcessing(true);
+    setValErrors([]);
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: results => processRows(results.data as Record<string, string>[]),
+      error: err => {
+        setValErrors([`CSV parsing error: ${err.message}`]);
+        setProcessing(false);
+      },
+    });
+  }
+
+  function processRows(rows: Record<string, string>[]) {
+    const valid: ParsedFarmer[] = [];
+    const errors: string[] = [];
+
+    rows.forEach((row, i) => {
+      const rowNum = i + 2;
+      if (!row['Farmer Name']?.trim()) { errors.push(`Row ${rowNum}: Missing Farmer Name`); return; }
+      const lat  = parseFloat(row['GPS Latitude']);
+      const lng  = parseFloat(row['GPS Longitude']);
+      const area = parseFloat(row['Land Area (Hectares)']);
+      if (isNaN(lat) || lat < -90 || lat > 90)    { errors.push(`Row ${rowNum}: Invalid GPS Latitude (got "${row['GPS Latitude']}")`); return; }
+      if (isNaN(lng) || lng < -180 || lng > 180)  { errors.push(`Row ${rowNum}: Invalid GPS Longitude (got "${row['GPS Longitude']}")`); return; }
+      if (isNaN(area) || area <= 0)               { errors.push(`Row ${rowNum}: Invalid Land Area — must be > 0`); return; }
+      valid.push({
+        farmer_name:          row['Farmer Name'].trim(),
+        village:              row['Village']?.trim() ?? '',
+        district:             row['District']?.trim() ?? '',
+        state:                row['State']?.trim() ?? '',
+        gps_latitude:         lat,
+        gps_longitude:        lng,
+        land_area_hectares:   area,
+        plot_number:          row['Plot Number']?.trim() ?? '',
+        survey_number:        row['Survey Number']?.trim() ?? '',
+        phone:                row['Phone']?.trim() ?? '',
+        crop_type:            row['Crop Type']?.trim() || 'Coffee',
+        gps_verified:         false,
+        satellite_status:     'pending',
+        deforestation_detected: false,
+      });
+    });
+
+    if (errors.length > 0) { setValErrors(errors); setProcessing(false); return; }
+
+    setParsedData(valid);
+    setStep('preview');
+    setProcessing(false);
+  }
+
+  function handleFileInput(file: File) {
+    if (!file.name.endsWith('.csv')) {
+      setValErrors(['Please upload a .csv file']);
       return;
     }
+    setCsvFile(file);
+    parseCSV(file);
+  }
 
-    setIsProcessing(true);
-
+  // ── Create shipment + insert farmers ────────────────────────────────────────
+  async function createShipment() {
+    if (!shipmentName.trim()) { setValErrors(['Please enter a shipment name']); return; }
+    setProcessing(true);
     try {
-      const shipmentId = await addShipment(shipmentName, parsedData);
-      
-      if (shipmentId) {
-        console.log('Shipment created successfully:', shipmentId);
-        
-        // ✅ TRIGGER: Shipment Created Email
-        try {
-          const { data: userData } = await supabase
-            .from('users')
-            .select('email_settings')
-            .eq('id', user.id)
-            .single();
+      // 1. Create shipment row
+      const { data: shipData, error: shipErr } = await supabase
+        .from('shipments')
+        .insert({
+          user_id:             user.id,
+          shipment_name:       shipmentName.trim(),
+          product_type:        productType,
+          destination_country: destination,
+          farmer_count:        parsedData.length,
+          total_land_area:     parsedData.reduce((a, f) => a + f.land_area_hectares, 0),
+          status:              'draft',
+          payment_status:      'unpaid',
+          amount_paid:         0,
+        })
+        .select('id')
+        .single();
+      if (shipErr) throw shipErr;
+      const shipmentId = shipData.id;
 
-          const emailSettings = userData?.email_settings 
-            ? JSON.parse(userData.email_settings) 
-            : { shipmentCreated: true };
+      // 2. Bulk insert farmers
+      const farmerRows = parsedData.map(f => ({
+        shipment_id:          shipmentId,
+        user_id:              user.id,
+        farmer_name:          f.farmer_name,
+        village:              f.village,
+        district:             f.district,
+        state:                f.state,
+        gps_latitude:         f.gps_latitude,
+        gps_longitude:        f.gps_longitude,
+        land_area_hectares:   f.land_area_hectares,
+        plot_number:          f.plot_number || null,
+        survey_number:        f.survey_number || null,
+        phone:                f.phone || null,
+        crop_type:            f.crop_type || 'Coffee',
+        gps_verified:         false,
+        satellite_status:     'pending',
+        deforestation_detected: false,
+      }));
 
-          if (emailSettings.shipmentCreated) {
-            await fetch('/api/email/shipment-created', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                to: user.email,
-                companyName: user.companyName,
-                shipmentName: shipmentName,
-                farmerCount: parsedData.length,
-                shipmentId: shipmentId,
-              }),
-            });
-            console.log('✅ Shipment created email sent');
-          }
-        } catch (emailError) {
-          console.error('Failed to send shipment created email:', emailError);
+      const { error: farmErr } = await supabase.from('shipment_farmers').insert(farmerRows);
+      if (farmErr) throw farmErr;
+
+      // 3. Audit log
+      await supabase.from('audit_log').insert({
+        user_id:    user.id,
+        action:     'SHIPMENT_CREATED_CSV',
+        table_name: 'shipments',
+        record_id:  shipmentId,
+        new_values: { shipment_name: shipmentName, farmer_count: parsedData.length },
+      });
+
+      // 4. Trigger email notification (best-effort, don't block on failure)
+      try {
+        const { data: userData } = await supabase
+          .from('users')
+          .select('email_settings')
+          .eq('id', user.id)
+          .single();
+
+        // email_settings is already a parsed object (jsonb column), not a string
+        const emailSettings = userData?.email_settings as Record<string, boolean> | null;
+        if (emailSettings?.shipmentCreated !== false) {
+          await fetch('/api/email/shipment-created', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to: user.email,
+              shipmentName: shipmentName.trim(),
+              farmerCount: parsedData.length,
+            }),
+          });
         }
+      } catch { /* email failure is non-fatal */ }
 
-        // ✅ TRIGGER: Shipment Ready Email (since satellite is already done)
-        try {
-          const { data: userData } = await supabase
-            .from('users')
-            .select('email_settings')
-            .eq('id', user.id)
-            .single();
-
-          const emailSettings = userData?.email_settings 
-            ? JSON.parse(userData.email_settings) 
-            : { shipmentReady: true };
-
-          if (emailSettings.shipmentReady) {
-            const compliantCount = parsedData.filter(f => f.satellite_status === 'compliant').length;
-            
-            await fetch('/api/email/shipment-ready', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                to: user.email,
-                companyName: user.companyName,
-                shipmentName: shipmentName,
-                farmerCount: parsedData.length,
-                compliantCount: compliantCount,
-                shipmentId: shipmentId,
-              }),
-            });
-            console.log('✅ Shipment ready email sent');
-          }
-        } catch (emailError) {
-          console.error('Failed to send shipment ready email:', emailError);
-        }
-
-        setStep('success');
-      } else {
-        setErrors(['Failed to create shipment. Please try again.']);
-      }
-    } catch (error) {
-      console.error('Shipment creation error:', error);
-      setErrors(['An error occurred while creating the shipment.']);
+      setCreatedId(shipmentId);
+      setStep('success');
+    } catch (e: unknown) {
+      setValErrors([e instanceof Error ? e.message : 'Failed to create shipment']);
     } finally {
-      setIsProcessing(false);
+      setProcessing(false);
     }
-  };
+  }
+
+  function downloadTemplate() {
+    const blob = new Blob([CSV_TEMPLATE], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'naturexpress_farmer_template.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function reset() {
+    setStep('upload'); setCsvFile(null); setParsedData([]);
+    setShipmentName(''); setValErrors([]); setCreatedId(null);
+  }
+
+  const sat = (s: string) => ({ compliant: { bg: '#f0fdf4', text: '#15803d', label: '✓ Compliant' }, risk: { bg: '#fff7ed', text: '#c2410c', label: '⚠ Risk' }, pending: { bg: '#f1f5f9', text: '#64748b', label: '⏳ Pending' }, failed: { bg: '#fef2f2', text: '#b91c1c', label: '✗ Failed' } }[s] ?? { bg: '#f1f5f9', text: '#64748b', label: s });
+
+  const inp: React.CSSProperties = { width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0', borderRadius: 11, fontSize: 13, color: '#0f172a', background: '#f8fafc', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s' };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-gray-900">Bulk Farmer Upload</h1>
-          <button
-            onClick={() => router.push('/dashboard')}
-            className="text-gray-600 hover:text-gray-900"
-          >
-            ← Back to Dashboard
+    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+
+      {/* ── Header ───────────────────────────────────────────────────────────── */}
+      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
+        <div style={{ maxWidth: 860, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button onClick={() => router.push('/shipments/list')}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px', borderRadius: 8 }}>
+            <IcoBack /> Shipments
           </button>
+          <svg width="5" height="5" viewBox="0 0 5 5" fill="#cbd5e1"><circle cx="2.5" cy="2.5" r="2.5"/></svg>
+          <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Bulk CSV Import</h1>
+          <span style={{ fontSize: 12, color: '#64748b', marginLeft: 4 }}>— Create a shipment from a CSV file of farmer data</span>
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <div className="mb-8 flex items-center justify-center gap-4">
-          <div className={`flex items-center gap-2 ${step === 'upload' ? 'text-blue-600' : 'text-gray-400'}`}>
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step === 'upload' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}>
-              1
-            </div>
-            <span className="font-medium">Upload CSV</span>
-          </div>
-          <div className="w-16 h-0.5 bg-gray-300"></div>
-          <div className={`flex items-center gap-2 ${step === 'preview' ? 'text-blue-600' : 'text-gray-400'}`}>
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step === 'preview' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}>
-              2
-            </div>
-            <span className="font-medium">Preview Data</span>
-          </div>
-          <div className="w-16 h-0.5 bg-gray-300"></div>
-          <div className={`flex items-center gap-2 ${step === 'success' ? 'text-green-600' : 'text-gray-400'}`}>
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step === 'success' ? 'bg-green-600 text-white' : 'bg-gray-200'}`}>
-              3
-            </div>
-            <span className="font-medium">Complete</span>
-          </div>
-        </div>
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
 
+        {/* ══ Step: UPLOAD ════════════════════════════════════════════════════ */}
         {step === 'upload' && (
-          <div className="max-w-2xl mx-auto space-y-6">
-            <div className="bg-white rounded-xl border-2 border-dashed border-gray-300 p-12 text-center">
-              <Upload className="mx-auto text-gray-400 mb-4" size={48} />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Upload Farmer Data CSV
-              </h3>
-              <p className="text-gray-600 mb-6">
-                {isProcessing ? 
-                  '🛰️ Verifying GPS coordinates via satellite...' : 
-                  'Drag and drop your CSV file here, or click to browse'
-                }
-              </p>
-              
-              {isProcessing ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-center gap-3">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                    <span className="text-sm text-gray-600">
-                      Running satellite verification...
-                    </span>
+          <>
+            {/* Drop zone */}
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleFileInput(f); }}
+              style={{ border: `2px dashed ${dragOver ? '#1a56db' : '#bfdbfe'}`, borderRadius: 18, background: dragOver ? '#eff6ff' : '#fff', padding: '52px 24px', textAlign: 'center', cursor: 'pointer', transition: 'all 0.2s' }}>
+              <div style={{ color: dragOver ? '#1a56db' : '#94a3b8', marginBottom: 14, display: 'flex', justifyContent: 'center' }}>
+                <IcoUp />
+              </div>
+              {processing ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 28, height: 28, border: '3px solid #e2e8f0', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+                  <p style={{ fontSize: 14, color: '#1a56db', fontWeight: 600, margin: 0 }}>Parsing and validating CSV…</p>
+                </div>
+              ) : csvFile ? (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', marginBottom: 6 }}>
+                    <IcoFile />
+                    <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>{csvFile.name}</p>
                   </div>
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
-                    ℹ️ This may take 30-60 seconds for large uploads. 
-                    We're checking each GPS coordinate against satellite imagery.
-                  </div>
+                  <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>Click to replace file</p>
                 </div>
               ) : (
-                <>
-                  <input
-                    type="file"
-                    accept=".csv"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    id="csv-upload"
-                    disabled={isProcessing}
-                  />
-                  <label
-                    htmlFor="csv-upload"
-                    className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold cursor-pointer hover:bg-blue-700"
-                  >
-                    Choose File
-                  </label>
-                </>
-              )}
-              
-              {csvFile && !isProcessing && (
-                <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-600">
-                  <FileText size={16} />
-                  <span>{csvFile.name}</span>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={downloadTemplate}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium"
-            >
-              <Download size={20} />
-              Download CSV Template
-            </button>
-
-            {errors.length > 0 && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="text-red-600 shrink-0 mt-0.5" size={20} />
-                  <div>
-                    <h4 className="font-semibold text-red-900 mb-2">Validation Errors</h4>
-                    <ul className="text-sm text-red-700 space-y-1">
-                      {errors.map((error, i) => (
-                        <li key={i}>• {error}</li>
-                      ))}
-                    </ul>
+                <div>
+                  <p style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '0 0 6px' }}>Drop your CSV file here</p>
+                  <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px' }}>or click to browse · Max 5MB · .csv only</p>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 22px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 10, fontSize: 13, fontWeight: 700 }}>
+                    Choose CSV File
                   </div>
                 </div>
+              )}
+              <input ref={fileInputRef} type="file" accept=".csv" onChange={e => { const f = e.target.files?.[0]; if (f) handleFileInput(f); }} style={{ display: 'none' }} />
+            </div>
+
+            {/* Validation errors */}
+            {valErrors.length > 0 && (
+              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 14, padding: '16px 20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 }}>
+                  <div style={{ color: '#ef4444' }}><IcoErr /></div>
+                  <p style={{ fontSize: 14, fontWeight: 700, color: '#b91c1c', margin: 0 }}>Validation failed — {valErrors.length} error{valErrors.length !== 1 ? 's' : ''}</p>
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {valErrors.map((err, i) => <li key={i} style={{ fontSize: 13, color: '#7f1d1d', lineHeight: 1.5 }}>{err}</li>)}
+                </ul>
+                <p style={{ fontSize: 12, color: '#94a3b8', margin: '12px 0 0' }}>Fix these issues and re-upload the file.</p>
               </div>
             )}
-          </div>
+
+            {/* Template download */}
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '18px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+              <div>
+                <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: '0 0 4px' }}>Need a template?</p>
+                <p style={{ fontSize: 13, color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+                  Download our CSV template with sample data for Karnataka coffee farmers. Required columns: Farmer Name, GPS Latitude, GPS Longitude, Land Area.
+                </p>
+              </div>
+              <button onClick={downloadTemplate}
+                style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 18px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <IcoDown /> Download Template
+              </button>
+            </div>
+
+            {/* Column reference */}
+            <div style={{ background: '#f8faff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '16px 20px' }}>
+              <p style={{ fontSize: 12, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 10px' }}>Required CSV columns</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6 }}>
+                {[
+                  { col: 'Farmer Name', req: true,  desc: 'Full name of the farmer' },
+                  { col: 'GPS Latitude', req: true,  desc: '-90 to 90 (decimal)' },
+                  { col: 'GPS Longitude', req: true, desc: '-180 to 180 (decimal)' },
+                  { col: 'Land Area (Hectares)', req: true, desc: 'Positive number' },
+                  { col: 'Village', req: false, desc: 'Optional' },
+                  { col: 'District', req: false, desc: 'Optional' },
+                  { col: 'State', req: false, desc: 'Optional' },
+                  { col: 'Crop Type', req: false, desc: 'Default: Coffee' },
+                  { col: 'Phone', req: false, desc: 'Optional' },
+                ].map(c => (
+                  <div key={c.col} style={{ padding: '8px 12px', background: '#fff', borderRadius: 9, border: `1px solid ${c.req ? '#bfdbfe' : '#e2e8f0'}` }}>
+                    <p style={{ margin: '0 0 2px', fontSize: 12, fontWeight: 700, color: c.req ? '#1a56db' : '#374151' }}>{c.col} {c.req && <span style={{ color: '#ef4444' }}>*</span>}</p>
+                    <p style={{ margin: 0, fontSize: 11, color: '#94a3b8' }}>{c.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
         )}
 
+        {/* ══ Step: PREVIEW ═══════════════════════════════════════════════════ */}
         {step === 'preview' && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">
-                Shipment Details
-              </h3>
-              <div className="max-w-md">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Shipment Name *
-                </label>
-                <input
-                  type="text"
-                  value={shipmentName}
-                  onChange={(e) => setShipmentName(e.target.value)}
-                  placeholder="e.g., March 2026 - Germany Export"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                />
+          <>
+            {/* Success summary */}
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: '18px 22px', display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+              <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}><IcoOk /></div>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: 15, fontWeight: 700, color: '#15803d', margin: '0 0 4px' }}>{parsedData.length} farmer{parsedData.length !== 1 ? 's' : ''} ready to import</p>
+                <p style={{ fontSize: 13, color: '#16a34a', margin: '0 0 10px' }}>
+                  Total land: {parsedData.reduce((a, f) => a + f.land_area_hectares, 0).toFixed(2)} ha
+                </p>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  {[
+                    { label: 'Compliant', count: parsedData.filter(f => f.satellite_status === 'compliant').length, color: '#16a34a' },
+                    { label: 'At Risk',   count: parsedData.filter(f => f.satellite_status === 'risk').length,      color: '#c2410c' },
+                    { label: 'Pending',   count: parsedData.filter(f => f.satellite_status === 'pending').length,   color: '#64748b' },
+                  ].map(m => (
+                    <span key={m.label} style={{ fontSize: 12, fontWeight: 600, color: m.color }}>
+                      {m.label}: {m.count}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-center gap-3">
-                <CheckCircle className="text-green-600" size={24} />
-                <div className="flex-1">
-                  <h4 className="font-semibold text-green-900">
-                    {parsedData.length} Farmers Ready to Import
-                  </h4>
-                  <p className="text-sm text-green-700">
-                    Total Land Area: {parsedData.reduce((sum, f) => sum + f.land_area_hectares, 0).toFixed(2)} hectares
-                  </p>
-                  <div className="flex gap-4 mt-2 text-sm">
-                    <span className="text-green-700">
-                      🟢 Compliant: {parsedData.filter(f => f.satellite_status === 'compliant').length}
-                    </span>
-                    <span className="text-red-700">
-                      🔴 Risk: {parsedData.filter(f => f.satellite_status === 'risk').length}
-                    </span>
-                    <span className="text-yellow-700">
-                      🟡 Pending: {parsedData.filter(f => f.satellite_status === 'pending').length}
-                    </span>
+            {/* Shipment details */}
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
+              <div style={{ padding: '16px 22px', borderBottom: '1px solid #f1f5f9' }}>
+                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>Shipment details</h3>
+              </div>
+              <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {valErrors.length > 0 && (
+                  <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#b91c1c' }}>
+                    {valErrors[0]}
+                  </div>
+                )}
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Shipment Name <span style={{ color: '#ef4444' }}>*</span></label>
+                  <input style={inp} value={shipmentName} onChange={e => setShipmentName(e.target.value)} placeholder="e.g. March 2026 — Hamburg Export"
+                    onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                    onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Product Type</label>
+                    <select style={{ ...inp, appearance: 'none' }} value={productType} onChange={e => setProductType(e.target.value)}>
+                      {['Coffee','Cocoa','Soy','Palm Oil','Timber','Rubber','Other'].map(p => <option key={p}>{p}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Destination (EU)</label>
+                    <select style={{ ...inp, appearance: 'none' }} value={destination} onChange={e => setDestination(e.target.value)}>
+                      {['Austria','Belgium','Bulgaria','Croatia','Czech Republic','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden'].map(c => <option key={c}>{c}</option>)}
+                    </select>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Farmer Name</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Village</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">District</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">GPS</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Land (Ha)</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Satellite</th>
+            {/* Farmer table preview */}
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
+              <div style={{ padding: '14px 22px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>Preview ({Math.min(10, parsedData.length)} of {parsedData.length})</p>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <thead>
+                    <tr style={{ background: '#f8faff' }}>
+                      {['Farmer Name','Village','District','GPS','Land (ha)','Satellite'].map(h => (
+                        <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: '1px solid #e2e8f0' }}>{h}</th>
+                      ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {parsedData.slice(0, 10).map((farmer, i) => (
-                      <tr key={i} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 text-sm text-gray-900">{farmer.farmer_name}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{farmer.village}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{farmer.district}</td>
-                        <td className="px-4 py-3 text-sm font-mono text-gray-600">
-                          {farmer.gps_latitude.toFixed(4)}, {farmer.gps_longitude.toFixed(4)}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-900">{farmer.land_area_hectares}</td>
-                        <td className="px-4 py-3">
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                            farmer.satellite_status === 'compliant' ? 'bg-green-100 text-green-800' :
-                            farmer.satellite_status === 'risk' ? 'bg-red-100 text-red-800' :
-                            'bg-yellow-100 text-yellow-800'
-                          }`}>
-                            {farmer.satellite_status === 'compliant' ? '✅' :
-                             farmer.satellite_status === 'risk' ? '⚠️' : '⏳'}
-                            {' '}
-                            {farmer.satellite_status.toUpperCase()}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                  <tbody>
+                    {parsedData.slice(0, 10).map((f, i) => {
+                      const s = sat(f.satellite_status);
+                      return (
+                        <tr key={i} style={{ borderBottom: i < Math.min(9, parsedData.length - 1) ? '1px solid #f1f5f9' : 'none' }}>
+                          <td style={{ padding: '10px 14px', fontWeight: 600, color: '#0f172a' }}>{f.farmer_name}</td>
+                          <td style={{ padding: '10px 14px', color: '#64748b' }}>{f.village || '—'}</td>
+                          <td style={{ padding: '10px 14px', color: '#64748b' }}>{f.district || '—'}</td>
+                          <td style={{ padding: '10px 14px', fontFamily: 'monospace', color: '#475569', fontSize: 11 }}>{f.gps_latitude.toFixed(4)}, {f.gps_longitude.toFixed(4)}</td>
+                          <td style={{ padding: '10px 14px', color: '#374151' }}>{f.land_area_hectares}</td>
+                          <td style={{ padding: '10px 14px' }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, background: s.bg, color: s.text, padding: '3px 9px', borderRadius: 20 }}>{s.label}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
               {parsedData.length > 10 && (
-                <div className="px-4 py-3 bg-gray-50 text-sm text-gray-600 text-center">
-                  Showing 10 of {parsedData.length} farmers
+                <div style={{ padding: '10px 22px', background: '#f8faff', borderTop: '1px solid #f1f5f9', fontSize: 12, color: '#94a3b8', textAlign: 'center' }}>
+                  +{parsedData.length - 10} more farmers not shown
                 </div>
               )}
             </div>
 
-            <div className="flex gap-4">
-              <button
-                onClick={() => setStep('upload')}
-                className="px-6 py-3 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50"
-              >
-                ← Back
+            {/* Action buttons */}
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'space-between' }}>
+              <button onClick={reset}
+                style={{ padding: '11px 22px', border: '1.5px solid #e2e8f0', borderRadius: 11, fontSize: 14, fontWeight: 600, color: '#64748b', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                ← Back to upload
               </button>
-              <button
-                onClick={createShipment}
-                disabled={isProcessing || !shipmentName.trim()}
-                className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
-              >
-                {isProcessing ? 'Creating Shipment...' : 'Create Shipment'}
+              <button onClick={createShipment} disabled={processing || !shipmentName.trim()}
+                style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 24px', background: processing || !shipmentName.trim() ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 11, fontSize: 14, fontWeight: 700, cursor: processing || !shipmentName.trim() ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: processing || !shipmentName.trim() ? 'none' : '0 4px 16px rgba(26,86,219,0.4)' }}>
+                {processing ? <><div style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /> Creating shipment…</> : <><IcoShip /> Create Shipment with {parsedData.length} Farmers</>}
               </button>
             </div>
-          </div>
+          </>
         )}
 
+        {/* ══ Step: SUCCESS ═══════════════════════════════════════════════════ */}
         {step === 'success' && (
-          <div className="max-w-2xl mx-auto text-center space-y-6">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-              <CheckCircle className="text-green-600" size={32} />
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 20, padding: '52px 32px', textAlign: 'center' }}>
+            <div style={{ width: 72, height: 72, background: '#f0fdf4', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', color: '#16a34a' }}>
+              <IcoOk />
             </div>
-            <div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Shipment Created Successfully!
-              </h3>
-              <p className="text-gray-600">
-                {parsedData.length} farmers have been added to your shipment with satellite verification complete
-              </p>
-              <p className="text-sm text-green-600 mt-2">
-                ✅ Confirmation emails sent to {user.email}
-              </p>
-            </div>
-            <div className="flex gap-4 justify-center">
-              <button
-                onClick={() => router.push('/shipments/list')}
-                className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
-              >
-                View All Shipments
+            <h2 style={{ fontFamily: "'Outfit',system-ui,sans-serif", fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 10px', letterSpacing: '-0.02em' }}>Shipment created!</h2>
+            <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 6px', lineHeight: 1.6 }}>
+              <strong style={{ color: '#0f172a' }}>{parsedData.length} farmers</strong> have been imported successfully.
+            </p>
+            <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 32px' }}>
+              Satellite deforestation checks will run automatically for all farm plots.
+            </p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {createdId && (
+                <button onClick={() => router.push(`/shipments/${createdId}`)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '12px 24px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px rgba(26,86,219,0.4)' }}>
+                  <IcoShip /> View Shipment →
+                </button>
+              )}
+              <button onClick={() => router.push('/shipments/list')}
+                style={{ padding: '12px 20px', border: '1.5px solid #e2e8f0', borderRadius: 12, fontSize: 14, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                All Shipments
               </button>
-              <button
-                onClick={() => {
-                  setStep('upload');
-                  setCsvFile(null);
-                  setParsedData([]);
-                  setShipmentName('');
-                }}
-                className="px-6 py-3 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50"
-              >
+              <button onClick={reset}
+                style={{ padding: '12px 20px', border: '1.5px solid #e2e8f0', borderRadius: 12, fontSize: 14, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
                 Upload Another
               </button>
             </div>
           </div>
         )}
-      </main>
+      </div>
+
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
     </div>
   );
 }
