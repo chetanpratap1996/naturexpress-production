@@ -41,7 +41,7 @@ Manjunath,Sakleshpur,Hassan,Karnataka,12.9411,75.7847,3.2,Plot-003,Survey-125,98
 
 export default function ShipmentsCSVPage() {
   const router = useRouter();
-  const { user, addShipment } = useApp();
+  const { user } = useApp();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [shipmentName, setShipmentName] = useState('');
@@ -125,6 +125,9 @@ export default function ShipmentsCSVPage() {
 
   // ── Create shipment + insert farmers ────────────────────────────────────────
   async function createShipment() {
+    if (!user?.id) return;
+    const uid = user.id;
+    const uemail = user.email;
     if (!shipmentName.trim()) { setValErrors(['Please enter a shipment name']); return; }
     setProcessing(true);
     try {
@@ -132,7 +135,7 @@ export default function ShipmentsCSVPage() {
       const { data: shipData, error: shipErr } = await supabase
         .from('shipments')
         .insert({
-          user_id:             user.id,
+          user_id:             uid,
           shipment_name:       shipmentName.trim(),
           product_type:        productType,
           destination_country: destination,
@@ -150,7 +153,7 @@ export default function ShipmentsCSVPage() {
       // 2. Bulk insert farmers
       const farmerRows = parsedData.map(f => ({
         shipment_id:          shipmentId,
-        user_id:              user.id,
+        user_id:              uid,
         farmer_name:          f.farmer_name,
         village:              f.village,
         district:             f.district,
@@ -172,7 +175,7 @@ export default function ShipmentsCSVPage() {
 
       // 3. Audit log
       await supabase.from('audit_log').insert({
-        user_id:    user.id,
+        user_id:    uid,
         action:     'SHIPMENT_CREATED_CSV',
         table_name: 'shipments',
         record_id:  shipmentId,
@@ -184,7 +187,7 @@ export default function ShipmentsCSVPage() {
         const { data: userData } = await supabase
           .from('users')
           .select('email_settings')
-          .eq('id', user.id)
+          .eq('id', uid)
           .single();
 
         // email_settings is already a parsed object (jsonb column), not a string
@@ -194,7 +197,7 @@ export default function ShipmentsCSVPage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              to: user.email,
+              to: uemail,
               shipmentName: shipmentName.trim(),
               farmerCount: parsedData.length,
             }),
