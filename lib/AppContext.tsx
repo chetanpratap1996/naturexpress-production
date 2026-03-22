@@ -15,13 +15,33 @@ import {
   ShipmentFarmer,
 } from '@/types';
 
+// ─── Corrected plan type — matches DB CHECK constraint ────────────────────────
+export type PlanType = 'Free' | 'Basic' | 'Pro' | 'Enterprise';
+
+// ─── Extended UserProfile with billing fields ─────────────────────────────────
+export interface UserProfileExtended extends Omit<UserProfile, 'plan'> {
+  plan: PlanType;
+  billingPeriod: 'monthly' | 'annual';
+  planStartedAt: string | null;
+  planEndsAt: string | null;
+  trialEndsAt: string | null;
+  contactPerson: string;
+  companyPhone: string;
+  companyCity: string;
+  companyState: string;
+  companyPincode: string;
+  companyGstin: string;
+  logoUrl: string | null;
+}
+
 interface AppContextType {
   // User Management
-  user: UserProfile | null;
+  user: UserProfileExtended | null;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, companyName: string) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
+  refreshUser: () => Promise<void>;
 
   // Assessment Management
   currentAssessment: ComplianceResult | null;
@@ -55,7 +75,9 @@ interface AppContextType {
   shipments: Shipment[];
   addShipment: (
     shipmentName: string,
-    farmers: Omit<ShipmentFarmer, 'id' | 'shipment_id' | 'user_id' | 'created_at' | 'updated_at'>[]
+    farmers: Omit<ShipmentFarmer, 'id' | 'shipment_id' | 'user_id' | 'created_at' | 'updated_at'>[],
+    productType?: string,
+    destinationCountry?: string,
   ) => Promise<string | null>;
   getShipment: (shipmentId: string) => Promise<Shipment | null>;
   getShipmentFarmers: (shipmentId: string) => Promise<ShipmentFarmer[]>;
@@ -63,22 +85,44 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [currentAssessment, setCurrentAssessmentState] = useState<ComplianceResult | null>(null);
-  const [currentFormData, setCurrentFormDataState] = useState<ExporterFormData | null>(null);
-  const [assessments, setAssessments] = useState<Array<{ formData: ExporterFormData; result: ComplianceResult; timestamp: string }>>([]);
-  const [documents, setDocuments] = useState<GeneratedDocument[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [farmers, setFarmers] = useState<FarmerRecord[]>([]);
-  const [satelliteResults, setSatelliteResults] = useState<SatelliteAnalysisResult[]>([]);
-  const [ddsSubmissions, setDDSSubmissions] = useState<DDSSubmission[]>([]);
-  const [shipments, setShipments] = useState<Shipment[]>([]);
+// ─── Helper — map DB row to UserProfileExtended ───────────────────────────────
+function mapUserRow(data: Record<string, unknown>): UserProfileExtended {
+  return {
+    id:             data.id as string,
+    email:          data.email as string,
+    companyName:    (data.company_name as string) || '',
+    plan:           ((data.plan as string) || 'Free') as PlanType,
+    billingPeriod:  ((data.billing_period as string) || 'monthly') as 'monthly' | 'annual',
+    planStartedAt:  (data.plan_started_at as string | null) ?? null,
+    planEndsAt:     (data.plan_ends_at as string | null) ?? null,
+    trialEndsAt:    (data.trial_ends_at as string | null) ?? null,
+    contactPerson:  (data.contact_person as string) || '',
+    companyPhone:   (data.company_phone as string) || '',
+    companyCity:    (data.company_city as string) || '',
+    companyState:   (data.company_state as string) || '',
+    companyPincode: (data.company_pincode as string) || '',
+    companyGstin:   (data.company_gstin as string) || '',
+    logoUrl:        (data.logo_url as string | null) ?? null,
+    createdAt:      data.created_at as string,
+    onboarded:      (data.onboarded as boolean) || false,
+  };
+}
 
-  // ── Auth listener — this is the ONLY place session is loaded ─────────────
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser]                           = useState<UserProfileExtended | null>(null);
+  const [loading, setLoading]                     = useState(true);
+  const [currentAssessment, setCurrentAssessmentState] = useState<ComplianceResult | null>(null);
+  const [currentFormData, setCurrentFormDataState]     = useState<ExporterFormData | null>(null);
+  const [assessments, setAssessments]             = useState<Array<{ formData: ExporterFormData; result: ComplianceResult; timestamp: string }>>([]);
+  const [documents, setDocuments]                 = useState<GeneratedDocument[]>([]);
+  const [suppliers, setSuppliers]                 = useState<Supplier[]>([]);
+  const [farmers, setFarmers]                     = useState<FarmerRecord[]>([]);
+  const [satelliteResults, setSatelliteResults]   = useState<SatelliteAnalysisResult[]>([]);
+  const [ddsSubmissions, setDDSSubmissions]        = useState<DDSSubmission[]>([]);
+  const [shipments, setShipments]                 = useState<Shipment[]>([]);
+
+  // ── Auth listener — single source of session ─────────────────────────────
   useEffect(() => {
-    // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         loadUserProfile(session.user.id, session.user.email!);
@@ -87,7 +131,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    // Listen for auth changes (login, logout, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         loadUserProfile(session.user.id, session.user.email!);
@@ -100,51 +143,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Load user data whenever user changes
+  // Load supplemental data when user id is known
   useEffect(() => {
     if (user?.id) {
       loadUserData(user.id);
     }
   }, [user?.id]);
 
-  // ── Load profile from public.users ───────────────────────────────────────
+  // ── Load full profile including billing fields ─────────────────────────────
   const loadUserProfile = async (authId: string, email: string) => {
     try {
       const { data, error } = await supabase
         .from('users')
-        .select('*')
+        .select('id,email,company_name,plan,billing_period,plan_started_at,plan_ends_at,trial_ends_at,contact_person,company_phone,company_city,company_state,company_pincode,company_gstin,logo_url,created_at,onboarded')
         .eq('id', authId)
         .maybeSingle();
 
       if (error) throw error;
 
       if (data) {
-        setUser({
-          id: data.id,
-          email: data.email,
-          companyName: data.company_name || '',
-          plan: data.plan || 'Free',
-          createdAt: data.created_at,
-          onboarded: data.onboarded || false,
-        });
+        setUser(mapUserRow(data as Record<string, unknown>));
       } else {
-        // Profile doesn't exist yet (trigger may not have fired) — create it
+        // Profile doesn't exist yet — create it
         const { data: newProfile, error: insertError } = await supabase
           .from('users')
           .insert({ id: authId, email, company_name: '', plan: 'Free', onboarded: false })
-          .select()
+          .select('id,email,company_name,plan,billing_period,plan_started_at,plan_ends_at,trial_ends_at,contact_person,company_phone,company_city,company_state,company_pincode,company_gstin,logo_url,created_at,onboarded')
           .single();
 
         if (insertError) throw insertError;
-
-        setUser({
-          id: newProfile.id,
-          email: newProfile.email,
-          companyName: newProfile.company_name || '',
-          plan: newProfile.plan || 'Free',
-          createdAt: newProfile.created_at,
-          onboarded: newProfile.onboarded || false,
-        });
+        setUser(mapUserRow(newProfile as Record<string, unknown>));
       }
     } catch (error) {
       console.error('Error loading user profile:', error);
@@ -153,30 +181,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // ── LOGIN with email + password ───────────────────────────────────────────
+  // ── Public method to force-refresh user profile (after plan upgrade etc) ──
+  const refreshUser = async () => {
+    if (!user?.id) return;
+    await loadUserProfile(user.id, user.email);
+  };
+
+  // ── Auth methods ──────────────────────────────────────────────────────────
   const login = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(error.message);
-    // onAuthStateChange listener above handles the rest
   };
 
-  // ── SIGNUP with email + password + company name ───────────────────────────
   const signup = async (email: string, password: string, companyName: string) => {
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: {
-        data: { company_name: companyName }, // passed to trigger via raw_user_meta_data
-      },
+      options: { data: { company_name: companyName } },
     });
     if (error) throw new Error(error.message);
-    // Trigger on auth.users insert creates the public.users row automatically
-    // onAuthStateChange listener handles session + profile load
   };
 
-  // ── LOGOUT ────────────────────────────────────────────────────────────────
   const logout = async () => {
-    // 1. Clear all local state FIRST so UI reacts immediately
     setUser(null);
     setCurrentAssessmentState(null);
     setCurrentFormDataState(null);
@@ -187,31 +213,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSatelliteResults([]);
     setDDSSubmissions([]);
     setShipments([]);
-
-    // 2. Sign out from Supabase (clears session cookie + localStorage)
     await supabase.auth.signOut();
-
-    // 3. Hard redirect AFTER signOut completes — window.location.replace
-    //    prevents back-button from returning to dashboard
     window.location.replace('/');
   };
 
-  // ── Load all user data from Supabase ──────────────────────────────────────
+  // ── Load supplemental data (not profile) ──────────────────────────────────
   const loadUserData = async (userId: string) => {
     try {
-      // Assessments (localStorage legacy)
+      // Assessments (localStorage legacy — keep for backwards compat)
       const savedAssessments = localStorage.getItem('nx_assessments');
       if (savedAssessments) setAssessments(JSON.parse(savedAssessments));
 
-      // Suppliers
-      const { data: supplierData } = await supabase
-        .from('suppliers')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
+      // Run all queries in parallel — do not await sequentially
+      const [supplierRes, docRes, farmerRes, satRes, ddsRes, shipRes] = await Promise.all([
+        supabase.from('suppliers').select('*').eq('user_id', userId).is('deleted_at', null).order('created_at', { ascending: false }),
+        supabase.from('documents').select('*').eq('user_id', userId).is('deleted_at', null).order('created_at', { ascending: false }),
+        supabase.from('farmers').select('*').eq('user_id', userId).is('deleted_at', null).order('created_at', { ascending: false }),
+        supabase.from('satellite_analyses').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
+        supabase.from('dds_submissions').select('*').eq('user_id', userId).is('deleted_at', null).order('created_at', { ascending: false }),
+        supabase.from('shipments').select('*').eq('user_id', userId).is('deleted_at', null).order('created_at', { ascending: false }),
+      ]);
 
-      if (supplierData) {
-        setSuppliers(supplierData.map(s => ({
+      if (supplierRes.data) {
+        setSuppliers(supplierRes.data.map(s => ({
           id: s.id,
           name: s.name,
           location: s.location || '',
@@ -227,15 +251,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })));
       }
 
-      // Documents
-      const { data: docData } = await supabase
-        .from('documents')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (docData) {
-        setDocuments(docData.map(d => ({
+      if (docRes.data) {
+        setDocuments(docRes.data.map(d => ({
           id: d.id,
           title: d.filename,
           type: d.document_type,
@@ -249,15 +266,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })));
       }
 
-      // Farmers
-      const { data: farmerData } = await supabase
-        .from('farmers')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (farmerData) {
-        setFarmers(farmerData.map(f => ({
+      if (farmerRes.data) {
+        setFarmers(farmerRes.data.map(f => ({
           id: f.id,
           name: f.name,
           farmLocation: f.farm_location,
@@ -272,15 +282,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })));
       }
 
-      // Satellite analyses
-      const { data: satData } = await supabase
-        .from('satellite_analyses')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (satData) {
-        setSatelliteResults(satData.map(s => ({
+      if (satRes.data) {
+        setSatelliteResults(satRes.data.map(s => ({
           id: s.id,
           status: s.status,
           confidence: s.risk_score || 0,
@@ -293,20 +296,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })));
       }
 
-      // DDS submissions
-      const { data: ddsData } = await supabase
-        .from('dds_submissions')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (ddsData) {
-        setDDSSubmissions(ddsData.map(d => ({
+      if (ddsRes.data) {
+        setDDSSubmissions(ddsRes.data.map(d => ({
           id: d.id,
           referenceNumber: d.reference_number,
-          status: d.status || 'Pending',
+          status: d.status || 'Draft',
           requestData: {
-            companyName: user?.companyName || '',
+            companyName: '',
             countryOfProduction: 'India',
             hsCode: d.hs_code,
             netMassKg: d.net_mass_kg,
@@ -318,22 +314,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })));
       }
 
-      // Shipments
-      const { data: shipmentData } = await supabase
-        .from('shipments')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (shipmentData) setShipments(shipmentData as Shipment[]);
+      if (shipRes.data) setShipments(shipRes.data as Shipment[]);
 
     } catch (error) {
       console.error('Error loading user data:', error);
     }
   };
 
-  // ── All other methods unchanged ───────────────────────────────────────────
-
+  // ── Assessment ────────────────────────────────────────────────────────────
   const setCurrentAssessment = async (result: ComplianceResult, formData: ExporterFormData) => {
     setCurrentAssessmentState(result);
     setCurrentFormDataState(formData);
@@ -347,6 +335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('nx_assessments', JSON.stringify(updated));
   };
 
+  // ── Document ──────────────────────────────────────────────────────────────
   const addDocument = async (doc: Omit<GeneratedDocument, 'id'>) => {
     if (!user?.id) return;
     try {
@@ -366,7 +355,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addSupplier = async (supplier: any) => {
+  // ── Supplier ──────────────────────────────────────────────────────────────
+  const addSupplier = async (supplier: Omit<Supplier, 'id' | 'createdAt'>) => {
     if (!user?.id) return;
     try {
       const { error } = await supabase.from('suppliers').insert({
@@ -374,7 +364,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         name: supplier.name || '',
         location: '',
         country: supplier.country || '',
-        product_type: supplier.type || '',
+        product_type: (supplier as Record<string, unknown>).type || '',
         gps_available: false,
         risk_tag: supplier.riskTag || 'Low',
         contact_person: supplier.contactPerson || '',
@@ -392,9 +382,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateSupplier = async (id: string, updates: Partial<Supplier>) => {
     if (!user?.id) return;
     try {
-      const updateData: any = { updated_at: new Date().toISOString() };
-      if (updates.name) updateData.name = updates.name;
-      if (updates.country) updateData.country = updates.country;
+      const updateData: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (updates.name)    updateData.name     = updates.name;
+      if (updates.country) updateData.country  = updates.country;
       if (updates.riskTag) updateData.risk_tag = updates.riskTag;
       const { error } = await supabase.from('suppliers').update(updateData).eq('id', id);
       if (error) throw error;
@@ -407,14 +397,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deleteSupplier = async (id: string) => {
     if (!user?.id) return;
     try {
-      const { error } = await supabase.from('suppliers').delete().eq('id', id);
-      if (error) throw error;
+      await supabase.from('suppliers').update({ deleted_at: new Date().toISOString() }).eq('id', id);
       await loadUserData(user.id);
     } catch (error) {
       console.error('Error deleting supplier:', error);
     }
   };
 
+  // ── Farmer ────────────────────────────────────────────────────────────────
   const addFarmer = async (farmer: Omit<FarmerRecord, 'id' | 'createdAt'>) => {
     if (!user?.id) return;
     try {
@@ -436,6 +426,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // ── Satellite ─────────────────────────────────────────────────────────────
   const addSatelliteResult = async (result: Omit<SatelliteAnalysisResult, 'id'>) => {
     if (!user?.id) return;
     try {
@@ -456,19 +447,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // ── DDS — fixed: status is 'Draft' not 'Pending' ─────────────────────────
   const addDDSSubmission = async (submission: Omit<DDSSubmission, 'id' | 'createdAt'>) => {
     if (!user?.id) return;
     try {
       const { error } = await supabase.from('dds_submissions').insert({
-        user_id: user.id,
+        user_id:          user.id,
         reference_number: submission.referenceNumber,
-        hs_code: submission.requestData?.hsCode || '',
-        net_mass_kg: submission.requestData?.netMassKg || 0,
-        invoice_number: submission.requestData?.invoiceNumber || '',
-        buyer_name: submission.requestData?.buyerName || '',
-        buyer_address: submission.requestData?.buyerAddress || '',
-        xml_content: submission.xmlOutput || '',
-        status: submission.status || 'Pending',
+        hs_code:          submission.requestData?.hsCode || '',
+        net_mass_kg:      submission.requestData?.netMassKg || 0,
+        invoice_number:   submission.requestData?.invoiceNumber || '',
+        buyer_name:       submission.requestData?.buyerName || '',
+        buyer_address:    submission.requestData?.buyerAddress || '',
+        buyer_country:    submission.requestData?.buyerCountry || 'Germany',
+        xml_content:      submission.xmlOutput || '',
+        status:           'Draft',  // Fixed: was incorrectly 'Pending'
       });
       if (error) throw error;
       await loadUserData(user.id);
@@ -477,56 +470,72 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // ── Shipment — fixed: no longer hardcodes Coffee/Germany ─────────────────
   const addShipment = async (
     shipmentName: string,
-    farmers: Omit<ShipmentFarmer, 'id' | 'shipment_id' | 'user_id' | 'created_at' | 'updated_at'>[]
+    farmers: Omit<ShipmentFarmer, 'id' | 'shipment_id' | 'user_id' | 'created_at' | 'updated_at'>[],
+    productType = 'Coffee',
+    destinationCountry = 'Germany',
   ): Promise<string | null> => {
     if (!user?.id) return null;
     try {
       const totalLandArea = farmers.reduce((sum, f) => sum + f.land_area_hectares, 0);
+
       const { data: shipment, error: shipmentError } = await supabase
         .from('shipments')
         .insert({
-          user_id: user.id,
-          shipment_name: shipmentName,
-          product_type: 'Coffee',
-          destination_country: 'Germany',
-          farmer_count: farmers.length,
-          total_land_area: totalLandArea,
-          status: 'draft',
-          payment_status: 'unpaid',
-          amount_paid: 0,
+          user_id:             user.id,
+          shipment_name:       shipmentName,
+          product_type:        productType,
+          destination_country: destinationCountry,
+          farmer_count:        farmers.length,
+          total_land_area:     totalLandArea,
+          status:              'draft',
+          payment_status:      'unpaid',
+          amount_paid:         0,
         })
         .select()
         .single();
+
       if (shipmentError) throw shipmentError;
 
-      const farmersWithShipmentId = farmers.map(f => ({
-        shipment_id: shipment.id,
-        user_id: user.id,
-        farmer_name: f.farmer_name,
-        farmer_id: f.farmer_id,
-        phone: f.phone,
-        village: f.village,
-        district: f.district,
-        state: f.state,
-        gps_latitude: f.gps_latitude,
-        gps_longitude: f.gps_longitude,
-        land_area_hectares: f.land_area_hectares,
-        plot_number: f.plot_number,
-        survey_number: f.survey_number,
-        gps_verified: f.gps_verified,
-        satellite_status: f.satellite_status,
-        deforestation_detected: f.deforestation_detected,
-        crop_type: f.crop_type,
-        certification: f.certification,
-        notes: f.notes,
-      }));
+      if (farmers.length > 0) {
+        const farmersWithIds = farmers.map(f => ({
+          shipment_id:          shipment.id,
+          user_id:              user.id,
+          farmer_name:          f.farmer_name,
+          farmer_id:            f.farmer_id ?? null,
+          phone:                f.phone ?? null,
+          village:              f.village ?? null,
+          district:             f.district ?? null,
+          state:                f.state ?? null,
+          gps_latitude:         f.gps_latitude,
+          gps_longitude:        f.gps_longitude,
+          land_area_hectares:   f.land_area_hectares,
+          plot_number:          f.plot_number ?? null,
+          survey_number:        f.survey_number ?? null,
+          gps_verified:         f.gps_verified ?? false,
+          satellite_status:     f.satellite_status ?? 'pending',
+          deforestation_detected: f.deforestation_detected ?? false,
+          crop_type:            f.crop_type ?? 'Coffee',
+          certification:        f.certification ?? null,
+          notes:                f.notes ?? null,
+        }));
 
-      const { error: farmersError } = await supabase
-        .from('shipment_farmers')
-        .insert(farmersWithShipmentId);
-      if (farmersError) throw farmersError;
+        const { error: farmersError } = await supabase
+          .from('shipment_farmers')
+          .insert(farmersWithIds);
+        if (farmersError) throw farmersError;
+      }
+
+      // Audit log
+      await supabase.from('audit_log').insert({
+        user_id:    user.id,
+        action:     'SHIPMENT_CREATED',
+        table_name: 'shipments',
+        record_id:  shipment.id,
+        new_values: { shipment_name: shipmentName, product_type: productType, farmer_count: farmers.length },
+      });
 
       await loadUserData(user.id);
       return shipment.id;
@@ -551,7 +560,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const getShipmentFarmers = async (shipmentId: string): Promise<ShipmentFarmer[]> => {
     try {
       const { data, error } = await supabase
-        .from('shipment_farmers').select('*').eq('shipment_id', shipmentId);
+        .from('shipment_farmers').select('*').eq('shipment_id', shipmentId).is('deleted_at', null);
       if (error) throw error;
       return data as ShipmentFarmer[];
     } catch (error) {
@@ -561,35 +570,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AppContext.Provider
-      value={{
-        user,
-        login,
-        signup,
-        logout,
-        loading,
-        currentAssessment,
-        currentFormData,
-        setCurrentAssessment,
-        assessments,
-        documents,
-        addDocument,
-        suppliers,
-        addSupplier,
-        updateSupplier,
-        deleteSupplier,
-        farmers,
-        addFarmer,
-        satelliteResults,
-        addSatelliteResult,
-        ddsSubmissions,
-        addDDSSubmission,
-        shipments,
-        addShipment,
-        getShipment,
-        getShipmentFarmers,
-      }}
-    >
+    <AppContext.Provider value={{
+      user,
+      login, signup, logout, loading, refreshUser,
+      currentAssessment, currentFormData, setCurrentAssessment, assessments,
+      documents, addDocument,
+      suppliers, addSupplier, updateSupplier, deleteSupplier,
+      farmers, addFarmer,
+      satelliteResults, addSatelliteResult,
+      ddsSubmissions, addDDSSubmission,
+      shipments, addShipment, getShipment, getShipmentFarmers,
+    }}>
       {children}
     </AppContext.Provider>
   );
