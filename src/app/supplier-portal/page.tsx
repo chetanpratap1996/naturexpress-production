@@ -1,208 +1,236 @@
-'use client'
-import { useState, useEffect, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+'use client';
+
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 interface PortalContext {
-  supplier_name: string | null
-  farmer_name: string | null
-  village: string | null
-  district: string | null
-  state: string | null
-  allowed_fields: string[]
-  expires_at: string
-  already_submitted: boolean
+  supplier_name: string | null;
+  farmer_name:   string | null;
+  village:       string | null;
+  district:      string | null;
+  state:         string | null;
+  allowed_fields: string[];
+  expires_at:    string;
+  already_submitted: boolean;
 }
 
 function SupplierPortalContent() {
-  const params = useSearchParams()
-  const token = params.get('token')
+  const params = useSearchParams();
+  const token  = params.get('token');
 
-  const [ctx, setCtx] = useState<PortalContext | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  const [form, setForm] = useState({
-    gps_latitude: '',
-    gps_longitude: '',
-    land_area_hectares: '',
-    certification: '',
-    notes: '',
-  })
+  const [ctx, setCtx]         = useState<PortalContext | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving]   = useState(false);
+  const [form, setForm]       = useState({
+    gps_latitude: '', gps_longitude: '', land_area_hectares: '', certification: '', notes: '',
+  });
 
   useEffect(() => {
-    if (!token) { setError('Invalid link — no token provided.'); setLoading(false); return }
-
+    if (!token) { setError('Invalid link — no token provided.'); setLoading(false); return; }
     fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/supplier-portal?token=${token}`)
       .then(r => r.json())
       .then(data => {
-        if (data.error) { setError(data.error); return }
-        setCtx(data)
-        if (data.already_submitted) setSubmitted(true)
+        if (data.error) { setError(data.error); return; }
+        setCtx(data);
+        if (data.already_submitted) setSubmitted(true);
       })
       .catch(() => setError('Failed to load portal. Please check your link and try again.'))
-      .finally(() => setLoading(false))
-  }, [token])
+      .finally(() => setLoading(false));
+  }, [token]);
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!token) return
-    setSaving(true)
-
+    e.preventDefault();
+    if (!token) return;
+    setSaving(true);
     try {
-      const payload: Record<string, unknown> = {}
-      if (ctx?.allowed_fields.includes('gps_latitude') && form.gps_latitude)
-        payload.gps_latitude = parseFloat(form.gps_latitude)
-      if (ctx?.allowed_fields.includes('gps_longitude') && form.gps_longitude)
-        payload.gps_longitude = parseFloat(form.gps_longitude)
-      if (ctx?.allowed_fields.includes('land_area_hectares') && form.land_area_hectares)
-        payload.land_area_hectares = parseFloat(form.land_area_hectares)
-      if (ctx?.allowed_fields.includes('certification') && form.certification)
-        payload.certification = form.certification
-      if (ctx?.allowed_fields.includes('notes') && form.notes)
-        payload.notes = form.notes
+      const payload: Record<string, unknown> = {};
+      if (ctx?.allowed_fields.includes('gps_latitude')       && form.gps_latitude)       payload.gps_latitude = parseFloat(form.gps_latitude);
+      if (ctx?.allowed_fields.includes('gps_longitude')      && form.gps_longitude)      payload.gps_longitude = parseFloat(form.gps_longitude);
+      if (ctx?.allowed_fields.includes('land_area_hectares') && form.land_area_hectares) payload.land_area_hectares = parseFloat(form.land_area_hectares);
+      if (ctx?.allowed_fields.includes('certification')      && form.certification)      payload.certification = form.certification;
+      if (ctx?.allowed_fields.includes('notes')              && form.notes)              payload.notes = form.notes;
 
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/supplier-portal?token=${token}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }
-      )
-      const data = await res.json()
-      if (data.error) throw new Error(data.error)
-      setSubmitted(true)
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
+      );
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      setSubmitted(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Submission failed. Please try again.')
-    } finally {
-      setSaving(false)
-    }
+      setError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
+    } finally { setSaving(false); }
   }
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="h-8 w-8 animate-spin rounded-full border-3 border-green-700 border-t-transparent" />
-      </div>
-    )
-  }
+  const inp: React.CSSProperties = {
+    width: '100%', padding: '10px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10,
+    fontSize: 13, color: '#0f172a', background: '#f8fafc', outline: 'none',
+    fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s',
+  };
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => { e.target.style.borderColor = '#16a34a'; e.target.style.background = '#fff'; };
+  const focusOut = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
+  const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 6 };
 
-  const inp = "w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
+  if (loading) return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#16a34a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center py-10 px-4">
+    <div style={{ minHeight: '100vh', background: '#f8faff', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 16px', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+
       {/* Header */}
-      <div className="w-full max-w-md mb-6 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full bg-green-900 px-4 py-1.5 text-sm font-medium text-white mb-4">
-          NatureXpress EUDR
+      <div style={{ width: '100%', maxWidth: 460, marginBottom: 24, textAlign: 'center' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#14532d', padding: '7px 18px', borderRadius: 100, marginBottom: 18 }}>
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#4ade80" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>NatureXpress EUDR</span>
         </div>
-        <h1 className="text-2xl font-semibold text-gray-900">Farm Data Submission</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Secure portal for EUDR compliance data collection
-        </p>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>Farm Data Submission</h1>
+        <p style={{ fontSize: 14, color: '#64748b', margin: 0 }}>Secure portal for EUDR compliance data collection</p>
       </div>
 
-      <div className="w-full max-w-md">
+      <div style={{ width: '100%', maxWidth: 460 }}>
+
+        {/* Error state */}
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-center">
-            <p className="text-2xl mb-2">⚠️</p>
-            <p className="text-sm font-medium text-red-700">{error}</p>
-            <p className="text-xs text-red-500 mt-2">Please contact your exporter for assistance.</p>
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 16, padding: 28, textAlign: 'center' }}>
+            <div style={{ fontSize: 36, marginBottom: 10 }}>⚠️</div>
+            <p style={{ fontSize: 14, fontWeight: 600, color: '#b91c1c', margin: '0 0 6px' }}>{error}</p>
+            <p style={{ fontSize: 12, color: '#ef4444', margin: 0 }}>Please contact your exporter for assistance.</p>
           </div>
         )}
 
+        {/* Success state */}
         {submitted && !error && (
-          <div className="rounded-xl border border-green-200 bg-green-50 p-8 text-center">
-            <p className="text-4xl mb-3">✅</p>
-            <h2 className="text-lg font-semibold text-green-900">Data submitted successfully</h2>
-            <p className="text-sm text-green-700 mt-2">
-              Thank you! Your farm data has been received and verified by NatureXpress.
-              Your exporter has been notified.
+          <div style={{ background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: 16, padding: 36, textAlign: 'center', boxShadow: '0 4px 24px rgba(22,163,74,0.1)' }}>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 28 }}>✅</div>
+            <h2 style={{ fontSize: 20, fontWeight: 800, color: '#14532d', margin: '0 0 10px', letterSpacing: '-0.01em' }}>Data submitted successfully</h2>
+            <p style={{ fontSize: 14, color: '#15803d', lineHeight: 1.6, margin: 0 }}>
+              Thank you! Your farm data has been received and verified by NatureXpress. Your exporter has been notified.
             </p>
           </div>
         )}
 
+        {/* Form */}
         {ctx && !submitted && !error && (
-          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="mb-5 rounded-lg bg-gray-50 border border-gray-200 p-4">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Farmer details</p>
-              <p className="text-sm font-semibold text-gray-900">{ctx.farmer_name ?? 'Your farm'}</p>
+          <div style={{ background: '#fff', borderRadius: 18, border: '1px solid #e2e8f0', boxShadow: '0 4px 24px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
+
+            {/* Farmer info */}
+            <div style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', padding: '16px 22px' }}>
+              <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.09em', margin: '0 0 8px' }}>Farmer details</p>
+              <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: '0 0 3px' }}>{ctx.farmer_name ?? 'Your farm'}</p>
               {(ctx.village || ctx.district) && (
-                <p className="text-sm text-gray-500">{[ctx.village, ctx.district, ctx.state].filter(Boolean).join(', ')}</p>
+                <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 3px' }}>
+                  {[ctx.village, ctx.district, ctx.state].filter(Boolean).join(', ')}
+                </p>
               )}
-              <p className="text-xs text-gray-400 mt-1">
+              <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>
                 Link expires {new Date(ctx.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Please fill in your farm data</p>
+            <form onSubmit={handleSubmit} style={{ padding: '22px' }}>
+              <p style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.09em', margin: '0 0 16px' }}>Please fill in your farm data</p>
 
-              {ctx.allowed_fields.includes('gps_latitude') && (
-                <div className="grid grid-cols-2 gap-3">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+                {ctx.allowed_fields.includes('gps_latitude') && (
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">GPS Latitude *</label>
-                    <input required className={inp} type="number" step="any" placeholder="12.4244"
-                      value={form.gps_latitude} onChange={e => setForm(p => ({ ...p, gps_latitude: e.target.value }))} />
+                    <p style={{ ...lbl }}>GPS Coordinates <span style={{ color: '#ef4444' }}>*</span></p>
+                    <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '14px 16px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                        <div>
+                          <label style={{ ...lbl, color: '#166534', fontSize: 11 }}>Latitude</label>
+                          <input required style={{ ...inp, fontFamily: 'monospace', borderColor: '#86efac', background: '#fff' }}
+                            type="number" step="any" placeholder="12.4244"
+                            value={form.gps_latitude} onChange={e => setForm(p => ({ ...p, gps_latitude: e.target.value }))}
+                            onFocus={focusIn} onBlur={focusOut} />
+                        </div>
+                        <div>
+                          <label style={{ ...lbl, color: '#166534', fontSize: 11 }}>Longitude</label>
+                          <input required style={{ ...inp, fontFamily: 'monospace', borderColor: '#86efac', background: '#fff' }}
+                            type="number" step="any" placeholder="75.7382"
+                            value={form.gps_longitude} onChange={e => setForm(p => ({ ...p, gps_longitude: e.target.value }))}
+                            onFocus={focusIn} onBlur={focusOut} />
+                        </div>
+                      </div>
+                      <p style={{ fontSize: 11, color: '#16a34a', margin: '8px 0 0' }}>
+                        Open Google Maps → long press on farm location → copy the numbers
+                      </p>
+                    </div>
                   </div>
+                )}
+
+                {ctx.allowed_fields.includes('land_area_hectares') && (
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">GPS Longitude *</label>
-                    <input required className={inp} type="number" step="any" placeholder="75.7382"
-                      value={form.gps_longitude} onChange={e => setForm(p => ({ ...p, gps_longitude: e.target.value }))} />
+                    <label style={lbl}>Land area (hectares)</label>
+                    <input style={inp} type="number" step="0.1" placeholder="2.5"
+                      value={form.land_area_hectares} onChange={e => setForm(p => ({ ...p, land_area_hectares: e.target.value }))}
+                      onFocus={focusIn} onBlur={focusOut} />
                   </div>
-                </div>
-              )}
+                )}
 
-              {ctx.allowed_fields.includes('land_area_hectares') && (
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Land area (hectares)</label>
-                  <input className={inp} type="number" step="0.1" placeholder="2.5"
-                    value={form.land_area_hectares} onChange={e => setForm(p => ({ ...p, land_area_hectares: e.target.value }))} />
-                </div>
-              )}
+                {ctx.allowed_fields.includes('certification') && (
+                  <div>
+                    <label style={lbl}>Certification (if any)</label>
+                    <input style={inp} placeholder="e.g. Rainforest Alliance, Organic"
+                      value={form.certification} onChange={e => setForm(p => ({ ...p, certification: e.target.value }))}
+                      onFocus={focusIn} onBlur={focusOut} />
+                  </div>
+                )}
 
-              {ctx.allowed_fields.includes('certification') && (
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Certification (if any)</label>
-                  <input className={inp} placeholder="e.g. Rainforest Alliance, Organic"
-                    value={form.certification} onChange={e => setForm(p => ({ ...p, certification: e.target.value }))} />
-                </div>
-              )}
+                {ctx.allowed_fields.includes('notes') && (
+                  <div>
+                    <label style={lbl}>Additional notes</label>
+                    <textarea style={{ ...inp, resize: 'none', lineHeight: 1.5 } as React.CSSProperties}
+                      rows={3} placeholder="Any additional information about your farm…"
+                      value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
+                      onFocus={focusIn} onBlur={focusOut} />
+                  </div>
+                )}
 
-              {ctx.allowed_fields.includes('notes') && (
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Additional notes</label>
-                  <textarea className={inp} rows={3} placeholder="Any additional information about your farm…"
-                    value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} />
-                </div>
-              )}
+                {error && (
+                  <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#b91c1c' }}>{error}</div>
+                )}
 
-              <button type="submit" disabled={saving}
-                className="w-full rounded-lg bg-green-900 py-3 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60 transition">
-                {saving ? 'Submitting…' : 'Submit farm data'}
-              </button>
+                <button type="submit" disabled={saving}
+                  style={{ padding: '13px', background: saving ? '#94a3b8' : 'linear-gradient(135deg,#14532d,#16a34a)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 4px 16px rgba(22,163,74,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.15s', marginTop: 4 }}>
+                  {saving
+                    ? <><div style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /> Submitting…</>
+                    : 'Submit farm data →'}
+                </button>
+
+                <p style={{ textAlign: 'center', fontSize: 12, color: '#94a3b8', margin: 0 }}>
+                  Your data is securely stored and used only for EUDR compliance purposes.
+                </p>
+              </div>
             </form>
-
-            <p className="text-center text-xs text-gray-400 mt-4">
-              Your data is securely stored and used only for EUDR compliance purposes.
-            </p>
           </div>
         )}
       </div>
 
-      <p className="mt-8 text-xs text-gray-400">
-        Powered by <span className="font-medium">NatureXpress EUDR</span> · EUDR Compliance Platform
+      <p style={{ marginTop: 32, fontSize: 12, color: '#94a3b8' }}>
+        Powered by <strong style={{ color: '#64748b' }}>NatureXpress EUDR</strong> · EU Reg. 2023/1115
       </p>
+
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
     </div>
-  )
+  );
 }
 
 export default function SupplierPortalPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-green-700 border-t-transparent" /></div>}>
+    <Suspense fallback={
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
+        <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#16a34a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+        <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
+      </div>
+    }>
       <SupplierPortalContent />
     </Suspense>
-  )
+  );
 }
