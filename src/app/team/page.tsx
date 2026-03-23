@@ -4,7 +4,19 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
-import { Users, Plus, X } from 'lucide-react';
+
+// ─── SVG icons ────────────────────────────────────────────────────────────────
+const IcoUsers  = () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+const IcoPlus   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+const IcoX      = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+const IcoMail   = () => <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>;
+
+const STATUS_STYLE: Record<string, [string, string]> = {
+  pending:   ['#fef3c7', '#92400e'],
+  accepted:  ['#dcfce7', '#15803d'],
+  cancelled: ['#f1f5f9', '#94a3b8'],
+  expired:   ['#fee2e2', '#b91c1c'],
+};
 
 interface Invitation {
   id: string;
@@ -15,34 +27,29 @@ interface Invitation {
   expires_at: string | null;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  pending:   'bg-amber-100 text-amber-700',
-  accepted:  'bg-green-100 text-green-700',
-  cancelled: 'bg-gray-100 text-gray-400',
-  expired:   'bg-red-100 text-red-500',
-};
+const Skel = ({ h = 14, w = '100%' }: { h?: number; w?: string }) => (
+  <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e4eaf4 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
+);
 
 export default function TeamPage() {
   const router = useRouter();
   const { user, loading } = useApp();
   const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [fetching, setFetching] = useState(true);
+  const [fetching, setFetching]     = useState(true);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('member');
-  const [inviting, setInviting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [inviteRole, setInviteRole]   = useState('member');
+  const [inviting, setInviting]       = useState(false);
+  const [error, setError]             = useState<string | null>(null);
+  const [success, setSuccess]         = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!loading && !user) router.push('/');
-  }, [user, loading, router]);
+  useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
 
   const load = useCallback(async () => {
     if (!user?.id) return;
     setFetching(true);
     const { data } = await supabase
       .from('invitations')
-      .select('*')
+      .select('id,email,role,status,created_at,expires_at')
       .eq('invited_by', user.id)
       .order('created_at', { ascending: false });
     setInvitations(data ?? []);
@@ -57,15 +64,17 @@ export default function TeamPage() {
     if (!inviteEmail.trim() || !/\S+@\S+\.\S+/.test(inviteEmail)) {
       setError('Enter a valid email address'); return;
     }
-    if (!isPaidPlan) { setError('Team invitations require Basic plan or above'); return; }
+    if (!isPaidPlan) { setError('Team invitations require Pro plan or above'); return; }
+    if (!user?.id) return;
+    const uid = user.id;
     setInviting(true); setError(null);
     try {
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
       const { error: e } = await supabase.from('invitations').insert({
-        invited_by: user!.id,
-        email: inviteEmail.trim().toLowerCase(),
-        role: inviteRole,
-        status: 'pending',
+        invited_by: uid,
+        email:      inviteEmail.trim().toLowerCase(),
+        role:       inviteRole,
+        status:     'pending',
         expires_at: expiresAt,
       });
       if (e) throw e;
@@ -75,9 +84,7 @@ export default function TeamPage() {
       load();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to send invitation');
-    } finally {
-      setInviting(false);
-    }
+    } finally { setInviting(false); }
   }
 
   async function cancelInvite(id: string) {
@@ -85,64 +92,81 @@ export default function TeamPage() {
     load();
   }
 
+  const inp: React.CSSProperties = {
+    padding: '10px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10,
+    fontSize: 13, color: '#0f172a', background: '#f8fafc', outline: 'none',
+    fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s',
+  };
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; };
+  const focusOut = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
+  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
+
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-700" />
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
   if (!user) return null;
 
+  const pendingCount = invitations.filter(i => i.status === 'pending').length;
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center gap-3">
-          <button onClick={() => router.push('/dashboard')} className="text-gray-500 hover:text-gray-700 text-sm">← Dashboard</button>
-          <span className="text-gray-300">/</span>
-          <h1 className="text-lg font-bold text-gray-900">Team</h1>
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter',system-ui,sans-serif" }}>
+
+      {/* Topbar */}
+      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+        <div>
+          <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Team</h1>
+          <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{pendingCount} pending invitation{pendingCount !== 1 ? 's' : ''}</p>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-6 space-y-5">
+      <div style={{ maxWidth: 780, margin: '0 auto', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Plan gate */}
         {!isPaidPlan && (
-          <div className="rounded-xl bg-amber-50 border border-amber-200 p-5 flex items-start gap-3">
-            <Users size={20} className="text-amber-600 shrink-0 mt-0.5" />
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '16px 20px' }}>
+            <div style={{ flexShrink: 0, marginTop: 1 }}><IcoUsers /></div>
             <div>
-              <p className="text-sm font-semibold text-amber-900">Team access requires Basic plan or above</p>
-              <p className="text-sm text-amber-700 mt-1">Upgrade to invite team members and collaborate on shipments.</p>
+              <p style={{ fontSize: 14, fontWeight: 700, color: '#92400e', margin: '0 0 4px' }}>Team access requires Pro plan</p>
+              <p style={{ fontSize: 13, color: '#b45309', margin: '0 0 12px', lineHeight: 1.5 }}>Upgrade to Pro to invite team members and collaborate on shipments.</p>
               <button onClick={() => router.push('/upgrade')}
-                className="mt-3 inline-flex px-4 py-2 bg-amber-700 text-white rounded-lg text-xs font-semibold hover:bg-amber-800">
-                Upgrade plan →
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: 'linear-gradient(135deg,#d97706,#f59e0b)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(217,119,6,0.3)' }}>
+                Upgrade to Pro →
               </button>
             </div>
           </div>
         )}
 
         {/* Invite form */}
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-900">Invite a team member</h2>
+        <div style={{ ...C, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 22px', borderBottom: '1px solid #f1f5f9' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>Invite a team member</h2>
           </div>
-          <div className="px-6 py-5 space-y-4">
-            {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
-            {success && <div className="rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700 font-medium">✓ {success}</div>}
-            <div className="flex gap-3">
+          <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {error && (
+              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#b91c1c' }}>{error}</div>
+            )}
+            {success && (
+              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#15803d', fontWeight: 600 }}>✓ {success}</div>
+            )}
+            <div style={{ display: 'flex', gap: 10 }}>
               <input
-                type="email"
-                placeholder="colleague@company.com"
+                type="email" placeholder="colleague@company.com"
                 value={inviteEmail}
-                onChange={e => setInviteEmail(e.target.value)}
+                onChange={e => { setInviteEmail(e.target.value); setError(null); }}
                 onKeyDown={e => e.key === 'Enter' && sendInvite()}
                 disabled={!isPaidPlan}
-                className="flex-1 px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none disabled:opacity-50"
+                style={{ ...inp, flex: 1, opacity: isPaidPlan ? 1 : 0.5 }}
+                onFocus={focusIn} onBlur={focusOut}
               />
               <select
                 value={inviteRole}
                 onChange={e => setInviteRole(e.target.value)}
                 disabled={!isPaidPlan}
-                className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none disabled:opacity-50"
-              >
+                style={{ ...inp, width: 110, appearance: 'none', opacity: isPaidPlan ? 1 : 0.5 }}
+                onFocus={focusIn} onBlur={focusOut}>
                 <option value="member">Member</option>
                 <option value="admin">Admin</option>
                 <option value="viewer">Viewer</option>
@@ -150,54 +174,75 @@ export default function TeamPage() {
               <button
                 onClick={sendInvite}
                 disabled={inviting || !isPaidPlan}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-green-700 text-white rounded-lg text-sm font-semibold hover:bg-green-800 disabled:opacity-50"
-              >
-                <Plus size={15} />
-                {inviting ? 'Sending…' : 'Invite'}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', background: (inviting || !isPaidPlan) ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: (inviting || !isPaidPlan) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', boxShadow: (inviting || !isPaidPlan) ? 'none' : '0 2px 10px rgba(26,86,219,0.28)' }}>
+                <IcoPlus /> {inviting ? 'Sending…' : 'Invite'}
               </button>
             </div>
-            <p className="text-xs text-gray-400">They&apos;ll receive an email invitation valid for 7 days.</p>
+            <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>They&apos;ll receive an email invitation valid for 7 days.</p>
           </div>
         </div>
 
         {/* Invitations list */}
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-900">
-              Invitations ({invitations.filter(i => i.status === 'pending').length} pending)
+        <div style={{ ...C, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 22px', borderBottom: '1px solid #f1f5f9' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>
+              Invitations <span style={{ fontWeight: 500, color: '#94a3b8' }}>({pendingCount} pending)</span>
             </h2>
           </div>
+
           {fetching ? (
-            <div className="p-5 space-y-3">{[1,2].map(i => <div key={i} className="h-12 bg-gray-100 rounded-lg animate-pulse" />)}</div>
-          ) : !invitations.length ? (
-            <div className="py-10 text-center text-sm text-gray-400">No invitations sent yet</div>
+            <div style={{ padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[1,2,3].map(i => <Skel key={i} h={48} />)}
+            </div>
+          ) : invitations.length === 0 ? (
+            <div style={{ padding: '48px 24px', textAlign: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><IcoMail /></div>
+              <p style={{ fontSize: 13, color: '#94a3b8', margin: 0 }}>No invitations sent yet</p>
+            </div>
           ) : (
-            <div className="divide-y divide-gray-100">
-              {invitations.map(inv => (
-                <div key={inv.id} className="flex items-center justify-between px-6 py-4">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{inv.email}</p>
-                    <p className="text-xs text-gray-400 mt-0.5 capitalize">
-                      {inv.role} · Sent {new Date(inv.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold capitalize ${STATUS_COLORS[inv.status] ?? STATUS_COLORS.pending}`}>
+            <div>
+              {/* Header */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '9px 22px', background: '#fafbfd', borderBottom: '1px solid #f0f4ff', gap: 8 }}>
+                {['Email','Role','Sent','Status',''].map(h => (
+                  <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
+                ))}
+              </div>
+              {invitations.map(inv => {
+                const [sBg, sFg] = STATUS_STYLE[inv.status] ?? STATUS_STYLE.pending;
+                return (
+                  <div key={inv.id}
+                    style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '13px 22px', gap: 8, borderBottom: '1px solid #f8fafc', alignItems: 'center', transition: 'background 0.1s' }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.email}</p>
+                    <span style={{ fontSize: 12, color: '#475569', textTransform: 'capitalize' }}>{inv.role}</span>
+                    <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                      {new Date(inv.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    </span>
+                    <span style={{ display: 'inline-block', padding: '3px 10px', background: sBg, color: sFg, borderRadius: 20, fontSize: 11, fontWeight: 700, textTransform: 'capitalize', width: 'fit-content' }}>
                       {inv.status}
                     </span>
-                    {inv.status === 'pending' && (
-                      <button onClick={() => cancelInvite(inv.id)} className="text-gray-300 hover:text-red-500 transition-colors">
-                        <X size={15} />
+                    {inv.status === 'pending' ? (
+                      <button onClick={() => cancelInvite(inv.id)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#cbd5e1', padding: 4, display: 'flex', alignItems: 'center', transition: 'color 0.15s' }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#ef4444'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#cbd5e1'; }}>
+                        <IcoX />
                       </button>
-                    )}
+                    ) : <span />}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
+      </div>
 
-      </main>
+      <style>{`
+        @keyframes nx-spin    { to { transform: rotate(360deg); } }
+        @keyframes nx-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+        * { box-sizing: border-box; }
+      `}</style>
     </div>
   );
 }
