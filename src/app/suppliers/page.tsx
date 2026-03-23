@@ -3,212 +3,294 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
-import { Plus, Search, Trash2, Users } from 'lucide-react';
-import { Supplier, RiskLevel } from '@/types';
+import { supabase } from '@/lib/supabase';
 
-const RISK_COLORS: Record<string, string> = {
-  Low:    'bg-green-100 text-green-700',
-  Medium: 'bg-amber-100 text-amber-700',
-  High:   'bg-red-100 text-red-700',
+// ─── DB schema: suppliers table columns ──────────────────────────────────────
+// id, user_id, name, country, product_type, contact_person, email, phone,
+// risk_tag, notes, created_at, updated_at, deleted_at
+// NOTE: AppContext.addSupplier maps JS camelCase → DB snake_case
+
+// ─── SVG Icons ────────────────────────────────────────────────────────────────
+const IcoSearch  = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
+const IcoPlus    = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+const IcoTrash   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>;
+const IcoUsers   = () => <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+const IcoClose   = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+
+const RISK_COLORS: Record<string, [string, string]> = {
+  Low:    ['#dcfce7', '#15803d'],
+  Medium: ['#fef3c7', '#92400e'],
+  High:   ['#fee2e2', '#b91c1c'],
 };
+
+interface SupplierRow {
+  id: string;
+  name: string;
+  country: string | null;
+  product_type: string | null;
+  contact_person: string | null;
+  email: string | null;
+  phone: string | null;
+  risk_tag: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+const Skel = ({ h = 14, w = '100%' }: { h?: number; w?: string }) => (
+  <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e4eaf4 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
+);
 
 export default function SuppliersPage() {
   const router = useRouter();
-  const { user, loading, suppliers, addSupplier, deleteSupplier } = useApp();
-  const [search, setSearch] = useState('');
+  const { user, loading } = useApp();
+  const [suppliers, setSuppliers] = useState<SupplierRow[]>([]);
+  const [busy, setBusy]       = useState(true);
+  const [search, setSearch]   = useState('');
   const [showAdd, setShowAdd] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    name: '', country: 'India', type: 'Farmer',
-    contactPerson: '', email: '', phone: '',
-    riskTag: RiskLevel.Low,
+  const [saving, setSaving]   = useState(false);
+  const [error, setError]     = useState<string | null>(null);
+  const [form, setForm]       = useState({
+    name: '', country: 'India', product_type: 'Coffee',
+    contact_person: '', email: '', phone: '', risk_tag: 'Low', notes: '',
   });
 
-  useEffect(() => {
-    if (!loading && !user) router.push('/');
-  }, [user, loading, router]);
+  useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
 
-  async function handleAdd() {
+  async function loadSuppliers() {
+    if (!user?.id) return;
+    setBusy(true);
+    const { data } = await supabase
+      .from('suppliers')
+      .select('id,name,country,product_type,contact_person,email,phone,risk_tag,notes,created_at')
+      .eq('user_id', user.id)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false });
+    setSuppliers((data ?? []) as SupplierRow[]);
+    setBusy(false);
+  }
+
+  useEffect(() => { loadSuppliers(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setForm(p => ({ ...p, [k]: e.target.value }));
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
     if (!form.name.trim()) { setError('Supplier name is required'); return; }
+    if (!user?.id) return;
+    const uid = user.id;
     setSaving(true); setError(null);
     try {
-      await addSupplier({
-        name: form.name.trim(),
-        country: form.country,
-        type: form.type,
-        contactPerson: form.contactPerson,
-        email: form.email,
-        phone: form.phone,
-        riskTag: form.riskTag as RiskLevel,
-        lastAssessmentDate: new Date().toISOString(),
-        status: 'Active',
+      const { error: err } = await supabase.from('suppliers').insert({
+        user_id:        uid,
+        name:           form.name.trim(),
+        country:        form.country || null,
+        product_type:   form.product_type || null,
+        contact_person: form.contact_person || null,
+        email:          form.email || null,
+        phone:          form.phone || null,
+        risk_tag:       form.risk_tag,
+        notes:          form.notes || null,
       });
+      if (err) throw err;
       setShowAdd(false);
-      setForm({ name: '', country: 'India', type: 'Farmer', contactPerson: '', email: '', phone: '', riskTag: RiskLevel.Low });
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to add supplier');
-    } finally {
-      setSaving(false);
-    }
+      setForm({ name: '', country: 'India', product_type: 'Coffee', contact_person: '', email: '', phone: '', risk_tag: 'Low', notes: '' });
+      loadSuppliers();
+    } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to add supplier'); }
+    finally { setSaving(false); }
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Remove this supplier?')) return;
-    await deleteSupplier(id);
+    await supabase.from('suppliers').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+    setSuppliers(prev => prev.filter(s => s.id !== id));
   }
 
   const filtered = suppliers.filter(s =>
     !search ||
     s.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.country?.toLowerCase().includes(search.toLowerCase()) ||
-    s.contactPerson?.toLowerCase().includes(search.toLowerCase())
+    (s.country ?? '').toLowerCase().includes(search.toLowerCase()) ||
+    (s.contact_person ?? '').toLowerCase().includes(search.toLowerCase())
   );
 
-  const inp = 'w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none';
+  const inp: React.CSSProperties = {
+    width: '100%', padding: '10px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10,
+    fontSize: 13, color: '#0f172a', background: '#f8fafc', outline: 'none',
+    fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s',
+  };
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; };
+  const focusOut = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
+  const lbl: React.CSSProperties = { display: 'block', fontSize: 11, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 7 };
+  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-700" />
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => router.push('/dashboard')} className="text-gray-500 hover:text-gray-700 text-sm">← Dashboard</button>
-            <span className="text-gray-300">/</span>
-            <h1 className="text-lg font-bold text-gray-900">Suppliers</h1>
-          </div>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-green-700 text-white rounded-lg text-sm font-semibold hover:bg-green-800"
-          >
-            <Plus size={16} /> Add supplier
-          </button>
-        </div>
-      </header>
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter',system-ui,sans-serif" }}>
 
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-5">
-
-        {/* Add modal */}
-        {showAdd && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full max-w-lg bg-white rounded-xl border border-gray-200 shadow-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-                <h2 className="text-base font-bold text-gray-900">Add supplier</h2>
-                <button onClick={() => { setShowAdd(false); setError(null); }} className="text-gray-400 hover:text-gray-600 text-lg">✕</button>
-              </div>
-              <div className="px-6 py-5 space-y-4">
-                {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+      {/* Add supplier modal */}
+      {showAdd && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', padding: 16 }}>
+          <div style={{ width: '100%', maxWidth: 520, background: '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 24px 80px rgba(0,0,0,0.2)' }}>
+            <div style={{ padding: '18px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Add supplier</h2>
+              <button onClick={() => { setShowAdd(false); setError(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: 4 }}><IcoClose /></button>
+            </div>
+            <form onSubmit={handleAdd}>
+              <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#b91c1c' }}>{error}</div>}
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Supplier name *</label>
-                  <input className={inp} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
+                  <label style={lbl}>Supplier name <span style={{ color: '#ef4444' }}>*</span></label>
+                  <input style={inp} value={form.name} onChange={set('name')} onFocus={focusIn} onBlur={focusOut} placeholder="e.g. Coorg Farmers Cooperative" autoFocus />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Country</label>
-                    <input className={inp} value={form.country} onChange={e => setForm(p => ({ ...p, country: e.target.value }))} />
+                    <label style={lbl}>Country</label>
+                    <input style={inp} value={form.country} onChange={set('country')} onFocus={focusIn} onBlur={focusOut} placeholder="India" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Type</label>
-                    <select className={inp} value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value }))}>
-                      {['Farmer','Cooperative','Aggregator','Trader','Wholesaler'].map(t => <option key={t}>{t}</option>)}
+                    <label style={lbl}>Product type</label>
+                    <select style={{ ...inp, appearance: 'none' }} value={form.product_type} onChange={set('product_type')} onFocus={focusIn} onBlur={focusOut}>
+                      {['Coffee','Cocoa','Soy','Palm Oil','Timber','Rubber','Other'].map(t => <option key={t}>{t}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Contact person</label>
-                    <input className={inp} value={form.contactPerson} onChange={e => setForm(p => ({ ...p, contactPerson: e.target.value }))} />
+                    <label style={lbl}>Contact person</label>
+                    <input style={inp} value={form.contact_person} onChange={set('contact_person')} onFocus={focusIn} onBlur={focusOut} placeholder="Rajesh Kumar" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Risk level</label>
-                    <select className={inp} value={form.riskTag} onChange={e => setForm(p => ({ ...p, riskTag: e.target.value as RiskLevel }))}>
-                      {Object.values(RiskLevel).map(r => <option key={r}>{r}</option>)}
+                    <label style={lbl}>Risk level</label>
+                    <select style={{ ...inp, appearance: 'none' }} value={form.risk_tag} onChange={set('risk_tag')} onFocus={focusIn} onBlur={focusOut}>
+                      {['Low','Medium','High'].map(r => <option key={r}>{r}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Email</label>
-                    <input className={inp} type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} />
+                    <label style={lbl}>Email</label>
+                    <input style={inp} type="email" value={form.email} onChange={set('email')} onFocus={focusIn} onBlur={focusOut} placeholder="supplier@company.com" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Phone</label>
-                    <input className={inp} value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} />
+                    <label style={lbl}>Phone</label>
+                    <input style={inp} value={form.phone} onChange={set('phone')} onFocus={focusIn} onBlur={focusOut} placeholder="+91 98765 43210" />
                   </div>
+                </div>
+                <div>
+                  <label style={lbl}>Notes</label>
+                  <textarea style={{ ...inp, resize: 'none', lineHeight: 1.5 } as React.CSSProperties} rows={2} value={form.notes} onChange={set('notes')} onFocus={focusIn} onBlur={focusOut} placeholder="Any notes about this supplier…" />
                 </div>
               </div>
-              <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
-                <button onClick={() => { setShowAdd(false); setError(null); }} className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">Cancel</button>
-                <button onClick={handleAdd} disabled={saving} className="px-5 py-2 bg-green-700 text-white rounded-lg text-sm font-semibold hover:bg-green-800 disabled:opacity-50">
+              <div style={{ padding: '14px 24px', background: '#f8fafc', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button type="button" onClick={() => { setShowAdd(false); setError(null); }}
+                  style={{ padding: '9px 18px', background: 'none', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#64748b', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving}
+                  style={{ padding: '9px 22px', background: saving ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 10px rgba(26,86,219,0.3)' }}>
                   {saving ? 'Adding…' : 'Add supplier'}
                 </button>
               </div>
-            </div>
+            </form>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Search */}
-        <div className="relative max-w-sm">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input type="text" placeholder="Search suppliers…" value={search} onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+      {/* Topbar */}
+      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+        <div>
+          <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Suppliers</h1>
+          <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{suppliers.length} suppliers in your supply chain</p>
+        </div>
+        <button onClick={() => setShowAdd(true)}
+          style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(26,86,219,0.28)' }}>
+          <IcoPlus /> Add supplier
+        </button>
+      </header>
+
+      <div style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+        {/* Search bar */}
+        <div style={{ position: 'relative', maxWidth: 320 }}>
+          <div style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><IcoSearch /></div>
+          <input
+            type="text" placeholder="Search suppliers…" value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{ ...inp, paddingLeft: 38, width: 320 }}
+            onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; }}
+            onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; }}
+          />
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          {!filtered.length ? (
-            <div className="py-14 text-center">
-              <Users size={40} className="mx-auto text-gray-300 mb-3" />
-              <p className="text-sm font-semibold text-gray-700 mb-1">{search ? 'No results' : 'No suppliers yet'}</p>
-              <p className="text-xs text-gray-400 mb-5">Add your coffee supplier contacts for EUDR compliance tracking</p>
+        <div style={{ ...C, overflow: 'hidden' }}>
+          {busy ? (
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {[1,2,3,4].map(i => <Skel key={i} h={44} />)}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div style={{ padding: '60px 24px', textAlign: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}><IcoUsers /></div>
+              <p style={{ fontSize: 14, fontWeight: 600, color: '#374151', margin: '0 0 6px' }}>
+                {search ? 'No suppliers match your search' : 'No suppliers yet'}
+              </p>
+              <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 18px' }}>Add your coffee suppliers for EUDR supply chain tracking</p>
               {!search && (
-                <button onClick={() => setShowAdd(true)} className="inline-flex items-center gap-2 px-4 py-2 bg-green-700 text-white rounded-lg text-sm font-semibold hover:bg-green-800">
-                  <Plus size={14} /> Add first supplier
+                <button onClick={() => setShowAdd(true)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <IcoPlus /> Add first supplier
                 </button>
               )}
             </div>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  {['Supplier', 'Country', 'Type', 'Contact', 'Risk', ''].map(h => (
-                    <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filtered.map(s => (
-                  <tr key={s.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold text-gray-900">{s.name}</p>
-                      {s.email && <p className="text-xs text-gray-400">{s.email}</p>}
-                    </td>
-                    <td className="px-5 py-3.5 text-gray-600">{s.country}</td>
-                    <td className="px-5 py-3.5 text-gray-600">{s.type}</td>
-                    <td className="px-5 py-3.5">
-                      <p className="text-gray-700">{s.contactPerson ?? '—'}</p>
-                      {s.phone && <p className="text-xs text-gray-400">{s.phone}</p>}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${RISK_COLORS[s.riskTag] ?? RISK_COLORS.Low}`}>
-                        {s.riskTag}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <button onClick={() => handleDelete(s.id)} className="text-gray-300 hover:text-red-500 transition-colors">
-                        <Trash2 size={15} />
-                      </button>
-                    </td>
-                  </tr>
+            <>
+              {/* Table header */}
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr 80px 32px', padding: '10px 20px', background: '#fafbfd', borderBottom: '1px solid #f0f4ff', gap: 8 }}>
+                {['Supplier','Country','Type','Contact','Risk',''].map(h => (
+                  <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
                 ))}
-              </tbody>
-            </table>
+              </div>
+              {/* Rows */}
+              {filtered.map(s => {
+                const [rBg, rFg] = RISK_COLORS[s.risk_tag ?? 'Low'] ?? RISK_COLORS.Low;
+                return (
+                  <div key={s.id}
+                    style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr 80px 32px', padding: '13px 20px', gap: 8, borderBottom: '1px solid #f8fafc', alignItems: 'center', transition: 'background 0.1s' }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: '0 0 1px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</p>
+                      {s.email && <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{s.email}</p>}
+                    </div>
+                    <span style={{ fontSize: 12, color: '#475569' }}>{s.country ?? '—'}</span>
+                    <span style={{ fontSize: 12, color: '#475569' }}>{s.product_type ?? '—'}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{ fontSize: 12, color: '#374151', margin: '0 0 1px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.contact_person ?? '—'}</p>
+                      {s.phone && <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{s.phone}</p>}
+                    </div>
+                    <span style={{ display: 'inline-block', padding: '3px 10px', background: rBg, color: rFg, borderRadius: 20, fontSize: 11, fontWeight: 700 }}>{s.risk_tag ?? 'Low'}</span>
+                    <button onClick={() => handleDelete(s.id)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#cbd5e1', padding: 4, display: 'flex', alignItems: 'center', transition: 'color 0.15s' }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#ef4444'; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#cbd5e1'; }}>
+                      <IcoTrash />
+                    </button>
+                  </div>
+                );
+              })}
+            </>
           )}
         </div>
+      </div>
 
-      </main>
+      <style>{`
+        @keyframes nx-spin    { to { transform: rotate(360deg); } }
+        @keyframes nx-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+        * { box-sizing: border-box; }
+      `}</style>
     </div>
   );
 }
