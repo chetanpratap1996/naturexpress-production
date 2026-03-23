@@ -6,7 +6,6 @@ import { useApp } from '@/lib/AppContext';
 import dynamic from 'next/dynamic';
 import { supabase } from '@/lib/supabase';
 
-// ─── Local type — matches both FarmerMap and SatelliteStatusCard ──────────────
 interface Farmer {
   id: string;
   farmer_name: string;
@@ -23,20 +22,44 @@ interface Farmer {
   shipment_id: string;
 }
 
-// ─── Dynamic imports — no SSR ─────────────────────────────────────────────────
-const FarmerMap = dynamic(() => import('@/components/FarmerMap'), {
-  ssr: false,
-  loading: () => (
-    <div style={{ height: 500, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 10px' }} />
-        <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Loading map…</p>
+// ─── Dynamic imports with safe fallbacks ──────────────────────────────────────
+const FarmerMap = dynamic(
+  () => import('@/components/FarmerMap').catch(() => {
+    // Graceful fallback if component doesn't exist yet
+    const Fallback = ({ height }: { height: number }) => (
+      <div style={{ height, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 32, marginBottom: 8 }}>🗺️</div>
+          <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Map component loading…</p>
+        </div>
       </div>
-    </div>
-  ),
-});
+    );
+    return { default: Fallback } as never;
+  }),
+  {
+    ssr: false,
+    loading: () => (
+      <div style={{ height: 500, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 10px' }} />
+          <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Loading map…</p>
+        </div>
+      </div>
+    ),
+  }
+);
 
-const SatelliteStatusCard = dynamic(() => import('@/components/SatelliteStatusCard'), { ssr: false });
+const SatelliteStatusCard = dynamic(
+  () => import('@/components/SatelliteStatusCard').catch(() => {
+    const Fallback = () => null;
+    return { default: Fallback } as never;
+  }),
+  { ssr: false }
+);
+
+// ─── SVG icons ────────────────────────────────────────────────────────────────
+const IcoSat    = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg>;
+const IcoUpload = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
 
 // ─── Status config ────────────────────────────────────────────────────────────
 const SC: Record<string, { bg: string; text: string; dot: string; label: string }> = {
@@ -100,13 +123,14 @@ export default function FarmersPage() {
 
   async function runAllChecks() {
     if (!user?.id) return;
+    const uid = user.id;
     setRunningChecks(true);
     try {
       const pendingShipments = [...new Set(
         farmers.filter(f => f.satellite_status === 'pending').map(f => f.shipment_id)
       )];
       await Promise.all(pendingShipments.map(sid =>
-        supabase.rpc('trigger_shipment_satellite_checks', { p_shipment_id: sid, p_user_id: user!.id })
+        supabase.rpc('trigger_shipment_satellite_checks', { p_shipment_id: sid, p_user_id: uid })
       ));
       await loadFarmers();
     } catch (e) { console.error(e); }
@@ -133,6 +157,7 @@ export default function FarmersPage() {
   if (loading) return (
     <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
   if (!user) return null;
@@ -162,15 +187,15 @@ export default function FarmersPage() {
         <div style={{ display: 'flex', gap: 10 }}>
           {pending > 0 && (
             <button onClick={runAllChecks} disabled={runningChecks}
-              style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: runningChecks ? 'wait' : 'pointer', boxShadow: '0 2px 8px rgba(26,86,219,0.22)' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: runningChecks ? 'wait' : 'pointer', boxShadow: '0 2px 8px rgba(26,86,219,0.22)', fontFamily: 'inherit' }}>
               {runningChecks
                 ? <><div style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /> Running…</>
-                : <>🛰️ Run {pending} check{pending !== 1 ? 's' : ''}</>}
+                : <><IcoSat /> Run {pending} check{pending !== 1 ? 's' : ''}</>}
             </button>
           )}
           <button onClick={() => router.push('/shipments')}
-            style={{ background: '#f8fafc', border: '1px solid #e4eaf4', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, color: '#374151', cursor: 'pointer' }}>
-            + Upload CSV
+            style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', border: '1px solid #e4eaf4', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
+            <IcoUpload /> Upload CSV
           </button>
         </div>
       </header>
@@ -180,10 +205,10 @@ export default function FarmersPage() {
         {/* KPI strip */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 12 }}>
           {[
-            { label: 'Total Farmers', val: farmersLoading ? '—' : total,    sub: 'Registered' },
-            { label: 'Compliant',     val: farmersLoading ? '—' : compliant, sub: `${pct}% verified` },
-            { label: 'Scanning',      val: farmersLoading ? '—' : pending,   sub: 'Awaiting check' },
-            { label: 'At Risk',       val: farmersLoading ? '—' : atRisk,    sub: 'Need attention' },
+            { label: 'Total Farmers', val: farmersLoading ? '—' : total,                  sub: 'Registered' },
+            { label: 'Compliant',     val: farmersLoading ? '—' : compliant,               sub: `${pct}% verified` },
+            { label: 'Scanning',      val: farmersLoading ? '—' : pending,                 sub: 'Awaiting check' },
+            { label: 'At Risk',       val: farmersLoading ? '—' : atRisk,                  sub: 'Need attention' },
             { label: 'Total Land',    val: farmersLoading ? '—' : `${totalHa.toFixed(1)} ha`, sub: 'Area tracked' },
           ].map(k => (
             <div key={k.label} style={{ ...C, padding: '14px 16px' }}>
@@ -222,7 +247,7 @@ export default function FarmersPage() {
               <div style={{ ...C, padding: '14px 16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#0f172a' }}>Selected farm</p>
-                  <button onClick={() => setSelectedFarmer(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 16 }}>×</button>
+                  <button onClick={() => setSelectedFarmer(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>×</button>
                 </div>
                 <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{selectedFarmer.farmer_name}</p>
                 {(() => {
@@ -238,7 +263,7 @@ export default function FarmersPage() {
                         <div>🌱 {selectedFarmer.land_area_hectares} ha · {selectedFarmer.crop_type || '—'}</div>
                       </div>
                       <button onClick={() => router.push(`/shipments/${selectedFarmer.shipment_id}`)}
-                        style={{ background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 8, padding: '7px', fontSize: 11, fontWeight: 600, color: '#1a56db', cursor: 'pointer' }}>
+                        style={{ background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 8, padding: '7px', fontSize: 11, fontWeight: 600, color: '#1a56db', cursor: 'pointer', fontFamily: 'inherit' }}>
                         View shipment →
                       </button>
                     </div>
@@ -255,7 +280,7 @@ export default function FarmersPage() {
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>All farmers</p>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <input placeholder="Search name, village…" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                style={{ padding: '6px 12px', border: '1px solid #e4eaf4', borderRadius: 8, fontSize: 12, color: '#374151', outline: 'none', width: 180, background: '#f8fafc' }} />
+                style={{ padding: '6px 12px', border: '1px solid #e4eaf4', borderRadius: 8, fontSize: 12, color: '#374151', outline: 'none', width: 180, background: '#f8fafc', fontFamily: 'inherit' }} />
               <div style={{ display: 'flex', gap: 4 }}>
                 {[
                   { key: 'all', label: 'All', count: total },
@@ -265,7 +290,7 @@ export default function FarmersPage() {
                   { key: 'failed', label: 'Failed', count: failed },
                 ].filter(f => f.count > 0 || f.key === 'all').map(f => (
                   <button key={f.key} onClick={() => setFilterStatus(f.key)}
-                    style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 7, border: '1px solid', cursor: 'pointer', transition: 'all 0.12s',
+                    style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 7, border: '1px solid', cursor: 'pointer', transition: 'all 0.12s', fontFamily: 'inherit',
                       background: filterStatus === f.key ? '#1a56db' : '#f8fafc',
                       color: filterStatus === f.key ? '#fff' : '#64748b',
                       borderColor: filterStatus === f.key ? '#1a56db' : '#e4eaf4',
@@ -296,7 +321,10 @@ export default function FarmersPage() {
               {!searchQuery && filterStatus === 'all' && (
                 <>
                   <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 14px' }}>Upload a CSV to import farmers</p>
-                  <button onClick={() => router.push('/shipments')} style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Upload farmers →</button>
+                  <button onClick={() => router.push('/shipments')}
+                    style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                    Upload farmers →
+                  </button>
                 </>
               )}
             </div>
