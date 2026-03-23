@@ -1,142 +1,332 @@
 'use client';
 
-// All types defined locally - zero external dependencies
-interface FarmerData {
-  id: string;
-  satellite_status: string;
+import AnimatedNumber from './AnimatedNumber';
+
+// ─── Types (must match what farmers/page.tsx passes) ─────────────────────────
+interface ShipmentFarmer {
+  id:                  string;
+  farmer_name:         string;
+  satellite_status:    'pending' | 'compliant' | 'risk' | 'failed';
+  satellite_checked_at?: string | null;
   deforestation_detected: boolean;
+  gps_latitude:        number;
+  gps_longitude:       number;
+  land_area_hectares:  number;
 }
 
 interface Props {
-  farmers: FarmerData[];
-  loading: boolean;
-  lastUpdate: Date | null;
-  onRunChecks?: () => void;
-  runningChecks?: boolean;
-  compact?: boolean;
+  farmers:        ShipmentFarmer[];
+  loading:        boolean;
+  lastUpdate:     string | null;
+  onRunChecks:    () => void;
+  runningChecks:  boolean;
 }
 
-const SC: Record<string, { bg: string; text: string; dot: string; border: string; label: string }> = {
-  compliant: { bg: '#dcfce7', text: '#15803d', dot: '#22c55e', border: '#bbf7d0', label: 'Compliant' },
-  risk:      { bg: '#ffedd5', text: '#c2410c', dot: '#f97316', border: '#fed7aa', label: 'At Risk'   },
-  failed:    { bg: '#fee2e2', text: '#b91c1c', dot: '#ef4444', border: '#fecaca', label: 'Failed'    },
-  pending:   { bg: '#f0f4ff', text: '#1d4ed8', dot: '#60a5fa', border: '#bfdbfe', label: 'Scanning…' },
-};
-
-function PulsingDot({ color }: { color: string }) {
+// ─── Stat tile ────────────────────────────────────────────────────────────────
+function StatTile({
+  label, count, color, bg, dot, delay = 0,
+}: {
+  label: string; count: number; color: string; bg: string; dot: string; delay?: number;
+}) {
   return (
-    <span style={{ position: 'relative', display: 'inline-flex', width: 10, height: 10, flexShrink: 0 }}>
-      <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: color, opacity: 0.4, animation: 'nx-ping 1.2s cubic-bezier(0,0,0.2,1) infinite' }} />
-      <span style={{ width: 10, height: 10, borderRadius: '50%', background: color, display: 'inline-flex' }} />
-    </span>
+    <div
+      style={{
+        background:      bg,
+        borderRadius:    12,
+        padding:         '12px 14px',
+        display:         'flex',
+        alignItems:      'center',
+        gap:             10,
+        animation:       'nx-slideUp 0.28s ease both',
+        animationDelay:  `${delay}s`,
+      }}
+    >
+      <div
+        style={{
+          width:        8,
+          height:       8,
+          borderRadius: '50%',
+          background:   dot,
+          flexShrink:   0,
+        }}
+      />
+      <AnimatedNumber
+        value={count}
+        style={{ fontSize: 22, fontWeight: 800, color, lineHeight: 1 }}
+      />
+      <span style={{ fontSize: 11, color, fontWeight: 600, lineHeight: 1.3 }}>{label}</span>
+    </div>
   );
 }
 
+// ─── Main component ───────────────────────────────────────────────────────────
 export default function SatelliteStatusCard({
-  farmers, loading, lastUpdate, onRunChecks, runningChecks = false, compact = false
+  farmers,
+  loading,
+  lastUpdate,
+  onRunChecks,
+  runningChecks,
 }: Props) {
   const total     = farmers.length;
   const compliant = farmers.filter(f => f.satellite_status === 'compliant').length;
   const atRisk    = farmers.filter(f => f.satellite_status === 'risk').length;
-  const failed    = farmers.filter(f => f.satellite_status === 'failed').length;
   const pending   = farmers.filter(f => f.satellite_status === 'pending').length;
+  const failed    = farmers.filter(f => f.satellite_status === 'failed').length;
+  const checked   = compliant + atRisk + failed;
   const pct       = total > 0 ? Math.round((compliant / total) * 100) : 0;
-  const scanning  = pending > 0 || runningChecks;
 
-  if (loading) return (
-    <div style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, padding: '18px 20px' }}>
-      {[80, 60, 90].map(w => (
-        <div key={w} style={{ height: 14, width: `${w}%`, background: 'linear-gradient(90deg,#f1f5f9 25%,#e4eaf4 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', borderRadius: 6, animation: 'nx-shimmer 1.4s ease infinite', marginBottom: 10 }} />
-      ))}
-      <style>{`@keyframes nx-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
-    </div>
-  );
+  const pctColor  = pct === 100 ? '#16a34a' : pct >= 80 ? '#1a56db' : '#f97316';
+  const hasPending = pending > 0;
+
+  // Format last-updated timestamp
+  const lastUpdatedLabel = lastUpdate
+    ? new Date(lastUpdate).toLocaleString('en-IN', {
+        day:    'numeric',
+        month:  'short',
+        hour:   '2-digit',
+        minute: '2-digit',
+      })
+    : null;
 
   return (
-    <div style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, overflow: 'hidden' }}>
-      {/* Header */}
-      <div style={{ padding: '13px 16px', borderBottom: '1px solid #f0f4ff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: scanning ? 'linear-gradient(135deg,#f0f4ff,#e8eeff)' : '#fff' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke={scanning ? '#1a56db' : '#94a3b8'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
-            style={{ animation: scanning ? 'nx-spin 3s linear infinite' : 'none' }}>
+    <div
+      style={{
+        background:   '#fff',
+        border:       '1px solid #e2e8f0',
+        borderRadius: 16,
+        overflow:     'hidden',
+        animation:    'nx-fadeIn 0.25s ease both',
+      }}
+    >
+      {/* ── Header ── */}
+      <div
+        style={{
+          padding:      '14px 18px',
+          borderBottom: '1px solid #f1f5f9',
+          display:      'flex',
+          alignItems:   'center',
+          gap:          10,
+        }}
+      >
+        {/* Satellite icon */}
+        <div
+          style={{
+            width:           36,
+            height:          36,
+            background:      'linear-gradient(135deg,#1a56db,#3b82f6)',
+            borderRadius:    10,
+            display:         'flex',
+            alignItems:      'center',
+            justifyContent:  'center',
+            flexShrink:      0,
+            boxShadow:       '0 2px 10px rgba(26,86,219,0.25)',
+          }}
+        >
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth="1.8" strokeLinecap="round">
             <circle cx="12" cy="12" r="3"/>
-            <path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a13 13 0 0 0 0 17M20.5 3.5a13 13 0 0 1 0 17"/>
+            <path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/>
           </svg>
-          <div>
-            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
-              Satellite Status {scanning && <span style={{ fontSize: 10, color: '#1a56db', fontWeight: 500 }}>● Live</span>}
-            </p>
-            {lastUpdate && (
-              <p style={{ margin: 0, fontSize: 10, color: '#94a3b8' }}>
-                {lastUpdate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-              </p>
-            )}
-          </div>
         </div>
-        {onRunChecks && pending > 0 && (
-          <button onClick={onRunChecks} disabled={runningChecks}
-            style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 11, fontWeight: 600, cursor: runningChecks ? 'wait' : 'pointer' }}>
-            {runningChecks
-              ? <><div style={{ width: 10, height: 10, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /> Running</>
-              : <>🛰️ Run {pending}</>}
-          </button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+            Satellite Analysis
+          </p>
+          <p style={{ margin: 0, fontSize: 11, color: '#94a3b8', marginTop: 1 }}>
+            {loading ? 'Loading…' : lastUpdatedLabel ? `Updated ${lastUpdatedLabel}` : 'No checks run yet'}
+          </p>
+        </div>
+        {/* Live indicator when pending > 0 */}
+        {hasPending && !loading && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+            <div style={{ position: 'relative', width: 10, height: 10 }}>
+              <div
+                style={{
+                  position:     'absolute',
+                  inset:        0,
+                  borderRadius: '50%',
+                  background:   '#3b82f6',
+                  animation:    'nx-ping 1.4s cubic-bezier(0,0,0.2,1) infinite',
+                }}
+              />
+              <div
+                style={{
+                  position:     'absolute',
+                  inset:        '2px',
+                  borderRadius: '50%',
+                  background:   '#1a56db',
+                }}
+              />
+            </div>
+            <span style={{ fontSize: 10, color: '#1a56db', fontWeight: 700 }}>LIVE</span>
+          </div>
         )}
       </div>
 
-      <div style={{ padding: '13px 16px' }}>
-        {total === 0 ? (
-          <p style={{ textAlign: 'center', padding: '16px 0', color: '#94a3b8', fontSize: 12, margin: 0 }}>No farmers added yet</p>
-        ) : (
-          <>
-            {!compact && (
-              <div style={{ marginBottom: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#374151' }}>Compliance</span>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: pct === 100 ? '#15803d' : '#1a56db' }}>{pct}%</span>
-                </div>
-                <div style={{ height: 6, background: '#f0f4ff', borderRadius: 99, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${pct}%`, background: pct === 100 ? '#22c55e' : 'linear-gradient(90deg,#1a56db,#60a5fa)', borderRadius: 99, transition: 'width 0.8s ease' }} />
-                </div>
+      {/* ── Stat tiles ── */}
+      {loading ? (
+        <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {[1, 2, 3, 4].map(i => (
+            <div
+              key={i}
+              style={{
+                height:          44,
+                borderRadius:    10,
+                background:      '#f1f5f9',
+                animation:       'nx-shimmer 1.6s ease-in-out infinite',
+                animationDelay:  `${i * 0.08}s`,
+              }}
+            />
+          ))}
+        </div>
+      ) : total === 0 ? (
+        <div style={{ padding: '24px 18px', textAlign: 'center' }}>
+          <div style={{ width: 44, height: 44, background: '#f1f5f9', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px', color: '#94a3b8' }}>
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/>
+            </svg>
+          </div>
+          <p style={{ margin: 0, fontSize: 13, color: '#94a3b8', lineHeight: 1.5 }}>
+            Add farmers to run satellite deforestation checks
+          </p>
+        </div>
+      ) : (
+        <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <StatTile label="Compliant" count={compliant} color="#15803d" bg="#f0fdf4" dot="#22c55e" delay={0.05} />
+            <StatTile label="At Risk"   count={atRisk}    color="#c2410c" bg="#fff7ed" dot="#f97316" delay={0.10} />
+            <StatTile label="Pending"   count={pending}   color="#475569" bg="#f1f5f9" dot="#94a3b8" delay={0.15} />
+            <StatTile label="Failed"    count={failed}    color="#b91c1c" bg="#fef2f2" dot="#ef4444" delay={0.20} />
+          </div>
+
+          {/* Compliance % bar */}
+          {checked > 0 && (
+            <div
+              style={{
+                background:   '#f8faff',
+                border:       '1px solid #e8eeff',
+                borderRadius: 12,
+                padding:      '12px 14px',
+                marginTop:    2,
+                animation:    'nx-slideUp 0.28s ease both',
+                animationDelay: '0.25s',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+                  Compliance rate
+                </span>
+                <span style={{ fontSize: 14, fontWeight: 800, color: pctColor }}>
+                  <AnimatedNumber value={pct} suffix="%" />
+                </span>
               </div>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {[
-                { key: 'compliant', count: compliant },
-                { key: 'risk',      count: atRisk },
-                { key: 'pending',   count: pending },
-                { key: 'failed',    count: failed },
-              ].map(row => {
-                if (compact && row.count === 0) return null;
-                const cfg = SC[row.key];
-                const isPending = row.key === 'pending' && row.count > 0;
-                return (
-                  <div key={row.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderRadius: 8, background: cfg.bg, border: `1px solid ${cfg.border}` }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      {isPending ? <PulsingDot color={cfg.dot} /> : <div style={{ width: 7, height: 7, borderRadius: '50%', background: cfg.dot }} />}
-                      <span style={{ fontSize: 12, fontWeight: 600, color: cfg.text }}>{cfg.label}</span>
-                      {isPending && <span style={{ fontSize: 9, color: cfg.text, opacity: 0.7, animation: 'nx-blink 1.5s ease infinite' }}>analysing…</span>}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <span style={{ fontSize: 13, fontWeight: 800, color: cfg.text }}>{row.count}</span>
-                      <span style={{ fontSize: 10, color: cfg.text, opacity: 0.5 }}>{total > 0 ? `${Math.round((row.count / total) * 100)}%` : ''}</span>
-                    </div>
-                  </div>
-                );
-              })}
+              <div style={{ height: 7, background: '#e2e8f0', borderRadius: 99, overflow: 'hidden' }}>
+                <div
+                  style={{
+                    height:       '100%',
+                    width:        `${pct}%`,
+                    background:   pct === 100
+                      ? 'linear-gradient(90deg,#16a34a,#22c55e)'
+                      : pct >= 80
+                      ? 'linear-gradient(90deg,#1a56db,#3b82f6)'
+                      : 'linear-gradient(90deg,#f97316,#fb923c)',
+                    borderRadius: 99,
+                    transition:   'width 0.85s cubic-bezier(0.25,1,0.5,1)',
+                  }}
+                />
+              </div>
+              <p style={{ margin: '7px 0 0', fontSize: 11, color: '#64748b' }}>
+                {checked} of {total} farms checked
+                {pending > 0 && (
+                  <span style={{ color: '#1a56db', marginLeft: 4 }}>
+                    · {pending} pending
+                  </span>
+                )}
+              </p>
             </div>
-            {farmers.some(f => f.deforestation_detected) && !compact && (
-              <div style={{ marginTop: 10, padding: '8px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, fontSize: 12, color: '#b91c1c', fontWeight: 500 }}>
-                ⚠️ {farmers.filter(f => f.deforestation_detected).length} farm(s) — deforestation detected
-              </div>
-            )}
-          </>
-        )}
+          )}
+        </div>
+      )}
+
+      {/* ── Run checks button ── */}
+      <div style={{ padding: '0 18px 16px' }}>
+        <button
+          onClick={onRunChecks}
+          disabled={runningChecks || loading || total === 0}
+          style={{
+            width:        '100%',
+            display:      'flex',
+            alignItems:   'center',
+            justifyContent: 'center',
+            gap:          8,
+            padding:      '11px 16px',
+            background:   runningChecks
+              ? '#f1f5f9'
+              : total === 0
+              ? '#f8fafc'
+              : 'linear-gradient(135deg,#1a56db,#3b82f6)',
+            color:        runningChecks || total === 0 ? '#94a3b8' : '#fff',
+            border:       runningChecks || total === 0 ? '1px solid #e2e8f0' : 'none',
+            borderRadius: 11,
+            fontSize:     13,
+            fontWeight:   700,
+            cursor:       runningChecks || total === 0 ? 'not-allowed' : 'pointer',
+            fontFamily:   'inherit',
+            boxShadow:    runningChecks || total === 0 ? 'none' : '0 2px 12px rgba(26,86,219,0.28)',
+            transition:   'all 0.15s',
+          }}
+        >
+          {runningChecks ? (
+            <>
+              <div
+                style={{
+                  width:        14,
+                  height:       14,
+                  border:       '2px solid #e2e8f0',
+                  borderTopColor: '#1a56db',
+                  borderRadius: '50%',
+                  animation:    'nx-spin 0.7s linear infinite',
+                }}
+              />
+              Running checks…
+            </>
+          ) : (
+            <>
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/>
+              </svg>
+              {hasPending ? `Run checks (${pending} pending)` : 'Re-run all checks'}
+            </>
+          )}
+        </button>
       </div>
-      <style>{`
-        @keyframes nx-ping    { 75%,100%{transform:scale(2.2);opacity:0} }
-        @keyframes nx-spin    { to{transform:rotate(360deg)} }
-        @keyframes nx-blink   { 0%,100%{opacity:1} 50%{opacity:0.4} }
-      `}</style>
+
+      {/* Pending warning strip */}
+      {hasPending && !runningChecks && (
+        <div
+          style={{
+            margin:       '0 18px 16px',
+            padding:      '9px 13px',
+            background:   '#eff6ff',
+            border:       '1px solid #bfdbfe',
+            borderRadius: 10,
+            display:      'flex',
+            alignItems:   'center',
+            gap:          8,
+            animation:    'nx-pulse 1.8s ease-in-out infinite',
+          }}
+        >
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#1a56db" strokeWidth="2" strokeLinecap="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <p style={{ margin: 0, fontSize: 11, color: '#1d4ed8', fontWeight: 600, lineHeight: 1.4 }}>
+            {pending} farm{pending !== 1 ? 's' : ''} awaiting satellite verification
+          </p>
+        </div>
+      )}
     </div>
   );
 }
