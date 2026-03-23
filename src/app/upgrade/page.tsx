@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -116,6 +116,18 @@ export default function UpgradePage() {
   const [paying, setPaying]   = useState<string | null>(null);
   const [payErr, setPayErr]   = useState<string | null>(null);
 
+  // ── Load Razorpay checkout script on mount (must be before any early return) ─
+  useEffect(() => {
+    const existing = document.getElementById('razorpay-checkout-js');
+    if (existing) return;
+    const script = document.createElement('script');
+    script.id  = 'razorpay-checkout-js';
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    document.body.appendChild(script);
+    return () => { script.remove(); };
+  }, []);
+
   if (!user) return null;
 
   const currentPlan = (user.plan ?? 'Free') as string;
@@ -126,45 +138,116 @@ export default function UpgradePage() {
       return;
     }
     if (planKey === 'Free' || planKey === currentPlan) return;
+    if (!user?.id) return;
 
     setPaying(planKey); setPayErr(null);
     try {
-      // In production: initiate PhonePe/Stripe checkout
-      // For now: update plan directly (replace with real payment gate)
-      if (!user?.id) throw new Error('Not authenticated');
-      const uid = user.id;
+      // ── Step 1: Get Supabase session token ─────────────────────────────
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Session expired');
+      if (!session) throw new Error('Session expired. Please log in again.');
 
-      // TODO: Replace this block with real payment gateway call
-      // const payRes = await fetch('/api/payments/create-subscription', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-      //   body: JSON.stringify({ plan: planKey, billing_period: annual ? 'annual' : 'monthly' }),
-      // });
-      // const { checkout_url } = await payRes.json();
-      // window.location.href = checkout_url;
-
-      // Temporary direct upgrade (remove when payment gateway is live)
-      await supabase.from('users').update({
-        plan: planKey,
-        billing_period: annual ? 'annual' : 'monthly',
-        plan_started_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }).eq('id', uid);
-
-      await supabase.from('audit_log').insert({
-        user_id: uid,
-        action: 'PLAN_UPGRADED',
-        table_name: 'users',
-        record_id: uid,
-        new_values: { plan: planKey, billing_period: annual ? 'annual' : 'monthly' },
+      // ── Step 2: Create Razorpay order (server-side) ────────────────────
+      const orderRes = await fetch('/api/payments/create-order', {
+        method:  'POST',
+        headers: {
+          'Content-Type':  'application/json',
+          Authorization:   `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ plan: planKey, billing_period: annual ? 'annual' : 'monthly' }),
       });
 
-      await refreshUser();
-      router.push('/dashboard');
-    } catch (e: unknown) {
-      setPayErr(e instanceof Error ? e.message : 'Payment failed. Please try again.');
+      if (!orderRes.ok) {
+        const errData = await orderRes.json().catch(() => ({}));
+        throw new Error(errData.error ?? 'Failed to initiate payment. Please try again.');
+      }
+
+      const orderData = await orderRes.json() as {
+        razorpay_order_id: string;
+        amount:            number;
+        currency:          string;
+        key_id:            string;
+        prefill:           { name: string; email: string; contact: string };
+        plan:              string;
+        billing_period:    string;
+      };
+
+      // ── Step 3: Open Razorpay checkout modal ───────────────────────────
+      const billingLabel = annual ? 'Annual' : 'Monthly';
+
+      await new Promise<void>((resolve, reject) => {
+        const options = {
+          key:      orderData.key_id,
+          amount:   orderData.amount,
+          currency: orderData.currency,
+          name:     'NatureXpress EUDR',
+          description: `${planKey} Plan – ${billingLabel} Subscription`,
+          image:    '/images/NatureXpress _EUDR_logo.png',
+          order_id: orderData.razorpay_order_id,
+          prefill:  orderData.prefill,
+          notes: {
+            plan:           planKey,
+            billing_period: annual ? 'annual' : 'monthly',
+          },
+          theme: { color: '#1a56db' },
+          modal: {
+            ondismiss: () => {
+              setPaying(null);
+              reject(new Error('DISMISSED'));
+            },
+          },
+          handler: async (response: {
+            razorpay_payment_id: string;
+            razorpay_order_id:   string;
+            razorpay_signature:  string;
+          }) => {
+            try {
+              // ── Step 4: Verify signature + activate plan (server-side) ──
+              const verifyRes = await fetch('/api/payments/verify', {
+                method:  'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization:  `Bearer ${session.access_token}`,
+                },
+                body: JSON.stringify({
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_order_id:   response.razorpay_order_id,
+                  razorpay_signature:  response.razorpay_signature,
+                  plan:                planKey,
+                  billing_period:      annual ? 'annual' : 'monthly',
+                }),
+              });
+
+              if (!verifyRes.ok) {
+                const errData = await verifyRes.json().catch(() => ({}));
+                reject(new Error(errData.error ?? 'Payment verification failed.'));
+                return;
+              }
+
+              await refreshUser(); // Update AppContext so plan change reflects immediately
+              resolve();
+            } catch (err) {
+              reject(err);
+            }
+          },
+        };
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const rzp = new (window as any).Razorpay(options);
+        rzp.on('payment.failed', (resp: { error: { description: string } }) => {
+          reject(new Error(resp.error?.description ?? 'Payment failed'));
+        });
+        rzp.open();
+      });
+
+      // ── Payment + verification succeeded ────────────────────────────────
+      router.push('/dashboard?upgraded=1');
+
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === 'DISMISSED') {
+        // User closed the modal — not an error, just reset state
+        return;
+      }
+      setPayErr(err instanceof Error ? err.message : 'Payment failed. Please try again.');
     } finally {
       setPaying(null);
     }
@@ -367,7 +450,7 @@ export default function UpgradePage() {
             { q: 'What happens when I hit a limit?', a: 'You\'ll get a warning at 80% usage. At 100%, you\'ll be prompted to upgrade. Your existing data is always safe.' },
             { q: 'Is there a free trial for Pro?', a: 'The Free plan lets you test core features with real shipments. Contact us for extended access if you need more volume to evaluate.' },
             { q: 'Can I pay annually?', a: 'Yes — toggle to Annual billing above and save 20%. You\'ll be charged one lump sum for the full year.' },
-            { q: 'Which payment methods are accepted?', a: 'UPI, NEFT/RTGS, credit/debit cards, and net banking via PhonePe. International cards via Stripe for global customers.' },
+            { q: 'Which payment methods are accepted?', a: 'UPI, credit/debit cards, net banking, and wallets — all via Razorpay. Accepts all major Indian payment methods including HDFC, SBI, ICICI, Kotak, and more.' },
             { q: 'Is my data safe if I downgrade?', a: 'Yes. All your shipments, farmers, and DDS records are preserved. You just won\'t be able to create new ones beyond the Free plan limits.' },
           ].map(f => (
             <div key={f.q} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '18px 20px' }}>
