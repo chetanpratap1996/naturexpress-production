@@ -1,116 +1,160 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-// Inline type — no external hook dependency
-interface PlanGateResult {
-  allowed: boolean; used: number; max: number;
-  pct: number; nearLimit: boolean; atLimit: boolean;
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+export interface GateState {
+  allowed:   boolean;
+  used:      number;
+  max:       number;
+  pct:       number;      // 0-100
+  nearLimit: boolean;     // pct >= 80
+  atLimit:   boolean;     // used >= max
 }
 
-// ─── Usage meter bar shown inside cards ──────────────────────────────────────
-export function UsageMeter({
-  label, used, max, color = '#1a56db'
-}: { label: string; used: number; max: number; color?: string }) {
-  const pct     = max > 0 ? Math.min(Math.round((used / max) * 100), 100) : 0;
-  const barColor = pct >= 100 ? '#ef4444' : pct >= 80 ? '#f97316' : color;
-
-  return (
-    <div style={{ marginTop: 8 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-        <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 500 }}>{label}</span>
-        <span style={{ fontSize: 10, fontWeight: 700, color: barColor }}>{used} / {max}</span>
-      </div>
-      <div style={{ height: 4, background: '#f1f5f9', borderRadius: 99, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${pct}%`, background: barColor, borderRadius: 99, transition: 'width 0.5s ease' }} />
-      </div>
-    </div>
-  );
-}
-
-// ─── Inline "near limit" warning banner ──────────────────────────────────────
-export function LimitWarning({ gate, noun }: { gate: PlanGateResult; noun: string }) {
+// ─── PlanGate ─────────────────────────────────────────────────────────────────
+// Wraps any feature section. If `allowed` is false it blurs the children
+// and shows an upgrade overlay.
+//
+// Usage:
+//   <PlanGate allowed={plan === 'Pro'} feature="AI Advisor" requiredPlan="Pro">
+//     <AIAdvisorPanel />
+//   </PlanGate>
+// ─────────────────────────────────────────────────────────────────────────────
+export default function PlanGate({
+  allowed,
+  feature,
+  description,
+  requiredPlan = 'Pro',
+  children,
+}: {
+  allowed:      boolean;
+  feature:      string;
+  description:  string;
+  requiredPlan?: string;
+  children:     React.ReactNode;
+}) {
   const router = useRouter();
-  if (!gate.nearLimit && !gate.atLimit) return null;
-
-  return (
-    <div style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      gap: 12, padding: '10px 14px', borderRadius: 10, flexWrap: 'wrap',
-      background: gate.atLimit ? '#fef2f2' : '#fffbeb',
-      border: `1px solid ${gate.atLimit ? '#fecaca' : '#fde68a'}`,
-      marginBottom: 12,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontSize: 16 }}>{gate.atLimit ? '🚫' : '⚠️'}</span>
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: gate.atLimit ? '#b91c1c' : '#92400e' }}>
-          {gate.atLimit
-            ? `${noun} limit reached (${gate.used}/${gate.max}) — upgrade to add more`
-            : `${gate.used}/${gate.max} ${noun.toLowerCase()} used — ${gate.max - gate.used} remaining`}
-        </p>
-      </div>
-      {gate.atLimit && (
-        <button onClick={() => router.push('/upgrade')}
-          style={{ background: '#1a56db', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-          Upgrade →
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ─── Full paywall overlay — wraps any component ───────────────────────────────
-interface PlanGateProps {
-  allowed: boolean;
-  feature: string;           // "AI Advisor"
-  description: string;       // "Analyse compliance gaps with Claude AI"
-  requiredPlan?: string;     // "Pro"
-  children: React.ReactNode;
-  compact?: boolean;         // smaller overlay for tabs/buttons
-}
-
-export default function PlanGate({ allowed, feature, description, requiredPlan = 'Pro', children, compact = false }: PlanGateProps) {
-  const router = useRouter();
-
   if (allowed) return <>{children}</>;
 
-  if (compact) return (
-    <div style={{ position: 'relative', display: 'inline-block' }}>
-      <div style={{ opacity: 0.4, pointerEvents: 'none', userSelect: 'none' }}>{children}</div>
-      <div style={{
-        position: 'absolute', inset: 0,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'rgba(255,255,255,0.7)', borderRadius: 8,
-        cursor: 'pointer',
-      }} onClick={() => router.push('/upgrade')}>
-        <span style={{ fontSize: 14 }}>🔒</span>
-      </div>
-    </div>
-  );
-
   return (
-    <div style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, overflow: 'hidden' }}>
-      {/* Blurred preview of children */}
-      <div style={{ filter: 'blur(4px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none', maxHeight: 200, overflow: 'hidden' }}>
+    <div
+      style={{
+        background: '#fff',
+        border: '1px solid #e2e8f0',
+        borderRadius: 16,
+        overflow: 'hidden',
+        position: 'relative',
+      }}
+    >
+      {/* Blurred preview of the locked content */}
+      <div
+        style={{
+          filter:         'blur(4px)',
+          opacity:        0.22,
+          pointerEvents:  'none',
+          userSelect:     'none',
+          maxHeight:      160,
+          overflow:       'hidden',
+        }}
+      >
         {children}
       </div>
 
-      {/* Paywall overlay */}
-      <div style={{ padding: '28px 24px', textAlign: 'center', borderTop: '1px solid #f0f4ff', background: 'linear-gradient(180deg, rgba(240,244,255,0) 0%, #f0f4ff 100%)' }}>
-        <div style={{ width: 48, height: 48, background: 'linear-gradient(135deg, #1a56db, #3b82f6)', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', fontSize: 22 }}>
-          🔒
+      {/* Overlay */}
+      <div
+        style={{
+          padding:    '32px 28px',
+          textAlign:  'center',
+          background: 'linear-gradient(180deg,rgba(248,250,255,0) 0%,#f0f4ff 100%)',
+          borderTop:  '1px solid #e8eeff',
+          animation:  'nx-fadeIn 0.2s ease both',
+        }}
+      >
+        {/* Lock icon */}
+        <div
+          style={{
+            width:           52,
+            height:          52,
+            background:      'linear-gradient(135deg,#1a56db,#3b82f6)',
+            borderRadius:    15,
+            display:         'flex',
+            alignItems:      'center',
+            justifyContent:  'center',
+            margin:          '0 auto 16px',
+            color:           '#fff',
+            boxShadow:       '0 4px 18px rgba(26,86,219,0.3)',
+            cursor:          'pointer',
+            transition:      'transform 0.15s',
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLDivElement).style.animation = 'nx-wiggle 0.5s ease both';
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLDivElement).style.animation = '';
+          }}
+        >
+          <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth="2" strokeLinecap="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
         </div>
-        <h3 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{feature}</h3>
-        <p style={{ margin: '0 0 4px', fontSize: 13, color: '#475569' }}>{description}</p>
-        <p style={{ margin: '0 0 18px', fontSize: 12, color: '#94a3b8' }}>
-          Available on <strong style={{ color: '#1a56db' }}>{requiredPlan}</strong> plan and above
+
+        <h3
+          style={{
+            margin:        '0 0 7px',
+            fontSize:      17,
+            fontWeight:    800,
+            color:         '#0f172a',
+            letterSpacing: '-0.02em',
+          }}
+        >
+          {feature}
+        </h3>
+        <p style={{ margin: '0 0 5px', fontSize: 13, color: '#475569', lineHeight: 1.6 }}>
+          {description}
         </p>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-          <button onClick={() => router.push('/upgrade')}
-            style={{ background: 'linear-gradient(135deg, #1a56db, #3b82f6)', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 22px', fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: '0 2px 10px rgba(26,86,219,0.28)' }}>
+        <p style={{ margin: '0 0 24px', fontSize: 12, color: '#94a3b8' }}>
+          Available on{' '}
+          <strong style={{ color: '#1a56db' }}>{requiredPlan}</strong>{' '}
+          plan and above
+        </p>
+
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => router.push('/upgrade')}
+            style={{
+              background:   'linear-gradient(135deg,#1a56db,#3b82f6)',
+              color:        '#fff',
+              border:       'none',
+              borderRadius: 11,
+              padding:      '11px 24px',
+              fontSize:     13,
+              fontWeight:   700,
+              cursor:       'pointer',
+              fontFamily:   'inherit',
+              boxShadow:    '0 3px 14px rgba(26,86,219,0.32)',
+              transition:   'transform 0.15s',
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)'; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ''; }}
+          >
             Upgrade to {requiredPlan} →
           </button>
-          <button onClick={() => router.push('/upgrade')}
-            style={{ background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 10, padding: '10px 18px', fontSize: 13, fontWeight: 600, color: '#1a56db', cursor: 'pointer' }}>
+          <button
+            onClick={() => router.push('/upgrade')}
+            style={{
+              background:   '#eff6ff',
+              border:       '1px solid #bfdbfe',
+              borderRadius: 11,
+              padding:      '11px 20px',
+              fontSize:     13,
+              fontWeight:   600,
+              color:        '#1a56db',
+              cursor:       'pointer',
+              fontFamily:   'inherit',
+            }}
+          >
             View plans
           </button>
         </div>
@@ -119,30 +163,127 @@ export default function PlanGate({ allowed, feature, description, requiredPlan =
   );
 }
 
-// ─── Inline lock button — replaces a button when feature is locked ────────────
-export function LockedButton({ label, requiredPlan = 'Pro', size = 'normal' }: {
-  label: string; requiredPlan?: string; size?: 'normal' | 'small';
+// ─── LimitWarning ─────────────────────────────────────────────────────────────
+// Inline banner shown when a user is approaching or has hit a plan limit.
+// Does NOT block the UI — just warns. Use inside form pages before the form.
+//
+// Usage:
+//   <LimitWarning gate={gate} noun="Shipments" />
+// ─────────────────────────────────────────────────────────────────────────────
+export function LimitWarning({
+  gate,
+  noun,
+}: {
+  gate: GateState;
+  noun: string;
 }) {
   const router = useRouter();
-  const isSmall = size === 'small';
+
+  if (!gate.nearLimit && !gate.atLimit) return null;
+
+  const isAt = gate.atLimit;
+
   return (
-    <button
-      onClick={() => router.push('/upgrade')}
-      title={`Upgrade to ${requiredPlan} to use ${label}`}
+    <div
       style={{
-        display: 'flex', alignItems: 'center', gap: 6,
-        background: '#f1f5f9', border: '1px solid #e2e8f0',
-        borderRadius: isSmall ? 8 : 9,
-        padding: isSmall ? '5px 10px' : '8px 16px',
-        fontSize: isSmall ? 11 : 13, fontWeight: 600,
-        color: '#94a3b8', cursor: 'pointer',
-        transition: 'all 0.12s',
+        display:      'flex',
+        alignItems:   'center',
+        gap:          12,
+        padding:      '12px 16px',
+        borderRadius: 12,
+        border:       `1px solid ${isAt ? '#fecaca' : '#fde68a'}`,
+        background:   isAt ? '#fef2f2' : '#fffbeb',
+        animation:    'nx-slideUp 0.25s ease both',
       }}
-      onMouseEnter={e => { const el = e.currentTarget; el.style.background = '#dbeafe'; el.style.color = '#1a56db'; el.style.borderColor = '#bfdbfe'; }}
-      onMouseLeave={e => { const el = e.currentTarget; el.style.background = '#f1f5f9'; el.style.color = '#94a3b8'; el.style.borderColor = '#e2e8f0'; }}
     >
-      🔒 {label}
-      <span style={{ fontSize: isSmall ? 9 : 10, background: '#e0e7ff', color: '#1a56db', padding: '1px 5px', borderRadius: 5, fontWeight: 700 }}>{requiredPlan}</span>
-    </button>
+      {/* Icon */}
+      <div style={{ flexShrink: 0 }}>
+        {isAt ? (
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#ef4444" strokeWidth="2" strokeLinecap="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        ) : (
+          <svg width="16" height="16" fill="#f59e0b" viewBox="0 0 24 24">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          </svg>
+        )}
+      </div>
+
+      {/* Text */}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: isAt ? '#b91c1c' : '#92400e' }}>
+          {isAt
+            ? `${noun} limit reached (${gate.used}/${gate.max})`
+            : `Approaching ${noun.toLowerCase()} limit — ${gate.used} of ${gate.max} used`}
+        </p>
+        <p style={{ margin: 0, fontSize: 12, color: isAt ? '#dc2626' : '#b45309', marginTop: 2 }}>
+          {isAt
+            ? 'Upgrade your plan to create more.'
+            : `${gate.max - gate.used} remaining on your current plan.`}
+        </p>
+      </div>
+
+      {/* CTA */}
+      <button
+        onClick={() => router.push('/upgrade')}
+        style={{
+          flexShrink:   0,
+          background:   isAt ? '#ef4444' : '#f59e0b',
+          color:        '#fff',
+          border:       'none',
+          borderRadius: 8,
+          padding:      '7px 14px',
+          fontSize:     12,
+          fontWeight:   700,
+          cursor:       'pointer',
+          fontFamily:   'inherit',
+          whiteSpace:   'nowrap',
+        }}
+      >
+        Upgrade →
+      </button>
+    </div>
+  );
+}
+
+// ─── FeatureTag ───────────────────────────────────────────────────────────────
+// Small inline badge showing which plan unlocks a feature.
+// Use next to feature names in settings or pricing tables.
+//
+// Usage:  <FeatureTag plan="Pro" />
+// ─────────────────────────────────────────────────────────────────────────────
+export function FeatureTag({ plan }: { plan: string }) {
+  const colors: Record<string, { bg: string; text: string; border: string }> = {
+    Pro:        { bg: '#eff6ff', text: '#1a56db', border: '#bfdbfe' },
+    Basic:      { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0' },
+    Enterprise: { bg: '#f5f3ff', text: '#6d28d9', border: '#e9d5ff' },
+  };
+  const c = colors[plan] ?? colors.Pro;
+
+  return (
+    <span
+      style={{
+        fontSize:     10,
+        fontWeight:   700,
+        padding:      '2px 8px',
+        borderRadius: 100,
+        background:   c.bg,
+        color:        c.text,
+        border:       `1px solid ${c.border}`,
+        letterSpacing:'0.04em',
+        textTransform:'uppercase',
+        display:      'inline-flex',
+        alignItems:   'center',
+        gap:          4,
+      }}
+    >
+      <svg width="9" height="9" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+        <rect x="3" y="11" width="18" height="11" rx="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      {plan}
+    </span>
   );
 }
