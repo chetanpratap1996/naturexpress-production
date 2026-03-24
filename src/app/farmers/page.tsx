@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 interface Farmer {
   id: string;
   farmer_name: string;
-  satellite_status: string;
+  satellite_status: 'pending' | 'compliant' | 'risk' | 'failed';
   deforestation_detected: boolean;
   satellite_checked_at: string | null;
   gps_latitude: number;
