@@ -232,7 +232,7 @@ export default function FarmersPage() {
               farmers={filtered}
               height={500}
               selectedFarmerId={selectedFarmer?.id ?? null}
-              onFarmerClick={(f: Farmer) => setSelectedFarmer(f)}
+              onFarmerClick={(f) => setSelectedFarmer(f as Farmer)}
             />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
