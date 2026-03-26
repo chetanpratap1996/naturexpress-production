@@ -239,7 +239,7 @@ export default function FarmersPage() {
             <SatelliteStatusCard
               farmers={farmers}
               loading={farmersLoading}
-              lastUpdate={lastUpdate}
+              lastUpdate={lastUpdate?.toISOString() ?? null}
               onRunChecks={runAllChecks}
               runningChecks={runningChecks}
             />
