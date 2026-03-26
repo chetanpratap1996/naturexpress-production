@@ -1,295 +1,263 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/AppContext';
-import { supabase } from '@/lib/supabase';
+import { useState, useEffect } from 'react';
+import { createClient } from '@supabase/supabase-js';
 
-// ─── DB schema: suppliers table columns ──────────────────────────────────────
-// id, user_id, name, country, product_type, contact_person, email, phone,
-// risk_tag, notes, created_at, updated_at, deleted_at
-// NOTE: AppContext.addSupplier maps JS camelCase → DB snake_case
-
-// ─── SVG Icons ────────────────────────────────────────────────────────────────
-const IcoSearch  = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
-const IcoPlus    = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
-const IcoTrash   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>;
-const IcoUsers   = () => <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
-const IcoClose   = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
-
-const RISK_COLORS: Record<string, [string, string]> = {
-  Low:    ['#dcfce7', '#15803d'],
-  Medium: ['#fef3c7', '#92400e'],
-  High:   ['#fee2e2', '#b91c1c'],
-};
-
-interface SupplierRow {
-  id: string;
-  name: string;
-  country: string | null;
-  product_type: string | null;
-  contact_person: string | null;
-  email: string | null;
-  phone: string | null;
-  risk_tag: string | null;
-  notes: string | null;
-  created_at: string;
+function getSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 }
 
-const Skel = ({ h = 14, w = '100%' }: { h?: number; w?: string }) => (
-  <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e4eaf4 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
-);
+const pageStyle: React.CSSProperties = {
+  marginLeft: 'var(--nx-ml, 0px)',
+  marginTop: 'var(--nx-mt, 0px)',
+  width: 'var(--nx-w, 100%)',
+  minHeight: '100vh',
+};
 
-export default function SuppliersPage() {
-  const router = useRouter();
-  const { user, loading } = useApp();
-  const [suppliers, setSuppliers] = useState<SupplierRow[]>([]);
-  const [busy, setBusy]       = useState(true);
-  const [search, setSearch]   = useState('');
-  const [showAdd, setShowAdd] = useState(false);
-  const [saving, setSaving]   = useState(false);
-  const [error, setError]     = useState<string | null>(null);
-  const [form, setForm]       = useState({
-    name: '', country: 'India', product_type: 'Coffee',
-    contact_person: '', email: '', phone: '', risk_tag: 'Low', notes: '',
-  });
+export default function LoginPage() {
+  const [email, setEmail]       = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw]     = useState(false);
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState<string | null>(null);
+  const [mode, setMode]         = useState<'login' | 'reset'>('login');
+  const [resetSent, setResetSent] = useState(false);
 
-  useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
+  useEffect(() => {
+    getSupabase().auth.getSession().then(({ data: { session } }) => {
+      if (session) window.location.replace('/dashboard');
+    });
+  }, []);
 
-  async function loadSuppliers() {
-    if (!user?.id) return;
-    setBusy(true);
-    const { data } = await supabase
-      .from('suppliers')
-      .select('id,name,country,product_type,contact_person,email,phone,risk_tag,notes,created_at')
-      .eq('user_id', user.id)
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false });
-    setSuppliers((data ?? []) as SupplierRow[]);
-    setBusy(false);
-  }
+  useEffect(() => {
+    const id = 'nx-escape';
+    if (!document.getElementById(id)) {
+      const s = document.createElement('style');
+      s.id = id;
+      s.textContent = `
+        @media (max-width:1023px){:root{--nx-mt:-56px;--nx-ml:0px;--nx-w:100vw}}
+        @media (min-width:1024px){:root{--nx-mt:0px;--nx-ml:-220px;--nx-w:calc(100% + 220px)}}
+      `;
+      document.head.appendChild(s);
+    }
+    return () => { document.getElementById(id)?.remove(); };
+  }, []);
 
-  useEffect(() => { loadSuppliers(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-    setForm(p => ({ ...p, [k]: e.target.value }));
-
-  async function handleAdd(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.name.trim()) { setError('Supplier name is required'); return; }
-    if (!user?.id) return;
-    const uid = user.id;
-    setSaving(true); setError(null);
+    if (!email.trim() || !password) { setError('Please enter your email and password'); return; }
+    setLoading(true); setError(null);
     try {
-      const { error: err } = await supabase.from('suppliers').insert({
-        user_id:        uid,
-        name:           form.name.trim(),
-        country:        form.country || null,
-        product_type:   form.product_type || null,
-        contact_person: form.contact_person || null,
-        email:          form.email || null,
-        phone:          form.phone || null,
-        risk_tag:       form.risk_tag,
-        notes:          form.notes || null,
-      });
+      const { error: err } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
       if (err) throw err;
-      setShowAdd(false);
-      setForm({ name: '', country: 'India', product_type: 'Coffee', contact_person: '', email: '', phone: '', risk_tag: 'Low', notes: '' });
-      loadSuppliers();
-    } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to add supplier'); }
-    finally { setSaving(false); }
+      window.location.replace('/dashboard');
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Login failed';
+      setError(msg.includes('Invalid login') || msg.includes('invalid') ? 'Incorrect email or password.' : msg);
+    } finally { setLoading(false); }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Remove this supplier?')) return;
-    await supabase.from('suppliers').update({ deleted_at: new Date().toISOString() }).eq('id', id);
-    setSuppliers(prev => prev.filter(s => s.id !== id));
+  async function handleReset(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim()) { setError('Enter your email address first'); return; }
+    setLoading(true); setError(null);
+    try {
+      const { error: err } = await getSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/reset` });
+      if (err) throw err;
+      setResetSent(true);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Password reset failed.');
+    } finally { setLoading(false); }
   }
-
-  const filtered = suppliers.filter(s =>
-    !search ||
-    s.name.toLowerCase().includes(search.toLowerCase()) ||
-    (s.country ?? '').toLowerCase().includes(search.toLowerCase()) ||
-    (s.contact_person ?? '').toLowerCase().includes(search.toLowerCase())
-  );
 
   const inp: React.CSSProperties = {
-    width: '100%', padding: '10px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10,
-    fontSize: 13, color: '#0f172a', background: '#f8fafc', outline: 'none',
-    fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s',
+    width: '100%', padding: '12px 16px', border: '1.5px solid #e2e8f0', borderRadius: 12,
+    fontSize: 14, color: '#0f172a', background: '#f8fafc', outline: 'none',
+    transition: 'all 0.15s', fontFamily: 'inherit', boxSizing: 'border-box',
   };
-  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; };
-  const focusOut = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
-  const lbl: React.CSSProperties = { display: 'block', fontSize: 11, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 7 };
-  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
-
-  if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
-      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
-    </div>
-  );
-  if (!user) return null;
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; };
+  const focusOut = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; e.target.style.boxShadow = 'none'; };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ ...pageStyle, display: 'flex', background: 'linear-gradient(135deg,#f0f4ff 0%,#e8eeff 50%,#f0f6ff 100%)', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
-      {/* Add supplier modal */}
-      {showAdd && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', padding: 16 }}>
-          <div style={{ width: '100%', maxWidth: 520, background: '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 24px 80px rgba(0,0,0,0.2)' }}>
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Add supplier</h2>
-              <button onClick={() => { setShowAdd(false); setError(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: 4 }}><IcoClose /></button>
-            </div>
-            <form onSubmit={handleAdd}>
-              <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#b91c1c' }}>{error}</div>}
-                <div>
-                  <label style={lbl}>Supplier name <span style={{ color: '#ef4444' }}>*</span></label>
-                  <input style={inp} value={form.name} onChange={set('name')} onFocus={focusIn} onBlur={focusOut} placeholder="e.g. Coorg Farmers Cooperative" autoFocus />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <div>
-                    <label style={lbl}>Country</label>
-                    <input style={inp} value={form.country} onChange={set('country')} onFocus={focusIn} onBlur={focusOut} placeholder="India" />
-                  </div>
-                  <div>
-                    <label style={lbl}>Product type</label>
-                    <select style={{ ...inp, appearance: 'none' }} value={form.product_type} onChange={set('product_type')} onFocus={focusIn} onBlur={focusOut}>
-                      {['Coffee','Cocoa','Soy','Palm Oil','Timber','Rubber','Other'].map(t => <option key={t}>{t}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={lbl}>Contact person</label>
-                    <input style={inp} value={form.contact_person} onChange={set('contact_person')} onFocus={focusIn} onBlur={focusOut} placeholder="Rajesh Kumar" />
-                  </div>
-                  <div>
-                    <label style={lbl}>Risk level</label>
-                    <select style={{ ...inp, appearance: 'none' }} value={form.risk_tag} onChange={set('risk_tag')} onFocus={focusIn} onBlur={focusOut}>
-                      {['Low','Medium','High'].map(r => <option key={r}>{r}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={lbl}>Email</label>
-                    <input style={inp} type="email" value={form.email} onChange={set('email')} onFocus={focusIn} onBlur={focusOut} placeholder="supplier@company.com" />
-                  </div>
-                  <div>
-                    <label style={lbl}>Phone</label>
-                    <input style={inp} value={form.phone} onChange={set('phone')} onFocus={focusIn} onBlur={focusOut} placeholder="+91 98765 43210" />
-                  </div>
-                </div>
-                <div>
-                  <label style={lbl}>Notes</label>
-                  <textarea style={{ ...inp, resize: 'none', lineHeight: 1.5 } as React.CSSProperties} rows={2} value={form.notes} onChange={set('notes')} onFocus={focusIn} onBlur={focusOut} placeholder="Any notes about this supplier…" />
-                </div>
+      {/* ── Brand panel — desktop only ──────────────────────────── */}
+      <div id="nx-brand-panel" style={{ flex: '0 0 420px', background: 'linear-gradient(155deg,#0d1f4e 0%,#162d75 40%,#1e3fa3 80%,#2563eb 100%)', padding: '48px 40px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.04) 1.5px,transparent 1.5px)', backgroundSize: '32px 32px', pointerEvents: 'none' }} />
+        <div style={{ position: 'absolute', top: '-10%', right: '-15%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle,rgba(96,165,250,0.2) 0%,transparent 65%)', pointerEvents: 'none' }} />
+        <div style={{ position: 'absolute', bottom: '-10%', left: '-10%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle,rgba(52,211,153,0.1) 0%,transparent 65%)', pointerEvents: 'none' }} />
+
+        <div style={{ position: 'relative' }}>
+          <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginBottom: 48, textDecoration: 'none' }}>
+            <img src="/images/NatureXpress _EUDR_logo.png" alt="NatureXpress EUDR"
+              style={{ height: 40, filter: 'brightness(0) invert(1)', opacity: 0.95 }}
+              onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+            />
+          </a>
+          <h2 style={{ fontFamily: "'Outfit',system-ui,sans-serif", fontSize: 28, fontWeight: 800, color: '#fff', lineHeight: 1.2, letterSpacing: '-0.03em', margin: '0 0 16px' }}>
+            EUDR compliance<br />made simple
+          </h2>
+          <p style={{ fontSize: 15, color: '#bfdbfe', lineHeight: 1.7, margin: '0 0 40px' }}>
+            Satellite-verified due diligence for Indian coffee exporters. Generate TRACES NT-ready DDS in 48 hours.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {[{ icon: '🛰️', text: 'Sentinel-2 satellite verification' }, { icon: '📋', text: 'Auto-generate TRACES NT XML' }, { icon: '⚡', text: 'From CSV to DDS in 48 hours' }, { icon: '✅', text: '98.6% compliance rate' }].map(item => (
+              <div key={item.text} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ width: 32, height: 32, borderRadius: 9, background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>{item.icon}</div>
+                <span style={{ fontSize: 13, color: '#bfdbfe', fontWeight: 500 }}>{item.text}</span>
               </div>
-              <div style={{ padding: '14px 24px', background: '#f8fafc', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                <button type="button" onClick={() => { setShowAdd(false); setError(null); }}
-                  style={{ padding: '9px 18px', background: 'none', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#64748b', cursor: 'pointer', fontFamily: 'inherit' }}>
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving}
-                  style={{ padding: '9px 22px', background: saving ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 10px rgba(26,86,219,0.3)' }}>
-                  {saving ? 'Adding…' : 'Add supplier'}
-                </button>
-              </div>
-            </form>
+            ))}
           </div>
         </div>
-      )}
 
-      {/* Topbar */}
-      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
-        <div>
-          <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Suppliers</h1>
-          <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{suppliers.length} suppliers in your supply chain</p>
+        <div style={{ position: 'relative', paddingTop: 32, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+          <p style={{ fontSize: 11, color: '#60a5fa', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 10px' }}>Trusted by Indian exporters</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {['Karnataka','Kerala','Coorg','Chikmagalur'].map(r => (
+              <span key={r} style={{ fontSize: 11, color: '#93c5fd', background: 'rgba(255,255,255,0.08)', padding: '4px 10px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.12)' }}>{r}</span>
+            ))}
+          </div>
         </div>
-        <button onClick={() => setShowAdd(true)}
-          style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(26,86,219,0.28)' }}>
-          <IcoPlus /> Add supplier
-        </button>
-      </header>
+      </div>
 
-      <div style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* ── Form panel ──────────────────────────────────────────── */}
+      <div id="nx-login-wrap" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(16px,4vw,48px)' }}>
+        <div style={{ width: '100%', maxWidth: 420 }}>
 
-        {/* Search bar */}
-        <div style={{ position: 'relative', maxWidth: 320 }}>
-          <div style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}><IcoSearch /></div>
-          <input
-            type="text" placeholder="Search suppliers…" value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ ...inp, paddingLeft: 38, width: 320 }}
-            onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; }}
-            onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; }}
-          />
-        </div>
+          {/* Mobile logo */}
+          <div id="nx-mobile-logo" style={{ textAlign: 'center', marginBottom: 32, display: 'none' }}>
+            <a href="/"><img src="/images/NatureXpress _EUDR_logo.png" alt="NatureXpress EUDR" style={{ height: 36, objectFit: 'contain' }} /></a>
+          </div>
 
-        {/* Table */}
-        <div style={{ ...C, overflow: 'hidden' }}>
-          {busy ? (
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {[1,2,3,4].map(i => <Skel key={i} h={44} />)}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div style={{ padding: '60px 24px', textAlign: 'center' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}><IcoUsers /></div>
-              <p style={{ fontSize: 14, fontWeight: 600, color: '#374151', margin: '0 0 6px' }}>
-                {search ? 'No suppliers match your search' : 'No suppliers yet'}
-              </p>
-              <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 18px' }}>Add your coffee suppliers for EUDR supply chain tracking</p>
-              {!search && (
-                <button onClick={() => setShowAdd(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                  <IcoPlus /> Add first supplier
-                </button>
-              )}
+          {resetSent ? (
+            <div style={{ textAlign: 'center', background: '#fff', borderRadius: 20, padding: 40, boxShadow: '0 4px 40px rgba(0,0,0,0.08)', border: '1px solid #e2e8f0' }}>
+              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 28 }}>📧</div>
+              <h2 style={{ fontFamily: "'Outfit',system-ui,sans-serif", fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 10px', letterSpacing: '-0.02em' }}>Check your email</h2>
+              <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.7, margin: '0 0 24px' }}>We sent a password reset link to<br /><strong style={{ color: '#0f172a' }}>{email}</strong></p>
+              <button onClick={() => { setResetSent(false); setMode('login'); setError(null); }}
+                style={{ padding: '10px 24px', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 10, fontSize: 14, fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
+                ← Back to login
+              </button>
             </div>
           ) : (
-            <>
-              {/* Table header */}
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr 80px 32px', padding: '10px 20px', background: '#fafbfd', borderBottom: '1px solid #f0f4ff', gap: 8 }}>
-                {['Supplier','Country','Type','Contact','Risk',''].map(h => (
-                  <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
-                ))}
+            <div id="nx-login-card" style={{ background: '#fff', borderRadius: 22, boxShadow: '0 4px 48px rgba(0,0,0,0.09),0 0 0 1px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+              <div style={{ padding: '28px 32px 0' }}>
+                <h1 style={{ fontFamily: "'Outfit',system-ui,sans-serif", fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.03em' }}>
+                  {mode === 'login' ? 'Welcome back' : 'Reset password'}
+                </h1>
+                <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 28px' }}>
+                  {mode === 'login'
+                    ? <><span>Don&apos;t have an account? </span><a href="/signup" style={{ color: '#1a56db', fontWeight: 600, textDecoration: 'none' }}>Sign up free →</a></>
+                    : "Enter your email and we'll send a reset link"}
+                </p>
               </div>
-              {/* Rows */}
-              {filtered.map(s => {
-                const [rBg, rFg] = RISK_COLORS[s.risk_tag ?? 'Low'] ?? RISK_COLORS.Low;
-                return (
-                  <div key={s.id}
-                    style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr 80px 32px', padding: '13px 20px', gap: 8, borderBottom: '1px solid #f8fafc', alignItems: 'center', transition: 'background 0.1s' }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: '0 0 1px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</p>
-                      {s.email && <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{s.email}</p>}
-                    </div>
-                    <span style={{ fontSize: 12, color: '#475569' }}>{s.country ?? '—'}</span>
-                    <span style={{ fontSize: 12, color: '#475569' }}>{s.product_type ?? '—'}</span>
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ fontSize: 12, color: '#374151', margin: '0 0 1px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.contact_person ?? '—'}</p>
-                      {s.phone && <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{s.phone}</p>}
-                    </div>
-                    <span style={{ display: 'inline-block', padding: '3px 10px', background: rBg, color: rFg, borderRadius: 20, fontSize: 11, fontWeight: 700 }}>{s.risk_tag ?? 'Low'}</span>
-                    <button onClick={() => handleDelete(s.id)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#cbd5e1', padding: 4, display: 'flex', alignItems: 'center', transition: 'color 0.15s' }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#ef4444'; }}
-                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#cbd5e1'; }}>
-                      <IcoTrash />
-                    </button>
+              <div style={{ padding: '0 32px 32px' }}>
+                {error && (
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '12px 14px', marginBottom: 20 }}>
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#ef4444" strokeWidth="2" style={{ flexShrink: 0, marginTop: 1 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span style={{ fontSize: 13, color: '#b91c1c', lineHeight: 1.5 }}>{error}</span>
                   </div>
-                );
-              })}
-            </>
+                )}
+                <form onSubmit={mode === 'login' ? handleLogin : handleReset} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#374151', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>Work email</label>
+                    <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+                      placeholder="you@company.com" autoComplete="email" autoFocus
+                      style={inp} onFocus={focusIn} onBlur={focusOut} />
+                  </div>
+                  {mode === 'login' && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: '#374151', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Password</label>
+                        <button type="button" onClick={() => { setMode('reset'); setError(null); }}
+                          style={{ fontSize: 12, color: '#1a56db', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
+                          Forgot password?
+                        </button>
+                      </div>
+                      <div style={{ position: 'relative' }}>
+                        <input type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+                          placeholder="••••••••" autoComplete="current-password"
+                          style={{ ...inp, paddingRight: 48 }} onFocus={focusIn} onBlur={focusOut} />
+                        <button type="button" onClick={() => setShowPw(p => !p)}
+                          style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', padding: 4 }}>
+                          {showPw
+                            ? <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            : <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                          }
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <button type="submit" disabled={loading}
+                    style={{ padding: '14px', background: loading ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: loading ? 'wait' : 'pointer', fontFamily: 'inherit', boxShadow: loading ? 'none' : '0 4px 20px rgba(26,86,219,0.4)', transition: 'all 0.15s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 4 }}
+                    onMouseEnter={e => { if (!loading) (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = ''; }}>
+                    {loading
+                      ? <><div style={{ width: 18, height: 18, border: '2.5px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /> {mode === 'login' ? 'Signing in…' : 'Sending…'}</>
+                      : mode === 'login' ? 'Sign in to Dashboard →' : 'Send reset link →'}
+                  </button>
+                  {mode === 'reset' && (
+                    <button type="button" onClick={() => { setMode('login'); setError(null); }}
+                      style={{ padding: '12px', background: 'none', border: '1px solid #e2e8f0', borderRadius: 12, fontSize: 14, fontWeight: 600, color: '#64748b', cursor: 'pointer', fontFamily: 'inherit' }}>
+                      ← Back to login
+                    </button>
+                  )}
+                </form>
+              </div>
+              <div style={{ padding: '16px 32px', background: '#f8fafc', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>New to NatureXpress?{' '}<a href="/signup" style={{ color: '#1a56db', fontWeight: 700, textDecoration: 'none' }}>Create free account</a></p>
+                <div style={{ display: 'flex', gap: 12 }}>
+                  {['🔒 AES-256','🛡️ GDPR'].map(t => <span key={t} style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>{t}</span>)}
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>
 
+      {/* ══ ENTERPRISE RESPONSIVE CSS — 5 breakpoints ═══════════ */}
       <style>{`
-        @keyframes nx-spin    { to { transform: rotate(360deg); } }
-        @keyframes nx-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+        @keyframes nx-spin { to { transform: rotate(360deg); } }
         * { box-sizing: border-box; }
+
+        /* 1280px+ large desktop */
+        @media (min-width: 1280px) {
+          #nx-brand-panel { flex: 0 0 480px !important; }
+        }
+
+        /* 768–1023px tablet landscape: hide brand panel */
+        @media (max-width: 1023px) {
+          #nx-brand-panel { display: none !important; }
+          #nx-mobile-logo { display: block !important; }
+          #nx-login-wrap  { padding: 32px 24px !important; }
+        }
+
+        /* 640–767px tablet portrait */
+        @media (max-width: 767px) {
+          #nx-brand-panel { display: none !important; }
+          #nx-mobile-logo { display: block !important; }
+          #nx-login-wrap  { padding: 24px 16px !important; }
+        }
+
+        /* 480–639px large phone */
+        @media (max-width: 639px) {
+          #nx-login-wrap  { padding: 20px 14px !important; align-items: flex-start !important; padding-top: 28px !important; }
+          #nx-login-card  { border-radius: 16px !important; }
+          #nx-login-card > div:first-child { padding: 22px 20px 0 !important; }
+          #nx-login-card > div:nth-child(2) { padding: 0 20px 24px !important; }
+          #nx-login-card > div:last-child   { padding: 12px 20px !important; }
+        }
+
+        /* 320–479px small phone (iPhone SE, Galaxy A) */
+        @media (max-width: 479px) {
+          #nx-login-wrap  { padding: 16px 12px !important; }
+          #nx-login-card > div:first-child { padding: 20px 16px 0 !important; }
+          #nx-login-card > div:nth-child(2) { padding: 0 16px 20px !important; }
+          #nx-login-card > div:last-child   { padding: 12px 16px !important; flex-direction: column !important; }
+        }
       `}</style>
     </div>
   );
