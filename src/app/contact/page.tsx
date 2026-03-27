@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Footer from '@/components/Footer';
+import Footer from '@/components/LegalFooter';
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle } from 'lucide-react';
 
 export default function ContactPage() {
@@ -57,9 +57,11 @@ export default function ContactPage() {
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <button onClick={() => router.push('/')}>
             <img
-              src="/images/naturexpress logo 200-60.png"
+              src="/images/naturexpress-eudr-logo.png"
               alt="NatureXpress"
-              className="h-12 w-auto"
+              width={160}
+              height={39}
+              className="h-10 w-auto"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = 'none';
                 const next = e.currentTarget.nextElementSibling as HTMLElement;
@@ -135,9 +137,9 @@ export default function ContactPage() {
                   <div>
                     <h3 className="font-bold text-gray-900 mb-1">Office Address</h3>
                     <p className="text-gray-600 text-sm">
-                      NatureXpress<br />
-                      Bengaluru, Karnataka<br />
-                      India - 560001
+                      Pratwi Solutions Pvt. Ltd.<br />
+                      Vijay Nagar, Indore<br />
+                      Madhya Pradesh 452010, India
                     </p>
                   </div>
                 </div>

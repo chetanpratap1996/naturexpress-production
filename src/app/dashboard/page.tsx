@@ -6,6 +6,7 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { Shipment } from '@/types';
 import OnboardingWizard from '@/components/OnboardingWizard';
+import AnimatedNumber from '@/components/AnimatedNumber';
 
 interface Stats {
   totalShipments: number; totalFarmers: number; compliantFarmers: number;
@@ -201,16 +202,18 @@ export default function DashboardPage() {
   const [monthly, setMonthly] = useState<{ label: string; value: number }[]>([]);
   const [busy, setBusy] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const [lim, setLim] = useState({ ms: 3, mf: 50, msat: 10, mdds: 3 });
 
   const load = useCallback(async () => {
     if (!user?.id) return;
     setBusy(true);
     try {
-      const [fRes, dRes, sRes, allS] = await Promise.all([
+      const [fRes, dRes, sRes, allS, limRes] = await Promise.all([
         supabase.from('shipment_farmers').select('satellite_status,land_area_hectares').eq('user_id', user.id).is('deleted_at', null),
         supabase.from('dds_submissions').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('deleted_at', null),
         supabase.from('shipments').select('*').eq('user_id', user.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(6),
         supabase.from('shipments').select('created_at').eq('user_id', user.id).is('deleted_at', null),
+        supabase.from('plan_limits').select('max_shipments,max_farmers_total,max_satellite_checks,max_dds').eq('plan', user.plan ?? 'Free').single(),
       ]);
       const f = fRes.data ?? [];
       setStats({
@@ -234,12 +237,15 @@ export default function DashboardPage() {
       for (let i = 5; i >= 0; i--) m[ML[(cm - i + 12) % 12]] = 0;
       (allS.data ?? []).forEach(s => { const d = new Date(s.created_at); const diff = (new Date().getFullYear() - d.getFullYear()) * 12 + new Date().getMonth() - d.getMonth(); if (diff >= 0 && diff < 6) { const lbl = ML[d.getMonth()]; if (lbl in m) m[lbl]++; } });
       setMonthly(Object.entries(m).map(([label, value]) => ({ label, value })));
+      if (limRes.data) {
+        setLim({ ms: limRes.data.max_shipments, mf: limRes.data.max_farmers_total, msat: limRes.data.max_satellite_checks, mdds: limRes.data.max_dds });
+      }
       setLastRefresh(new Date());
     } catch (e) { console.error(e); }
     finally { setBusy(false); }
   }, [user?.id, shipments.length]);
 
-  useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
+  useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
   useEffect(() => { load(); }, [load]);
 
   const compliancePct = useMemo(() => stats.totalFarmers > 0 ? Math.round((stats.compliantFarmers / stats.totalFarmers) * 100) : 0, [stats.totalFarmers, stats.compliantFarmers]);
@@ -264,14 +270,6 @@ export default function DashboardPage() {
   const [planBg, planFg] = planBadge[user.plan] ?? planBadge.Free;
   const plan = user.plan ?? 'Free';
 
-  // Plan limits mirroring plan_limits DB table
-  const LIMITS: Record<string, { ms: number; mf: number; msat: number; mdds: number }> = {
-    Free:       { ms: 3,   mf: 50,   msat: 10,  mdds: 3   },
-    Basic:      { ms: 20,  mf: 300,  msat: 100, mdds: 20  },
-    Pro:        { ms: 200, mf: 5000, msat: 999, mdds: 200 },
-    Enterprise: { ms: 999, mf: 9999, msat: 999, mdds: 999 },
-  };
-  const lim = LIMITS[plan] ?? LIMITS.Free;
   const satChecksUsed = stats.compliantFarmers + stats.riskFarmers + stats.failedFarmers;
 
   return (
@@ -313,7 +311,7 @@ export default function DashboardPage() {
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
               <img
-                src="/images/NatureXpress _EUDR_logo.png"
+                src="/images/naturexpress-eudr-logo.png"
                 alt="NatureXpress"
                 style={{ height: 32, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)' }}
                 onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
@@ -377,10 +375,10 @@ export default function DashboardPage() {
         {/* ══ 3. KPI CARDS ═════════════════════════════════════════ */}
         <div id="nx-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
           {[
-            { label: 'Total Shipments', val: stats.totalShipments, sub: 'Active exports',                    IconEl: <ShipIcon />,                                   accent: '#eff6ff', trend: weekTrend, trendColor: '#1a56db', href: '/shipments/list' },
-            { label: 'Farmers',         val: stats.totalFarmers,   sub: `${stats.totalLandHa} ha land area`, IconEl: <LeafIcon />,                                   accent: '#f0fdf4', trend: [],        trendColor: '#16a34a', href: '/farmers' },
-            { label: 'DDS Submitted',   val: stats.totalDDS,       sub: 'EU filings',                        IconEl: <GlobeIcon />,                                  accent: '#faf5ff', trend: [],        trendColor: '#7c3aed', href: '/dds' },
-            { label: 'Compliance Rate', val: stats.totalFarmers === 0 ? '—' : `${compliancePct}%`, sub: stats.riskFarmers > 0 ? `${stats.riskFarmers} plots at risk` : '✓ All verified', IconEl: <TrendIcon color={compliancePct >= 80 ? '#16a34a' : '#dc2626'} />, accent: compliancePct >= 80 ? '#f0fdf4' : '#fef2f2', trend: [], trendColor: '#16a34a', href: undefined },
+            { label: 'Total Shipments', numVal: stats.totalShipments, sub: 'Active exports',                    IconEl: <ShipIcon />,                                   accent: '#eff6ff', trend: weekTrend, trendColor: '#1a56db', href: '/shipments/list' },
+            { label: 'Farmers',         numVal: stats.totalFarmers,   sub: `${stats.totalLandHa} ha land area`, IconEl: <LeafIcon />,                                   accent: '#f0fdf4', trend: [],        trendColor: '#16a34a', href: '/farmers' },
+            { label: 'DDS Submitted',   numVal: stats.totalDDS,       sub: 'EU filings',                        IconEl: <GlobeIcon />,                                  accent: '#faf5ff', trend: [],        trendColor: '#7c3aed', href: '/dds' },
+            { label: 'Compliance Rate', numVal: compliancePct, suffix: '%', noAnimate: stats.totalFarmers === 0, sub: stats.riskFarmers > 0 ? `${stats.riskFarmers} plots at risk` : '✓ All verified', IconEl: <TrendIcon color={compliancePct >= 80 ? '#16a34a' : '#dc2626'} />, accent: compliancePct >= 80 ? '#f0fdf4' : '#fef2f2', trend: [], trendColor: '#16a34a', href: undefined },
           ].map(card => (
             <div key={card.label}
               onClick={() => card.href && router.push(card.href)}
@@ -394,7 +392,9 @@ export default function DashboardPage() {
               {busy
                 ? <><Skel h={28} w="55%" r={6}/><div style={{marginTop:6}}><Skel h={11} w="80%" r={4}/></div></>
                 : <>
-                  <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 800, color: '#0f172a', lineHeight: 1, letterSpacing: '-0.02em' }}>{card.val}</p>
+                  <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 800, color: '#0f172a', lineHeight: 1, letterSpacing: '-0.02em' }}>
+                    {card.noAnimate ? '—' : <AnimatedNumber value={card.numVal} suffix={card.suffix} />}
+                  </p>
                   <p style={{ margin: '0 0 1px', fontSize: 12, fontWeight: 600, color: '#374151' }}>{card.label}</p>
                   <p style={{ margin: '0 0 8px', fontSize: 11, color: '#94a3b8' }}>{card.sub}</p>
                   {card.trend.length > 0 && <Sparkline values={card.trend} color={card.trendColor} />}

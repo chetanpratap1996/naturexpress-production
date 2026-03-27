@@ -1,344 +1,308 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import Footer from '@/components/Footer';
+import LegalFooter from '@/components/LegalFooter';
+import LegalHeader from '@/components/LegalHeader';
 
+// ─── Reusable components ───────────────────────────────────────────────────────
+function SectionBadge({ label, color, bg, border }: { label: string; color: string; bg: string; border: string }) {
+  return (
+    <div style={{ display: 'inline-block', fontSize: 10, fontWeight: 700, color, background: bg, border: `1px solid ${border}`, borderRadius: 100, padding: '4px 14px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase' as const, fontFamily: 'Inter,sans-serif' }}>
+      {label}
+    </div>
+  );
+}
+
+function CheckItem({ text, color = '#059669' }: { text: string; color?: string }) {
+  return (
+    <li style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', background: '#f0fdf4', borderRadius: 9, fontSize: 13, color: '#166534', listStyle: 'none' }}>
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}><polyline points="20 6 9 17 4 12"/></svg>
+      {text}
+    </li>
+  );
+}
+
+// ─── Page ──────────────────────────────────────────────────────────────────────
 export default function PrivacyPage() {
-  const router = useRouter();
-  const lastUpdated = 'February 17, 2026';
+  const LAST_UPDATED = 'March 28, 2026';
+
+  const AT_A_GLANCE = [
+    { icon: '🔒', title: 'AES-256 Encrypted', desc: 'Data encrypted at rest · TLS 1.3 in transit' },
+    { icon: '🚫', title: 'Never Sold', desc: 'Your data is never sold or shared for marketing' },
+    { icon: '🇮🇳', title: 'India-hosted', desc: 'AWS ap-south-1 (Mumbai) primary storage' },
+    { icon: '✓', title: 'Your Rights', desc: 'Access, export, or delete your data anytime' },
+  ];
+
+  const USE_CASES = [
+    { title: 'Service Delivery', desc: 'Satellite verification, DDS generation, TRACES NT XML' },
+    { title: 'Account Management', desc: 'Authentication, plan enforcement, usage metering' },
+    { title: 'Communication', desc: 'Transaction emails, compliance updates, invoices' },
+    { title: 'Legal Compliance', desc: 'GST invoicing, Indian tax records, regulatory obligations' },
+    { title: 'Security & Fraud', desc: 'Detecting unauthorised access, maintaining audit trails' },
+    { title: 'Platform Improvement', desc: 'Anonymised usage analytics to improve features' },
+  ];
+
+  const SUB_PROCESSORS = [
+    { name: 'Supabase',          role: 'Database, file storage, auth',   data: 'All platform data',             compliance: 'SOC 2 Type II · GDPR' },
+    { name: 'Razorpay',          role: 'Payment processing',              data: 'Transaction data only',         compliance: 'PCI DSS L1 · RBI' },
+    { name: 'Resend',            role: 'Transactional email delivery',    data: 'Email addresses + content',     compliance: 'GDPR compliant' },
+    { name: 'Vercel',            role: 'Platform hosting & CDN',          data: 'Server logs only',              compliance: 'SOC 2 · ISO 27001' },
+    { name: 'Anthropic (Claude)', role: 'AI advisory — Pro plan only',   data: 'Anonymised shipment context',   compliance: 'Enterprise DPA' },
+  ];
+
+  const RETENTION = [
+    { type: 'Account data',           period: 'Active account + 30 days post-termination' },
+    { type: 'Farmer & shipment data', period: '7 years (GST & Indian accounting obligation)' },
+    { type: 'Payment records',        period: '7 years (Income Tax Act requirement)' },
+    { type: 'Audit logs',             period: '3 years (security & compliance)' },
+    { type: 'Usage analytics',        period: 'Anonymised, retained indefinitely' },
+  ];
+
+  const RIGHTS = [
+    { right: 'Right to Access',      desc: 'Obtain a complete copy of all data we hold about you' },
+    { right: 'Right to Rectification', desc: 'Correct inaccurate or incomplete personal data' },
+    { right: 'Right to Erasure',     desc: 'Request deletion of your data (subject to retention obligations)' },
+    { right: 'Right to Portability', desc: 'Receive your data in machine-readable format (JSON / CSV)' },
+    { right: 'Right to Restrict',    desc: 'Limit processing while a dispute is under review' },
+    { right: 'Right to Object',      desc: 'Object to processing for legitimate interests or analytics' },
+  ];
+
+  const SECURITY_CHECKS = [
+    'TLS 1.3 encryption for all data in transit (HTTPS strictly enforced)',
+    'AES-256 encryption for all data at rest via Supabase',
+    'Row-level security (RLS) — no cross-tenant data access is possible',
+    'Passwords hashed with bcrypt (never stored in plaintext)',
+    'Immutable audit logs for all data access and modifications',
+    'No NatureXpress employee accesses user data without explicit authorisation and logging',
+  ];
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Header */}
-      <header className="bg-white border-b-2 border-gray-200 shadow-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <button onClick={() => router.push('/')}>
-            <img
-              src="/images/naturexpress logo 200-60.png"
-              alt="NatureXpress"
-              className="h-12 w-auto"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-                const next = e.currentTarget.nextElementSibling as HTMLElement;
-                if (next) next.classList.remove('hidden');
-              }}
-            />
-            <span className="hidden text-2xl font-bold text-blue-700">NatureXpress</span>
-          </button>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.push('/contact')}
-              className="text-gray-600 hover:text-blue-700 font-medium text-sm"
-            >
-              Contact Us
-            </button>
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="px-5 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors text-sm"
-            >
-              Go to Dashboard
-            </button>
-          </div>
-        </div>
-      </header>
+    <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', flexDirection: 'column', fontFamily: 'Inter,system-ui,sans-serif' }}>
+      <style>{`
+        .pr-subproc-row { display:grid; grid-template-columns:140px 1fr 1fr auto; gap:16px; align-items:center; padding:14px 20px; font-size:12px; }
+        @media(max-width:767px){ .pr-subproc-row { grid-template-columns:1fr 1fr; row-gap:6px; } }
+        @media(max-width:479px){ .pr-subproc-row { grid-template-columns:1fr; } }
+      `}</style>
+      <LegalHeader active="Privacy" />
 
-      <main className="flex-1">
-        {/* Hero */}
-        <div className="bg-gradient-to-br from-green-600 to-green-800 text-white py-16">
-          <div className="max-w-4xl mx-auto px-6 text-center">
-            <h1 className="text-4xl font-bold mb-4">Privacy Policy</h1>
-            <p className="text-green-100 text-lg">
-              How we collect, use, and protect your data
+      <main style={{ flex: 1 }}>
+
+        {/* ── Hero ── */}
+        <section style={{ background: 'linear-gradient(135deg,#064e3b 0%,#065f46 50%,#047857 100%)', padding: 'clamp(48px,7vw,80px) clamp(16px,4vw,48px)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.025) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px', pointerEvents: 'none' }} />
+          <div style={{ position: 'relative', maxWidth: 680, margin: '0 auto' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 100, padding: '5px 14px', marginBottom: 20 }}>
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#6ee7b7', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Privacy Policy</span>
+            </div>
+            <h1 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(30px,4.5vw,52px)', fontWeight: 900, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.04em', lineHeight: 1.08 }}>
+              Your data, protected<br />
+              <span style={{ background: 'linear-gradient(90deg,#6ee7b7,#34d399)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                by design
+              </span>
+            </h1>
+            <p style={{ fontSize: 'clamp(14px,1.6vw,16px)', color: '#a7f3d0', lineHeight: 1.75, margin: '0 0 8px', maxWidth: 520, marginLeft: 'auto', marginRight: 'auto' }}>
+              How NatureXpress collects, uses, and protects your data — plain English, no jargon.
             </p>
-            <p className="text-green-200 text-sm mt-3">
-              Last updated: {lastUpdated}
+            <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', margin: 0 }}>
+              Effective: {LAST_UPDATED} · Pratwi Solutions Private Limited
             </p>
           </div>
-        </div>
+        </section>
 
-        {/* Quick Summary */}
-        <div className="max-w-4xl mx-auto px-6 py-8">
-          <div className="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6">
-            <h3 className="font-bold text-gray-900 mb-3 text-lg">📋 Privacy at a Glance</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* ── At a glance strip ── */}
+        <section style={{ background: '#fff', borderBottom: '1px solid #f1f5f9', padding: 'clamp(20px,3vw,32px) clamp(16px,4vw,48px)' }}>
+          <div style={{ maxWidth: 960, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
+            {AT_A_GLANCE.map(item => (
+              <div key={item.title} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', background: '#f8fafc', borderRadius: 12, border: '1px solid #f1f5f9' }}>
+                <span style={{ fontSize: 20, flexShrink: 0 }}>{item.icon}</span>
+                <div>
+                  <p style={{ margin: '0 0 3px', fontSize: 12, fontWeight: 700, color: '#0f172a', fontFamily: 'Outfit,sans-serif' }}>{item.title}</p>
+                  <p style={{ margin: 0, fontSize: 11, color: '#64748b', lineHeight: 1.5 }}>{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── Main content ── */}
+        <div style={{ maxWidth: 960, margin: '0 auto', padding: 'clamp(40px,5vw,64px) clamp(16px,4vw,48px)' }}>
+
+          {/* 01 — Intro */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="01 · Introduction" color="#059669" bg="#ecfdf5" border="#a7f3d0" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>Scope & Applicability</h2>
+            <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 'clamp(20px,3vw,32px)', boxShadow: '0 1px 12px rgba(0,0,0,0.04)' }}>
+              <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.85, margin: '0 0 14px' }}>
+                <strong style={{ color: '#0f172a' }}>Pratwi Solutions Private Limited</strong> ("NatureXpress", "we", "us") operates the EUDR compliance platform at naturexpress.in. This Privacy Policy explains what data we collect, why we collect it, how we protect it, and the rights you hold over it.
+              </p>
+              <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.85, margin: 0 }}>
+                This policy aligns with India's <strong>Digital Personal Data Protection Act 2023 (DPDPA)</strong> and the <strong>Information Technology Act 2000</strong>, and references GDPR principles for EU-based users and their supply-chain data. It applies to all users of the platform.
+              </p>
+            </div>
+          </section>
+
+          {/* 02 — Data We Collect */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="02 · Data We Collect" color="#1a56db" bg="#eff6ff" border="#bfdbfe" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>What information we process</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {[
-                { icon: '🔒', title: 'Secure Storage', desc: 'All data encrypted at rest and in transit' },
-                { icon: '🚫', title: 'No Data Selling', desc: 'We never sell your data to third parties' },
-                { icon: '✓', title: 'Your Rights', desc: 'Access, export, or delete your data anytime' },
-              ].map((item, i) => (
-                <div key={i} className="text-center p-3">
-                  <div className="text-3xl mb-2">{item.icon}</div>
-                  <div className="font-semibold text-gray-900 text-sm">{item.title}</div>
-                  <div className="text-gray-600 text-xs mt-1">{item.desc}</div>
+                {
+                  color: '#1a56db', bg: '#eff6ff', title: 'Account & Business Information',
+                  items: ['Company name, registered address, and GSTIN', 'Contact person name, email address, and phone number', 'Subscription plan and billing history'],
+                },
+                {
+                  color: '#059669', bg: '#ecfdf5', title: 'Farmer Data — Uploaded by You',
+                  items: ['Farmer names and village / district / state details', 'GPS coordinates (latitude / longitude) and farm plot boundaries', 'Land area (hectares), crop type, and survey / plot numbers', 'Any additional fields included in your CSV upload'],
+                  note: 'Your responsibility: You must obtain lawful consent from farmers before uploading their personal data. NatureXpress acts as a data processor on your behalf.',
+                },
+                {
+                  color: '#7c3aed', bg: '#f5f3ff', title: 'Technical & Usage Data',
+                  items: ['Login timestamps, session tokens, and IP address (security purposes)', 'Features accessed and actions performed (platform improvement)', 'Browser type, device, and OS (debugging and compatibility)'],
+                },
+                {
+                  color: '#0ea5e9', bg: '#ecfeff', title: 'Payment Data',
+                  items: ['We do not store card or banking credentials — payments processed entirely by Razorpay', 'We receive from Razorpay: transaction ID, amount, status, and timestamp only'],
+                },
+              ].map(block => (
+                <div key={block.title} style={{ background: '#fff', borderRadius: 14, border: '1px solid #e8ecf4', padding: '20px 22px', boxShadow: '0 1px 6px rgba(0,0,0,0.03)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: block.color, flexShrink: 0 }} />
+                    <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a', fontFamily: 'Outfit,sans-serif' }}>{block.title}</p>
+                  </div>
+                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {block.items.map((item, i) => (
+                      <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, color: '#475569' }}>
+                        <span style={{ width: 5, height: 5, borderRadius: '50%', background: block.color, flexShrink: 0, marginTop: 6 }} />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  {block.note && (
+                    <div style={{ marginTop: 12, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 12px', fontSize: 12, color: '#92400e' }}>
+                      <strong>Note:</strong> {block.note}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+          </section>
 
-        {/* Content */}
-        <div className="max-w-4xl mx-auto px-6 pb-16">
-          <div className="bg-white rounded-2xl shadow-sm border-2 border-gray-100 p-10 space-y-10">
-
-            {/* Introduction */}
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">1. Introduction</h2>
-              <p className="text-gray-700 leading-relaxed">
-                NatureXpress ("we", "us", or "our") operates the EUDR compliance platform at eudr.naturexpress.in. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service.
-              </p>
-              <p className="text-gray-700 leading-relaxed mt-3">
-                We are committed to protecting your privacy and ensuring the security of your personal and business data. This policy complies with India's Information Technology Act 2000, IT (Amendment) Act 2008, and references GDPR principles for our EU-based users.
-              </p>
-            </section>
-
-            {/* Data Collection */}
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">2. Data We Collect</h2>
-              
-              <div className="space-y-6">
-                <div className="border-2 border-gray-100 rounded-xl p-5">
-                  <h3 className="font-bold text-gray-900 mb-3">📊 Account Information</h3>
-                  <ul className="space-y-2 text-gray-700 text-sm">
-                    {['Company name and registration details', 'Email address (used as login)', 'Phone number', 'Company address and GSTIN', 'Contact person name', 'Company logo (optional)'].map((item, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 bg-blue-600 rounded-full flex-shrink-0"></span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
+          {/* 03 — How We Use Your Data */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="03 · Data Usage" color="#7c3aed" bg="#f5f3ff" border="#ddd6fe" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>How we use your data</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
+              {USE_CASES.map((u, i) => (
+                <div key={u.title} style={{ background: '#fff', borderRadius: 14, border: '1px solid #e8ecf4', padding: '18px 20px', transition: 'all 0.2s' }}
+                  onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = '#ddd6fe'; el.style.boxShadow = '0 6px 24px rgba(124,58,237,0.08)'; el.style.transform = 'translateY(-2px)'; }}
+                  onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = '#e8ecf4'; el.style.boxShadow = ''; el.style.transform = ''; }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 8, background: '#f5f3ff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: '#7c3aed', fontFamily: 'Outfit,sans-serif' }}>0{i + 1}</span>
+                  </div>
+                  <p style={{ margin: '0 0 5px', fontWeight: 700, fontSize: 13, color: '#0f172a', fontFamily: 'Outfit,sans-serif' }}>{u.title}</p>
+                  <p style={{ margin: 0, fontSize: 12, color: '#64748b', lineHeight: 1.6 }}>{u.desc}</p>
                 </div>
+              ))}
+            </div>
+          </section>
 
-                <div className="border-2 border-gray-100 rounded-xl p-5">
-                  <h3 className="font-bold text-gray-900 mb-3">👨‍🌾 Farmer Data (Uploaded by You)</h3>
-                  <ul className="space-y-2 text-gray-700 text-sm">
-                    {['Farmer names and contact information', 'Village, district, and state details', 'GPS coordinates (latitude/longitude)', 'Land area in hectares', 'Plot and survey numbers', 'Crop type information'].map((item, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 bg-green-600 rounded-full flex-shrink-0"></span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="text-xs text-gray-500 mt-3 bg-yellow-50 p-2 rounded-lg">
-                    ⚠️ You are responsible for obtaining consent from farmers whose data you upload. NatureXpress processes this data on your behalf.
-                  </p>
+          {/* 04 — Sub-processors */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="04 · Sub-processors" color="#0ea5e9" bg="#ecfeff" border="#bae6fd" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>Trusted third-party providers</h2>
+            <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px', lineHeight: 1.7 }}>We use the following sub-processors to operate the platform. Each is bound by data processing agreements and independent security certifications.</p>
+            <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 12px rgba(0,0,0,0.04)' }}>
+              {SUB_PROCESSORS.map((s, i) => (
+                <div key={s.name} className="pr-subproc-row" style={{ borderBottom: i < SUB_PROCESSORS.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                  <span style={{ fontWeight: 700, color: '#0f172a', fontFamily: 'Outfit,sans-serif' }}>{s.name}</span>
+                  <span style={{ color: '#64748b' }}>{s.role}</span>
+                  <span style={{ color: '#64748b' }}>{s.data}</span>
+                  <span style={{ background: '#ecfdf5', color: '#059669', borderRadius: 6, padding: '3px 9px', fontWeight: 600, fontSize: 10, textAlign: 'center' as const, whiteSpace: 'nowrap' }}>{s.compliance}</span>
                 </div>
+              ))}
+            </div>
+          </section>
 
-                <div className="border-2 border-gray-100 rounded-xl p-5">
-                  <h3 className="font-bold text-gray-900 mb-3">💳 Payment Information</h3>
-                  <p className="text-gray-700 text-sm">
-                    Payment processing is handled entirely by PhonePe. We do not store any credit card, debit card, or banking information. We only receive transaction confirmation, payment ID, and amount from PhonePe.
-                  </p>
+          {/* 05 — Security */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="05 · Data Security" color="#059669" bg="#ecfdf5" border="#a7f3d0" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>How we protect your data</h2>
+            <ul style={{ margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {SECURITY_CHECKS.map((item, i) => <CheckItem key={i} text={item} />)}
+            </ul>
+          </section>
+
+          {/* 06 — Retention */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="06 · Retention" color="#b45309" bg="#fffbeb" border="#fde68a" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>How long we keep your data</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10 }}>
+              {RETENTION.map(r => (
+                <div key={r.type} style={{ background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', padding: '14px 16px' }}>
+                  <p style={{ margin: '0 0 5px', fontSize: 12, fontWeight: 700, color: '#0f172a', fontFamily: 'Outfit,sans-serif' }}>{r.type}</p>
+                  <p style={{ margin: 0, fontSize: 11, color: '#64748b', lineHeight: 1.55 }}>{r.period}</p>
                 </div>
+              ))}
+            </div>
+          </section>
 
-                <div className="border-2 border-gray-100 rounded-xl p-5">
-                  <h3 className="font-bold text-gray-900 mb-3">📱 Usage Data</h3>
-                  <ul className="space-y-2 text-gray-700 text-sm">
-                    {['Login timestamps and session data', 'Features accessed and actions taken', 'Browser type and device information', 'IP address (for security purposes)'].map((item, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 bg-purple-600 rounded-full flex-shrink-0"></span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
+          {/* 07 — Your Rights */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="07 · Your Rights" color="#059669" bg="#ecfdf5" border="#a7f3d0" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 8px', letterSpacing: '-0.02em' }}>Control your data</h2>
+            <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px' }}>
+              Email <a href="mailto:privacy@naturexpress.in" style={{ color: '#059669', fontWeight: 600 }}>privacy@naturexpress.in</a> to exercise any of these rights. We respond within 30 days.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10 }}>
+              {RIGHTS.map(item => (
+                <div key={item.right} style={{ background: '#fff', borderRadius: 12, border: '1px solid #d1fae5', padding: '14px 16px' }}>
+                  <p style={{ margin: '0 0 5px', fontSize: 12, fontWeight: 700, color: '#059669', fontFamily: 'Outfit,sans-serif' }}>{item.right}</p>
+                  <p style={{ margin: 0, fontSize: 11, color: '#64748b', lineHeight: 1.55 }}>{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 08 — GDPR */}
+          <section style={{ marginBottom: 56 }}>
+            <SectionBadge label="08 · GDPR & International Transfers" color="#1a56db" bg="#eff6ff" border="#bfdbfe" />
+            <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>For EU-based operators</h2>
+            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 14, padding: '20px 24px', fontSize: 13, lineHeight: 1.8, color: '#1e40af' }}>
+              NatureXpress processes personal data under the legal basis of <strong>contract performance</strong> and <strong>legitimate interests</strong>. International data transfers to Supabase (AWS Mumbai) comply with Standard Contractual Clauses (SCCs) under GDPR Chapter V. A Data Processing Agreement (DPA) is available on request at{' '}
+              <a href="mailto:privacy@naturexpress.in" style={{ color: '#1a56db', fontWeight: 600 }}>privacy@naturexpress.in</a>.
+            </div>
+          </section>
+
+          {/* Contact CTA */}
+          <section style={{ background: 'linear-gradient(135deg,#064e3b 0%,#065f46 100%)', borderRadius: 20, padding: 'clamp(28px,4vw,40px)', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.03) 1.5px, transparent 1.5px)', backgroundSize: '24px 24px', pointerEvents: 'none' }} />
+            <div style={{ position: 'relative' }}>
+              <h3 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 800, color: '#fff', fontFamily: 'Outfit,sans-serif' }}>Privacy questions?</h3>
+              <p style={{ margin: '0 0 20px', fontSize: 13, color: '#a7f3d0' }}>Our data protection team responds within 1 business day.</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+                {[
+                  { label: 'Privacy', value: 'privacy@naturexpress.in', href: 'mailto:privacy@naturexpress.in' },
+                  { label: 'DPO',     value: 'dpo@naturexpress.in',     href: 'mailto:dpo@naturexpress.in' },
+                  { label: 'Phone',   value: '+91 80771 70715',          href: 'tel:+918077170715' },
+                ].map(c => (
+                  <div key={c.label}>
+                    <p style={{ margin: '0 0 3px', fontSize: 10, fontWeight: 700, color: '#6ee7b7', textTransform: 'uppercase', letterSpacing: '0.1em' }}>{c.label}</p>
+                    <a href={c.href} style={{ fontSize: 13, color: '#d1fae5', textDecoration: 'none', fontWeight: 600 }}>{c.value}</a>
+                  </div>
+                ))}
+                <div>
+                  <p style={{ margin: '0 0 3px', fontSize: 10, fontWeight: 700, color: '#6ee7b7', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Registered Address</p>
+                  <p style={{ fontSize: 12, color: '#a7f3d0', margin: 0 }}>Pratwi Solutions Private Limited<br />Vijay Nagar, Indore, MP 452010, India</p>
                 </div>
               </div>
-            </section>
+            </div>
+          </section>
 
-            {/* How We Use Data */}
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">3. How We Use Your Data</h2>
-              <p className="text-gray-700 mb-4">We use your data solely for:</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[
-                  { icon: '🛰️', title: 'Satellite Verification', desc: 'Running GPS coordinates through satellite deforestation detection' },
-                  { icon: '📄', title: 'Document Generation', desc: 'Creating compliance PDFs and TRACES XML exports' },
-                  { icon: '📧', title: 'Email Notifications', desc: 'Sending shipment updates, invoices, and alerts' },
-                  { icon: '💰', title: 'Payment Processing', desc: 'Processing payments through PhonePe and generating invoices' },
-                  { icon: '🔧', title: 'Service Improvement', desc: 'Analyzing usage patterns to improve platform features' },
-                  { icon: '⚖️', title: 'Legal Compliance', desc: 'Meeting Indian tax, GST, and regulatory requirements' },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl">
-                    <span className="text-2xl">{item.icon}</span>
-                    <div>
-                      <div className="font-semibold text-gray-900 text-sm">{item.title}</div>
-                      <div className="text-gray-600 text-xs mt-1">{item.desc}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Third Party Services */}
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">4. Third-Party Services</h2>
-              <p className="text-gray-700 mb-4">
-                We use the following trusted third-party services to operate our platform:
-              </p>
-              <div className="space-y-4">
-                {[
-                  {
-                    name: 'Supabase',
-                    purpose: 'Database and file storage',
-                    data: 'All platform data',
-                    privacy: 'https://supabase.com/privacy',
-                    compliance: 'GDPR compliant, SOC 2 Type II certified',
-                  },
-                  {
-                    name: 'PhonePe',
-                    purpose: 'Payment processing',
-                    data: 'Payment transaction data',
-                    privacy: 'https://www.phonepe.com/privacy-policy',
-                    compliance: 'PCI DSS Level 1 certified, RBI regulated',
-                  },
-                  {
-                    name: 'Resend',
-                    purpose: 'Transactional email delivery',
-                    data: 'Email addresses and content',
-                    privacy: 'https://resend.com/privacy',
-                    compliance: 'GDPR compliant',
-                  },
-                  {
-                    name: 'Vercel',
-                    purpose: 'Platform hosting and CDN',
-                    data: 'Server logs and performance metrics',
-                    privacy: 'https://vercel.com/legal/privacy-policy',
-                    compliance: 'SOC 2 Type II, ISO 27001',
-                  },
-                ].map((service, i) => (
-                  <div key={i} className="border-2 border-gray-100 rounded-xl p-5">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-bold text-gray-900">{service.name}</h3>
-                      <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-semibold">
-                        {service.compliance.split(',')[0]}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600"><strong>Purpose:</strong> {service.purpose}</p>
-                    <p className="text-sm text-gray-600"><strong>Data shared:</strong> {service.data}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Data Security */}
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">5. Data Security Measures</h2>
-              <div className="space-y-3 text-gray-700">
-                {[
-                  'All data is encrypted in transit using TLS 1.3 (HTTPS)',
-                  'Data at rest is encrypted using AES-256 encryption via Supabase',
-                  'Row-level security (RLS) ensures users only access their own data',
-                  'Passwords are hashed using bcrypt with salt rounds',
-                  'Regular security audits and vulnerability assessments',
-                  'Access logs maintained for all data operations',
-                  'No employee has direct access to user data without authorization',
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 bg-green-50 rounded-xl">
-                    <span className="text-green-600 font-bold">🔒</span>
-                    <span className="text-sm">{item}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* User Rights */}
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">6. Your Rights</h2>
-              <p className="text-gray-700 mb-4">You have the following rights regarding your data:</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[
-                  { right: 'Right to Access', desc: 'Request a copy of all data we hold about you' },
-                  { right: 'Right to Rectification', desc: 'Correct inaccurate or incomplete data' },
-                  { right: 'Right to Erasure', desc: 'Request deletion of your data ("right to be forgotten")' },
-                  { right: 'Right to Portability', desc: 'Export your data in machine-readable format' },
-                  { right: 'Right to Restrict Processing', desc: 'Limit how we process your data' },
-                  { right: 'Right to Object', desc: 'Object to processing of your data' },
-                ].map((item, i) => (
-                  <div key={i} className="border-2 border-blue-100 rounded-xl p-4">
-                    <div className="font-bold text-blue-700 text-sm mb-1">{item.right}</div>
-                    <div className="text-gray-600 text-sm">{item.desc}</div>
-                  </div>
-                ))}
-              </div>
-              <p className="text-gray-700 mt-4 text-sm">
-                To exercise any of these rights, contact us at <strong>privacy@eudr.naturexpress.in</strong>. We will respond within 30 days.
-              </p>
-            </section>
-
-            {/* Cookies */}
-            <section id="cookies">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">7. Cookies</h2>
-              <p className="text-gray-700 leading-relaxed mb-4">
-                We use minimal cookies to provide our Service:
-              </p>
-              <div className="space-y-3">
-                {[
-                  { type: 'Essential Cookies', desc: 'Authentication tokens to keep you logged in. Cannot be disabled.', color: 'red' },
-                  { type: 'Functional Cookies', desc: 'Remember your preferences and settings.', color: 'blue' },
-                  { type: 'Analytics Cookies', desc: 'Anonymous usage data to improve our platform. Can be disabled.', color: 'gray' },
-                ].map((cookie, i) => (
-                  <div key={i} className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl">
-                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                      cookie.color === 'red' ? 'bg-red-100 text-red-700' :
-                      cookie.color === 'blue' ? 'bg-blue-100 text-blue-700' :
-                      'bg-gray-200 text-gray-700'
-                    }`}>
-                      {cookie.type}
-                    </span>
-                    <span className="text-gray-600 text-sm">{cookie.desc}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* GDPR */}
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">8. GDPR Compliance</h2>
-              <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-5 text-gray-700">
-                <p className="mb-3">
-                  For users in the European Union, we comply with GDPR (General Data Protection Regulation):
-                </p>
-                <ul className="space-y-2 text-sm">
-                  {[
-                    'Legal basis for processing: Contract performance and legitimate interests',
-                    'Data Processing Agreement (DPA) available on request',
-                    'International data transfers comply with Standard Contractual Clauses (SCCs)',
-                    'Data retention: Shipment data retained for 7 years (Indian accounting requirements)',
-                    'DPO contact: dpo@eudr.naturexpress.in',
-                  ].map((item, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="text-blue-600 font-bold">✓</span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
-
-            {/* Contact */}
-            <section className="bg-green-50 border-2 border-green-200 rounded-xl p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-3">9. Privacy Contact</h2>
-              <p className="text-gray-700 mb-4">
-                For privacy-related questions or to exercise your rights:
-              </p>
-              <div className="space-y-2 text-gray-700">
-                <p>📧 <strong>Privacy Email:</strong> privacy@eudr.naturexpress.in</p>
-                <p>📞 <strong>Phone:</strong> +91 80771 70715</p>
-                <p>🏢 <strong>Data Controller:</strong> Pratwi Solutions Private Limited (NatureXpress)<br />
-                  &nbsp;&nbsp;&nbsp;&nbsp;• Bulandshahr, Uttar Pradesh, India<br />
-                  &nbsp;&nbsp;&nbsp;&nbsp;• Indore, Madhya Pradesh, India</p>
-              </div>
-              <button
-                onClick={() => router.push('/contact')}
-                className="mt-4 px-6 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
-              >
-                Contact Privacy Team
-              </button>
-            </section>
-          </div>
         </div>
       </main>
 
-      <Footer />
+      <LegalFooter />
     </div>
   );
 }

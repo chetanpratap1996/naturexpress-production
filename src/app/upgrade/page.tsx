@@ -145,7 +145,7 @@ export default function SignupPage() {
 
         <div style={{ position: 'relative' }}>
           <a href="/" style={{ display: 'inline-block', marginBottom: 48, textDecoration: 'none' }}>
-            <img src="/images/NatureXpress _EUDR_logo.png" alt="NatureXpress EUDR"
+            <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress EUDR"
               style={{ height: 40, filter: 'brightness(0) invert(1)', opacity: 0.95 }}
               onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
             />
@@ -199,7 +199,7 @@ export default function SignupPage() {
         <div style={{ width: '100%', maxWidth: 440 }}>
 
           <div id="nx-mobile-logo" style={{ textAlign: 'center', marginBottom: 32, display: 'none' }}>
-            <a href="/"><img src="/images/NatureXpress _EUDR_logo.png" alt="NatureXpress EUDR" style={{ height: 36, objectFit: 'contain' }} /></a>
+            <a href="/"><img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress EUDR" style={{ height: 36, objectFit: 'contain' }} /></a>
           </div>
 
           <div id="nx-signup-card" style={{ background: '#fff', borderRadius: 22, boxShadow: '0 4px 48px rgba(0,0,0,0.09),0 0 0 1px rgba(0,0,0,0.04)', overflow: 'hidden' }}>

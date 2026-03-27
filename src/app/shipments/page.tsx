@@ -56,7 +56,7 @@ export default function ShipmentsCSVPage() {
   const [dragOver, setDragOver]         = useState(false);
 
   useEffect(() => {
-    if (user === null) router.push('/');
+    if (user === null) router.push('/login');
   }, [user, router]);
 
   if (!user) return null;

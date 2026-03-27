@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import Footer from '@/components/Footer';
+import Footer from '@/components/LegalFooter';
 
 export default function RefundPage() {
   const router = useRouter();
@@ -14,9 +14,11 @@ export default function RefundPage() {
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <button onClick={() => router.push('/')}>
             <img
-              src="/images/naturexpress logo 200-60.png"
+              src="/images/naturexpress-eudr-logo.png"
               alt="NatureXpress"
-              className="h-12 w-auto"
+              width={160}
+              height={39}
+              className="h-10 w-auto"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = 'none';
                 const next = e.currentTarget.nextElementSibling as HTMLElement;

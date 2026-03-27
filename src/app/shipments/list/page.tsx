@@ -61,7 +61,7 @@ export default function ShipmentsListPage() {
   const [search, setSearch]         = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  useEffect(() => { if (user === null) router.push('/'); }, [user, router]);
+  useEffect(() => { if (user === null) router.push('/login'); }, [user, router]);
 
   const loadShipments = useCallback(async () => {
     if (!user?.id) return;
@@ -106,7 +106,7 @@ export default function ShipmentsListPage() {
             </div>
           </div>
           <div id="nx-list-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button onClick={() => router.push('/shipments')}
+            <button onClick={() => router.push('/shipments/import')}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
               onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#bfdbfe'; (e.currentTarget as HTMLButtonElement).style.background = '#f8faff'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLButtonElement).style.background = '#fff'; }}>
@@ -183,7 +183,7 @@ export default function ShipmentsListPage() {
               <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 22px', lineHeight: 1.6 }}>{search ? `No results for "${search}". Try a different search.` : 'Create your first shipment to begin EUDR compliance verification.'}</p>
               {!search && statusFilter === 'all' && (
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button onClick={() => router.push('/shipments')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <button onClick={() => router.push('/shipments/import')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
                     <IcoUp /> Bulk CSV Upload
                   </button>
                   <button onClick={() => router.push('/shipments/new')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>

@@ -69,8 +69,10 @@ export default function Navbar() {
         {/* Actual logo image */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <img
-            src="https://raw.githubusercontent.com/chetanpratap1996/naturexpress-production/refs/heads/main/public/images/NatureXpress%20_EUDR_logo.png"
+            src="/images/naturexpress-eudr-logo.png"
             alt="NatureXpress EUDR"
+            width={148}
+            height={36}
             style={{ height: 36, width: 'auto', objectFit: 'contain' }}
             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
           />
@@ -166,7 +168,7 @@ export default function Navbar() {
 
       {/* Mobile topbar */}
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 56, background: S.bg, borderBottom: `1px solid ${S.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', zIndex: 40 }} className="nx-mob-bar">
-        <img src="https://raw.githubusercontent.com/chetanpratap1996/naturexpress-production/refs/heads/main/public/images/NatureXpress%20_EUDR_logo.png" alt="NatureXpress" style={{ height: 28, width: 'auto' }} />
+        <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress" width={115} height={28} style={{ height: 28, width: 'auto' }} />
         <button onClick={() => setOpen(o => !o)} style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 8, color: '#a8c0e8', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}>
           {open ? <Icon.X /> : <Icon.Menu />}
         </button>

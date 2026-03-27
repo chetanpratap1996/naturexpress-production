@@ -89,7 +89,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   const [copied, setCopied]       = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) router.push('/');
+    if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
   const load = useCallback(async () => {

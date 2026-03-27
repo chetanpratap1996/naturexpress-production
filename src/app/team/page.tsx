@@ -42,7 +42,7 @@ export default function TeamPage() {
   const [error, setError]             = useState<string | null>(null);
   const [success, setSuccess]         = useState<string | null>(null);
 
-  useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
+  useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
 
   const load = useCallback(async () => {
     if (!user?.id) return;

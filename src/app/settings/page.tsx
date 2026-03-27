@@ -70,7 +70,7 @@ export default function SettingsPage() {
   });
 
   useEffect(() => {
-    if (!loading && !user) router.push('/');
+    if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
   const loadProfile = useCallback(async () => {

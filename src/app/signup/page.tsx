@@ -79,7 +79,7 @@ export default function UpgradePage() {
         const options = {
           key: orderData.key_id, amount: orderData.amount, currency: orderData.currency,
           name: 'NatureXpress EUDR', description: `${planKey} Plan – ${billingLabel} Subscription`,
-          image: '/images/NatureXpress _EUDR_logo.png', order_id: orderData.razorpay_order_id, prefill: orderData.prefill,
+          image: '/images/naturexpress-eudr-logo.png', order_id: orderData.razorpay_order_id, prefill: orderData.prefill,
           notes: { plan: planKey, billing_period: annual ? 'annual' : 'monthly' },
           theme: { color: '#1a56db' },
           modal: { ondismiss: () => { setPaying(null); reject(new Error('DISMISSED')); } },

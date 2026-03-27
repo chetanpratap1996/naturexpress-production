@@ -86,7 +86,7 @@ export default function FarmersPage() {
   const [runningChecks, setRunningChecks]   = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
-  useEffect(() => { if (!loading && !user) router.push('/'); }, [user, loading, router]);
+  useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
 
   const loadFarmers = useCallback(async () => {
     if (!user?.id) return;

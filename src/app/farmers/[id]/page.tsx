@@ -1,0 +1,505 @@
+'use client';
+
+import { use, useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
+import { useApp } from '@/lib/AppContext';
+import { supabase } from '@/lib/supabase';
+
+interface FarmerDetail {
+  id: string;
+  shipment_id: string;
+  user_id: string;
+  farmer_name: string;
+  farmer_id: string | null;
+  phone: string | null;
+  village: string | null;
+  district: string | null;
+  state: string | null;
+  gps_latitude: number;
+  gps_longitude: number;
+  land_area_hectares: number;
+  plot_number: string | null;
+  survey_number: string | null;
+  gps_verified: boolean;
+  satellite_status: 'pending' | 'compliant' | 'risk' | 'failed';
+  satellite_checked_at: string | null;
+  deforestation_detected: boolean;
+  crop_type: string | null;
+  certification: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface LinkedShipment {
+  id: string;
+  shipment_name: string;
+  product_type: string;
+  destination_country: string;
+  status: string;
+  compliance_score: number | null;
+}
+
+// ─── Dynamic import: FarmerMap ssr:false ─────────────────────────────────────
+const FarmerMap = dynamic(
+  () => import('@/components/FarmerMap').catch(() => {
+    const Fallback = ({ height }: { height: number }) => (
+      <div style={{ height, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Map component loading…</p>
+      </div>
+    );
+    return { default: Fallback } as never;
+  }),
+  {
+    ssr: false,
+    loading: () => (
+      <div style={{ height: 320, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 10px' }} />
+          <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Loading map…</p>
+        </div>
+      </div>
+    ),
+  }
+);
+
+// ─── SVG icons ────────────────────────────────────────────────────────────────
+const IcoBack    = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>;
+const IcoCheck   = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
+const IcoX       = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+const IcoSat     = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg>;
+const IcoPin     = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>;
+const IcoRefresh = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>;
+const IcoShip    = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
+
+// ─── Status palette ───────────────────────────────────────────────────────────
+const SAT_CFG: Record<string, { bg: string; text: string; dot: string; border: string; label: string }> = {
+  compliant: { bg: '#dcfce7', text: '#15803d', dot: '#22c55e', border: '#bbf7d0', label: 'Compliant' },
+  risk:      { bg: '#ffedd5', text: '#c2410c', dot: '#f97316', border: '#fde68a', label: 'At Risk'   },
+  failed:    { bg: '#fee2e2', text: '#b91c1c', dot: '#ef4444', border: '#fecaca', label: 'Failed'    },
+  pending:   { bg: '#dbeafe', text: '#1d4ed8', dot: '#60a5fa', border: '#bfdbfe', label: 'Pending'   },
+};
+
+// ─── Risk score computation ───────────────────────────────────────────────────
+function computeRiskScore(f: FarmerDetail): { score: number; factors: { label: string; points: number; pass: boolean; desc: string }[] } {
+  const factors = [
+    { label: 'GPS Recorded',           points: 20, pass: !!(f.gps_latitude && f.gps_longitude),        desc: 'Farm GPS coordinates recorded in the system' },
+    { label: 'GPS Verified',           points: 15, pass: !!f.gps_verified,                             desc: 'GPS coordinates manually verified on-ground' },
+    { label: 'Satellite Check Done',   points: 20, pass: f.satellite_status !== 'pending',              desc: 'Sentinel-2 satellite analysis has been run' },
+    { label: 'No Deforestation',       points: 30, pass: !f.deforestation_detected,                    desc: 'No forest cover loss detected after Dec 31, 2020' },
+    { label: 'Compliant Status',       points: 10, pass: f.satellite_status === 'compliant',            desc: 'Satellite check returned compliant result' },
+    { label: 'Certification Present',  points: 5,  pass: !!(f.certification && f.certification.trim()), desc: 'Farmer holds a relevant crop certification' },
+  ];
+  const score = factors.reduce((sum, fac) => sum + (fac.pass ? fac.points : 0), 0);
+  return { score, factors };
+}
+
+export default function FarmerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router  = useRouter();
+  const { user, loading } = useApp();
+
+  const [farmer,   setFarmer]   = useState<FarmerDetail | null>(null);
+  const [shipment, setShipment] = useState<LinkedShipment | null>(null);
+  const [fetching, setFetching] = useState(true);
+  const [error,    setError]    = useState<string | null>(null);
+  const [running,  setRunning]  = useState(false);
+  const [satMsg,   setSatMsg]   = useState<string | null>(null);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
+
+  const load = useCallback(async () => {
+    if (!user?.id) return;
+    const uid = user.id;
+    setFetching(true); setError(null);
+    const { data, error: e } = await supabase
+      .from('shipment_farmers')
+      .select('*')
+      .eq('id', id)
+      .eq('user_id', uid)
+      .is('deleted_at', null)
+      .single();
+    if (e || !data) { setError('Farmer not found or access denied'); setFetching(false); return; }
+    setFarmer(data as FarmerDetail);
+    if (data.shipment_id) {
+      const { data: sd } = await supabase
+        .from('shipments')
+        .select('id,shipment_name,product_type,destination_country,status,compliance_score')
+        .eq('id', data.shipment_id)
+        .single();
+      if (sd) setShipment(sd as LinkedShipment);
+    }
+    setFetching(false);
+  }, [user?.id, id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Realtime subscription for this single farmer row
+  useEffect(() => {
+    if (!user?.id || !farmer?.id) return;
+    channelRef.current = supabase
+      .channel(`farmer-detail-${farmer.id}`)
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'shipment_farmers', filter: `id=eq.${farmer.id}` },
+        (payload) => { setFarmer(prev => prev ? { ...prev, ...(payload.new as FarmerDetail) } : prev); }
+      ).subscribe();
+    return () => { if (channelRef.current) supabase.removeChannel(channelRef.current); };
+  }, [user?.id, farmer?.id]);
+
+  async function runSatelliteCheck() {
+    if (!farmer || !user?.id) return;
+    const uid = user.id;
+    setRunning(true); setSatMsg(null);
+    const { data, error: e } = await supabase.rpc('trigger_satellite_check', {
+      p_farmer_id: farmer.id,
+      p_user_id:   uid,
+    });
+    if (e) setSatMsg(`Error: ${e.message}`);
+    else   setSatMsg(data?.message ?? 'Satellite check triggered — results will update automatically');
+    setRunning(false);
+  }
+
+  if (loading || fetching) return (
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/>
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  );
+
+  if (error || !farmer) return (
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', padding: 32, fontFamily: "'Inter',system-ui,sans-serif" }}>
+      <div style={{ maxWidth: 640, margin: '0 auto', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 14, padding: '16px 20px', fontSize: 14, color: '#b91c1c', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{error ?? 'Farmer not found'}</span>
+        <button onClick={() => router.push('/farmers')} style={{ fontSize: 13, color: '#1a56db', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to farmers</button>
+      </div>
+    </div>
+  );
+
+  const satCfg = SAT_CFG[farmer.satellite_status] ?? SAT_CFG.pending;
+  const { score: riskScore, factors } = computeRiskScore(farmer);
+  const riskColor = riskScore >= 80 ? '#16a34a' : riskScore >= 50 ? '#d97706' : '#ef4444';
+  const riskBg    = riskScore >= 80 ? '#f0fdf4' : riskScore >= 50 ? '#fff7ed' : '#fef2f2';
+  const riskLabel = riskScore >= 80 ? 'Low Risk' : riskScore >= 50 ? 'Medium Risk' : 'High Risk';
+
+  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
+
+  // Map expects an array of farmers with required fields
+  const mapFarmers = [{
+    id: farmer.id,
+    farmer_name: farmer.farmer_name,
+    gps_latitude: farmer.gps_latitude,
+    gps_longitude: farmer.gps_longitude,
+    land_area_hectares: farmer.land_area_hectares,
+    satellite_status: farmer.satellite_status,
+    deforestation_detected: farmer.deforestation_detected,
+    satellite_checked_at: farmer.satellite_checked_at,
+    village: farmer.village,
+    district: farmer.district,
+    state: farmer.state,
+    crop_type: farmer.crop_type,
+    shipment_id: farmer.shipment_id,
+  }];
+
+  const locationStr = [farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ') || '—';
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter',system-ui,sans-serif" }}>
+
+      {/* ── Top bar ───────────────────────────────────────────────────────── */}
+      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button onClick={() => router.push('/farmers')}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px', borderRadius: 8 }}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#f1f5f9'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}>
+            <IcoBack /> Farmers
+          </button>
+          <svg width="5" height="5" viewBox="0 0 5 5" fill="#cbd5e1"><circle cx="2.5" cy="2.5" r="2.5"/></svg>
+          <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>{farmer.farmer_name}</h1>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 100, background: satCfg.bg, border: `1px solid ${satCfg.border}`, fontSize: 11, fontWeight: 700, color: satCfg.text }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: satCfg.dot }}/>
+            {satCfg.label}
+          </span>
+        </div>
+        <button onClick={runSatelliteCheck} disabled={running}
+          style={{ display: 'flex', alignItems: 'center', gap: 7, background: running ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: running ? 'wait' : 'pointer', boxShadow: running ? 'none' : '0 2px 8px rgba(26,86,219,0.22)', fontFamily: 'inherit', transition: 'all 0.15s' }}>
+          {running
+            ? <><div style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/> Running…</>
+            : <><IcoSat /> Run Satellite Check</>}
+        </button>
+      </header>
+
+      <div id="nx-fd-pad" style={{ maxWidth: 1200, margin: '0 auto', padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+        {/* ── Hero strip ────────────────────────────────────────────────────── */}
+        <div id="nx-fd-hero" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
+          {[
+            { label: 'Land Area',     val: `${Number(farmer.land_area_hectares).toFixed(2)} ha`,                              color: '#1a56db', bg: '#eff6ff' },
+            { label: 'GPS Location',  val: `${Number(farmer.gps_latitude).toFixed(4)}, ${Number(farmer.gps_longitude).toFixed(4)}`, color: '#7c3aed', bg: '#f5f3ff' },
+            { label: 'Deforestation', val: farmer.deforestation_detected ? 'Detected' : 'None Detected',                     color: farmer.deforestation_detected ? '#b91c1c' : '#15803d', bg: farmer.deforestation_detected ? '#fef2f2' : '#f0fdf4' },
+            { label: 'Risk Score',    val: `${riskScore}/100 — ${riskLabel}`,                                                 color: riskColor, bg: riskBg },
+          ].map(h => (
+            <div key={h.label} style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, padding: '14px 18px' }}>
+              <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 6px' }}>{h.label}</p>
+              <p style={{ fontSize: 15, fontWeight: 700, color: h.color, margin: 0, lineHeight: 1.3 }}>{h.val}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* ── Main 2-col layout ─────────────────────────────────────────────── */}
+        <div id="nx-fd-main" style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 16 }}>
+
+          {/* LEFT column */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+            {/* Map */}
+            <div style={{ ...C, overflow: 'hidden' }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ color: '#1a56db' }}><IcoPin /></div>
+                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farm Plot Location</p>
+                <span style={{ fontSize: 11, color: '#64748b', marginLeft: 4 }}>{locationStr}</span>
+              </div>
+              <FarmerMap
+                farmers={mapFarmers}
+                height={320}
+                selectedFarmerId={farmer.id}
+                onFarmerClick={() => {}}
+              />
+            </div>
+
+            {/* Satellite section */}
+            <div style={{ ...C, overflow: 'hidden' }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ color: '#1a56db' }}><IcoSat /></div>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Satellite Verification</p>
+                </div>
+                <button onClick={runSatelliteCheck} disabled={running}
+                  style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', background: running ? '#f1f5f9' : '#eff6ff', border: `1px solid ${running ? '#e2e8f0' : '#bfdbfe'}`, borderRadius: 8, fontSize: 12, fontWeight: 700, color: running ? '#94a3b8' : '#1a56db', cursor: running ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                  <IcoRefresh />{running ? 'Running…' : 'Re-run Check'}
+                </button>
+              </div>
+              <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {satMsg && (
+                  <div style={{ padding: '10px 14px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, fontSize: 13, color: '#15803d' }}>
+                    {satMsg}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <div style={{ flex: '1 1 200px', padding: '14px 16px', background: satCfg.bg, border: `1px solid ${satCfg.border}`, borderRadius: 12 }}>
+                    <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 6px' }}>Current Status</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {farmer.satellite_status === 'pending'
+                        ? <span style={{ position: 'relative', display: 'inline-flex', width: 10, height: 10 }}>
+                            <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: satCfg.dot, opacity: 0.4, animation: 'nx-ping 1.2s ease infinite' }}/>
+                            <span style={{ width: 10, height: 10, borderRadius: '50%', background: satCfg.dot, display: 'inline-flex' }}/>
+                          </span>
+                        : <span style={{ width: 10, height: 10, borderRadius: '50%', background: satCfg.dot }}/>}
+                      <span style={{ fontSize: 15, fontWeight: 700, color: satCfg.text }}>{satCfg.label}</span>
+                    </div>
+                  </div>
+                  <div style={{ flex: '1 1 200px', padding: '14px 16px', background: '#f8fafc', border: '1px solid #e4eaf4', borderRadius: 12 }}>
+                    <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 6px' }}>Last Checked</p>
+                    <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                      {farmer.satellite_checked_at
+                        ? new Date(farmer.satellite_checked_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                        : 'Not yet checked'}
+                    </p>
+                  </div>
+                  <div style={{ flex: '1 1 200px', padding: '14px 16px', background: farmer.deforestation_detected ? '#fef2f2' : '#f0fdf4', border: `1px solid ${farmer.deforestation_detected ? '#fecaca' : '#bbf7d0'}`, borderRadius: 12 }}>
+                    <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 6px' }}>Deforestation</p>
+                    <p style={{ fontSize: 15, fontWeight: 700, color: farmer.deforestation_detected ? '#b91c1c' : '#15803d', margin: 0 }}>
+                      {farmer.deforestation_detected ? 'Detected' : 'Clear'}
+                    </p>
+                  </div>
+                </div>
+                <p style={{ fontSize: 11, color: '#94a3b8', margin: 0, lineHeight: 1.5 }}>
+                  Satellite data source: <strong style={{ color: '#64748b' }}>Sentinel-2</strong>
+                  {' · '}EUDR cutoff date: <strong style={{ color: '#64748b' }}>December 31, 2020</strong>
+                  {' · '}Realtime updates via Supabase subscriptions
+                </p>
+              </div>
+            </div>
+
+            {/* Farmer details card */}
+            <div style={{ ...C, overflow: 'hidden' }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff' }}>
+                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farmer Details</p>
+              </div>
+              <div id="nx-fd-details" style={{ padding: '16px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                {[
+                  { label: 'Full Name',      val: farmer.farmer_name },
+                  { label: 'Farmer ID',      val: farmer.farmer_id ?? '—' },
+                  { label: 'Phone',          val: farmer.phone ?? '—' },
+                  { label: 'Crop Type',      val: farmer.crop_type ?? '—' },
+                  { label: 'Certification',  val: farmer.certification ?? '—' },
+                  { label: 'GPS Latitude',   val: String(farmer.gps_latitude) },
+                  { label: 'GPS Longitude',  val: String(farmer.gps_longitude) },
+                  { label: 'GPS Verified',   val: farmer.gps_verified ? 'Yes' : 'No', color: farmer.gps_verified ? '#15803d' : '#94a3b8' },
+                  { label: 'Land Area',      val: `${farmer.land_area_hectares} ha` },
+                  { label: 'Plot Number',    val: farmer.plot_number ?? '—' },
+                  { label: 'Survey Number',  val: farmer.survey_number ?? '—' },
+                  { label: 'Village',        val: farmer.village ?? '—' },
+                  { label: 'District',       val: farmer.district ?? '—' },
+                  { label: 'State',          val: farmer.state ?? '—' },
+                  { label: 'Added',          val: new Date(farmer.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) },
+                  { label: 'Last Updated',   val: new Date(farmer.updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) },
+                ].map(row => (
+                  <div key={row.label}>
+                    <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 3px' }}>{row.label}</p>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: (row as { color?: string }).color ?? '#0f172a', margin: 0, wordBreak: 'break-word' }}>{row.val}</p>
+                  </div>
+                ))}
+                {farmer.notes && (
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 3px' }}>Notes</p>
+                    <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.6 }}>{farmer.notes}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT column */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+            {/* Deforestation risk score panel */}
+            <div style={{ ...C, overflow: 'hidden' }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff' }}>
+                <p style={{ margin: '0 0 2px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Compliance Risk Score</p>
+                <p style={{ margin: 0, fontSize: 11, color: '#64748b' }}>Based on 6 EUDR compliance factors</p>
+              </div>
+              <div style={{ padding: '16px 18px' }}>
+                {/* Score gauge */}
+                <div style={{ textAlign: 'center', marginBottom: 16 }}>
+                  <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 100, height: 100 }}>
+                    <svg width="100" height="100" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="#f1f5f9" strokeWidth="10"/>
+                      <circle cx="50" cy="50" r="42" fill="none" stroke={riskColor} strokeWidth="10"
+                        strokeDasharray={`${2.64 * riskScore} ${264 - 2.64 * riskScore}`}
+                        strokeDashoffset="66" strokeLinecap="round"/>
+                    </svg>
+                    <div style={{ position: 'absolute', textAlign: 'center' }}>
+                      <p style={{ fontSize: 20, fontWeight: 800, color: riskColor, margin: 0, lineHeight: 1 }}>{riskScore}</p>
+                      <p style={{ fontSize: 9, color: '#94a3b8', margin: 0, fontWeight: 600 }}>/ 100</p>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: riskColor, margin: '8px 0 0', background: riskBg, display: 'inline-block', padding: '3px 12px', borderRadius: 20 }}>{riskLabel}</p>
+                </div>
+
+                {/* Factor checklist */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {factors.map(fac => (
+                    <div key={fac.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 10, background: fac.pass ? '#f0fdf4' : '#fef2f2', border: `1px solid ${fac.pass ? '#bbf7d0' : '#fecaca'}` }}>
+                      <div style={{ width: 22, height: 22, borderRadius: '50%', background: fac.pass ? '#22c55e' : '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
+                        {fac.pass ? <IcoCheck /> : <IcoX />}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', margin: 0 }}>{fac.label}</p>
+                        <p style={{ fontSize: 10, color: '#64748b', margin: 0, lineHeight: 1.4 }}>{fac.desc}</p>
+                      </div>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: fac.pass ? '#15803d' : '#94a3b8', flexShrink: 0 }}>+{fac.points}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Linked shipment card */}
+            {shipment && (
+              <div style={{ ...C, overflow: 'hidden' }}>
+                <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ color: '#1a56db' }}><IcoShip /></div>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Linked Shipment</p>
+                </div>
+                <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div>
+                    <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 3px' }}>Shipment Name</p>
+                    <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>{shipment.shipment_name}</p>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    {[
+                      { label: 'Product',     val: shipment.product_type },
+                      { label: 'Destination', val: shipment.destination_country },
+                      { label: 'Status',      val: shipment.status },
+                      { label: 'Compliance',  val: `${shipment.compliance_score ?? '—'}%` },
+                    ].map(r => (
+                      <div key={r.label}>
+                        <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 2px' }}>{r.label}</p>
+                        <p style={{ fontSize: 13, fontWeight: 600, color: '#374151', margin: 0 }}>{r.val}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <button onClick={() => router.push(`/shipments/${shipment.id}`)}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(26,86,219,0.3)', marginTop: 4 }}>
+                    <IcoShip /> View Full Shipment →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Quick stats */}
+            <div style={{ ...C, padding: '16px 18px' }}>
+              <p style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Quick Facts</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {[
+                  { label: 'GPS Verified',         val: farmer.gps_verified    ? 'Yes' : 'No',                               ok: farmer.gps_verified },
+                  { label: 'Deforestation-Free',   val: !farmer.deforestation_detected ? 'Yes' : 'No',                       ok: !farmer.deforestation_detected },
+                  { label: 'Satellite Checked',    val: farmer.satellite_status !== 'pending' ? 'Yes' : 'No',                ok: farmer.satellite_status !== 'pending' },
+                  { label: 'Certification',        val: farmer.certification ? farmer.certification : 'None',                 ok: !!farmer.certification },
+                ].map(r => (
+                  <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', background: '#f8fafc', borderRadius: 8 }}>
+                    <span style={{ fontSize: 12, color: '#475569', fontWeight: 500 }}>{r.label}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: r.ok ? '#15803d' : '#b91c1c', background: r.ok ? '#f0fdf4' : '#fef2f2', padding: '2px 8px', borderRadius: 6 }}>{r.val}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Enterprise responsive CSS — 5 breakpoints ──────────────────────── */}
+      <style>{`
+        @keyframes nx-spin { to { transform: rotate(360deg); } }
+        @keyframes nx-ping { 75%,100% { transform: scale(2.2); opacity: 0; } }
+        * { box-sizing: border-box; }
+
+        /* 1280px+ large desktop */
+        @media (min-width: 1280px) {
+          #nx-fd-pad { padding: 24px 40px !important; }
+        }
+
+        /* 768–1023px tablet landscape */
+        @media (max-width: 1023px) {
+          #nx-fd-pad  { padding: 16px 20px !important; }
+          #nx-fd-main { grid-template-columns: 1fr !important; }
+          #nx-fd-hero { grid-template-columns: 1fr 1fr !important; }
+        }
+
+        /* 640–767px tablet portrait */
+        @media (max-width: 767px) {
+          #nx-fd-pad     { padding: 12px 14px !important; gap: 12px !important; }
+          #nx-fd-hero    { grid-template-columns: 1fr 1fr !important; }
+          #nx-fd-details { grid-template-columns: 1fr 1fr !important; }
+        }
+
+        /* 480–639px large phone */
+        @media (max-width: 639px) {
+          #nx-fd-hero    { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+          #nx-fd-details { grid-template-columns: 1fr 1fr !important; }
+          #nx-fd-pad     { padding: 10px 12px !important; }
+        }
+
+        /* 320–479px small phone */
+        @media (max-width: 479px) {
+          #nx-fd-hero    { grid-template-columns: 1fr !important; gap: 8px !important; }
+          #nx-fd-details { grid-template-columns: 1fr !important; }
+          #nx-fd-pad     { padding: 8px 10px !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
