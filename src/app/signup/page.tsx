@@ -5,284 +5,227 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 
-const PLANS = [
-  { key: 'Free' as const, label: 'Free', color: '#64748b', accentBg: '#f8fafc', border: '#e2e8f0', priceMonthly: 0, priceAnnual: 0, desc: 'Try NatureXpress — no card required',
-    features: [{ text: '3 shipments', included: true },{ text: '50 farmers total', included: true },{ text: '10 satellite checks / month', included: true },{ text: '3 DDS statements', included: true },{ text: 'Compliance dashboard', included: true },{ text: 'Farm map view', included: true },{ text: 'Bulk CSV import', included: false },{ text: 'AI compliance advisor', included: false },{ text: 'Compliance certificate PDF', included: false },{ text: 'Supplier self-service portal', included: false }],
-    cta: 'Current plan', ctaStyle: 'muted' as const },
-  { key: 'Pro' as const, label: 'Pro', popular: true, color: '#7c3aed', accentBg: '#faf5ff', border: '#ddd6fe', priceMonthly: 2999, priceAnnual: 28790, desc: 'For exporters serious about EUDR compliance',
-    features: [{ text: '200 shipments', included: true },{ text: '5,000 farmers total', included: true },{ text: '2,000 satellite checks / month', included: true },{ text: '200 DDS statements', included: true },{ text: 'Compliance dashboard', included: true },{ text: 'Farm map + realtime tracking', included: true },{ text: 'Bulk CSV import', included: true },{ text: 'AI compliance advisor (Claude)', included: true },{ text: 'Compliance certificate PDF', included: true },{ text: 'Supplier self-service portal', included: true }],
-    cta: 'Upgrade to Pro', ctaStyle: 'pro' as const },
-  { key: 'Enterprise' as const, label: 'Enterprise', color: '#d97706', accentBg: '#fffbeb', border: '#fde68a', priceMonthly: null, priceAnnual: null, desc: 'For large exporters and compliance teams',
-    features: [{ text: 'Unlimited shipments', included: true },{ text: 'Unlimited farmers', included: true },{ text: 'Unlimited satellite checks', included: true },{ text: 'Unlimited DDS statements', included: true },{ text: 'Everything in Pro', included: true },{ text: 'Custom integrations & API', included: true },{ text: 'Dedicated account manager', included: true },{ text: 'SLA guarantee', included: true },{ text: 'Audit-ready compliance reports', included: true },{ text: 'White-label option', included: true }],
-    cta: 'Contact sales', ctaStyle: 'enterprise' as const },
-];
+// ─── Inline styles ────────────────────────────────────────────────────────────
+const inp: React.CSSProperties = {
+  width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
+  borderRadius: 10, fontSize: 14, color: '#0f172a', background: '#f8fafc',
+  outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box',
+  transition: 'border-color 0.15s, background 0.15s',
+};
 
-const COMPARISON = [
-  { label: 'Shipments per account',    vals: ['3', '200', 'Unlimited'] },
-  { label: 'Farmers total',            vals: ['50', '5,000', 'Unlimited'] },
-  { label: 'Satellite checks / month', vals: ['10', '2,000', 'Unlimited'] },
-  { label: 'DDS statements',           vals: ['3', '200', 'Unlimited'] },
-  { label: 'Bulk CSV import',          vals: [false, true, true] },
-  { label: 'AI compliance advisor',    vals: [false, true, true] },
-  { label: 'Certificate PDF',          vals: [false, true, true] },
-  { label: 'Supplier portal',          vals: [false, true, true] },
-  { label: 'Farm map',                 vals: [true, true, true] },
-  { label: 'Priority support',         vals: [false, false, true] },
-  { label: 'Dedicated account manager',vals: [false, false, true] },
-  { label: 'SLA guarantee',            vals: [false, false, true] },
-];
+export default function SignupPage() {
+  const router = useRouter();
+  const { user, loading } = useApp();
 
-const IcoCheck = ({ color = '#22c55e' }: { color?: string }) => (
-  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
-);
-const IcoLock = () => (
-  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-);
-const IcoStar = () => (
-  <svg width="12" height="12" fill="#f59e0b" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-);
+  const [name,       setName]       = useState('');
+  const [email,      setEmail]      = useState('');
+  const [password,   setPassword]   = useState('');
+  const [error,      setError]      = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [done,       setDone]       = useState(false);
 
-export default function UpgradePage() {
-  const router  = useRouter();
-  const { user, refreshUser } = useApp();
-  const [annual, setAnnual]   = useState(false);
-  const [paying, setPaying]   = useState<string | null>(null);
-  const [payErr, setPayErr]   = useState<string | null>(null);
-
+  // Redirect if already logged in
   useEffect(() => {
-    const existing = document.getElementById('razorpay-checkout-js');
-    if (existing) return;
-    const script = document.createElement('script');
-    script.id  = 'razorpay-checkout-js';
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    document.body.appendChild(script);
-    return () => { script.remove(); };
-  }, []);
+    if (!loading && user) router.replace('/dashboard');
+  }, [user, loading, router]);
 
-  if (!user) return null;
-  const currentPlan = (user.plan ?? 'Free') as string;
+  async function handleSignup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim() || !password || !name.trim()) return;
+    if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
+    setSubmitting(true);
+    setError('');
 
-  async function handleUpgrade(planKey: string) {
-    if (planKey === 'Enterprise') { window.open('mailto:sales@naturexpress.in?subject=Enterprise+Plan+Enquiry&body=Hi+NatureXpress+team,+I+would+like+to+learn+more+about+the+Enterprise+plan.', '_blank'); return; }
-    if (planKey === 'Free' || planKey === currentPlan) return;
-    if (!user?.id) return;
-    setPaying(planKey); setPayErr(null);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Session expired. Please log in again.');
-      const orderRes = await fetch('/api/payments/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ plan: planKey, billing_period: annual ? 'annual' : 'monthly' }) });
-      if (!orderRes.ok) { const errData = await orderRes.json().catch(() => ({})); throw new Error(errData.error ?? 'Failed to initiate payment. Please try again.'); }
-      const orderData = await orderRes.json() as { razorpay_order_id: string; amount: number; currency: string; key_id: string; prefill: { name: string; email: string; contact: string }; plan: string; billing_period: string };
-      const billingLabel = annual ? 'Annual' : 'Monthly';
-      await new Promise<void>((resolve, reject) => {
-        const options = {
-          key: orderData.key_id, amount: orderData.amount, currency: orderData.currency,
-          name: 'NatureXpress EUDR', description: `${planKey} Plan – ${billingLabel} Subscription`,
-          image: '/images/naturexpress-eudr-logo.png', order_id: orderData.razorpay_order_id, prefill: orderData.prefill,
-          notes: { plan: planKey, billing_period: annual ? 'annual' : 'monthly' },
-          theme: { color: '#1a56db' },
-          modal: { ondismiss: () => { setPaying(null); reject(new Error('DISMISSED')); } },
-          handler: async (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
-            try {
-              const verifyRes = await fetch('/api/payments/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ ...response, plan: planKey, billing_period: annual ? 'annual' : 'monthly' }) });
-              if (!verifyRes.ok) { const errData = await verifyRes.json().catch(() => ({})); reject(new Error(errData.error ?? 'Payment verification failed.')); return; }
-              await refreshUser(); resolve();
-            } catch (err) { reject(err); }
-          },
-        };
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const rzp = new (window as any).Razorpay(options);
-        rzp.on('payment.failed', (resp: { error: { description: string } }) => { reject(new Error(resp.error?.description ?? 'Payment failed')); });
-        rzp.open();
-      });
-      router.push('/dashboard?upgraded=1');
-    } catch (err: unknown) {
-      if (err instanceof Error && err.message === 'DISMISSED') return;
-      setPayErr(err instanceof Error ? err.message : 'Payment failed. Please try again.');
-    } finally { setPaying(null); }
+    const { error: err } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { full_name: name.trim() },
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+
+    if (err) { setError(err.message); setSubmitting(false); }
+    else setDone(true);
   }
 
-  return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; };
+  const focusOut = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
 
-      {/* ── Header ──────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px', position: 'sticky', top: 0, zIndex: 30, boxShadow: '0 1px 4px rgba(15,23,42,0.06)' }}>
-        <div style={{ maxWidth: 1160, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0 }}>Plans & Pricing</h1>
-            <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Current plan: <strong style={{ color: '#1a56db' }}>{currentPlan}</strong></p>
+  // ── SSR/loading skeleton ──────────────────────────────────────────────────
+  const skeleton = (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16 }}>
+      <div style={{ width: '100%', maxWidth: 440, background: '#fff', borderRadius: 20, padding: '40px 36px', boxShadow: '0 4px 32px rgba(15,23,42,0.08)' }}>
+        <div style={{ width: 120, height: 28, borderRadius: 8, background: '#e4eaf4', marginBottom: 24, animation: 'nx-shimmer 1.4s ease infinite' }} />
+        <div style={{ width: '70%', height: 20, borderRadius: 6, background: '#e4eaf4', marginBottom: 8, animation: 'nx-shimmer 1.4s ease infinite' }} />
+        <div style={{ width: '85%', height: 14, borderRadius: 6, background: '#f1f5f9', marginBottom: 28, animation: 'nx-shimmer 1.4s ease infinite' }} />
+        {[1, 2, 3].map(i => (
+          <div key={i} style={{ marginBottom: 16 }}>
+            <div style={{ width: '30%', height: 11, borderRadius: 4, background: '#f1f5f9', marginBottom: 7, animation: 'nx-shimmer 1.4s ease infinite' }} />
+            <div style={{ width: '100%', height: 44, borderRadius: 10, background: '#f1f5f9', animation: 'nx-shimmer 1.4s ease infinite' }} />
           </div>
-          <button onClick={() => router.push('/dashboard')}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', border: '1.5px solid #e2e8f0', borderRadius: 10, padding: '8px 16px', fontSize: 13, fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
-            ← Dashboard
-          </button>
-        </div>
+        ))}
+        <div style={{ width: '100%', height: 44, borderRadius: 10, background: '#c7d7fd', marginTop: 8, animation: 'nx-shimmer 1.4s ease infinite' }} />
       </div>
-
-      <div id="nx-upgrade-pad" style={{ maxWidth: 1160, margin: '0 auto', padding: '40px 32px' }}>
-
-        {/* ── Hero ────────────────────────────────────────────────── */}
-        <div style={{ textAlign: 'center', marginBottom: 44 }}>
-          <p style={{ fontSize: 12, fontWeight: 700, color: '#1a56db', textTransform: 'uppercase', letterSpacing: '0.12em', margin: '0 0 12px' }}>EUDR Compliance Platform · Indian Exporters</p>
-          <h2 style={{ fontSize: 36, fontWeight: 900, color: '#0f172a', margin: '0 0 14px', letterSpacing: '-0.03em', lineHeight: 1.1 }}>Simple, transparent pricing</h2>
-          <p style={{ fontSize: 16, color: '#64748b', margin: '0 0 28px', maxWidth: 520, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.6 }}>Start free. Upgrade when you need more capacity.<br />No per-shipment fees. No surprises.</p>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 50, padding: '6px 8px 6px 18px' }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: annual ? '#94a3b8' : '#0f172a' }}>Monthly</span>
-            <button onClick={() => setAnnual(a => !a)} style={{ width: 44, height: 24, borderRadius: 50, background: annual ? '#7c3aed' : '#e2e8f0', border: 'none', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
-              <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#fff', position: 'absolute', top: 3, left: annual ? 23 : 3, transition: 'left 0.2s', boxShadow: '0 1px 4px rgba(0,0,0,0.2)' }} />
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: annual ? '#0f172a' : '#94a3b8' }}>Annual</span>
-              <span style={{ fontSize: 11, fontWeight: 800, color: '#16a34a', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 20 }}>Save 20%</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Plan cards ──────────────────────────────────────────── */}
-        <div id="nx-plans-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 20, marginBottom: 56, alignItems: 'start' }}>
-          {PLANS.map(plan => {
-            const isCurrent = currentPlan === plan.key;
-            const isUpgrade = ['Free','Basic','Pro','Enterprise'].indexOf(plan.key) > ['Free','Basic','Pro','Enterprise'].indexOf(currentPlan);
-            const price = annual ? plan.priceAnnual : plan.priceMonthly;
-            const isLoading = paying === plan.key;
-            return (
-              <div key={plan.key} style={{ background: '#fff', border: `2px solid ${isCurrent ? plan.color : plan.popular ? plan.border : '#e2e8f0'}`, borderRadius: 20, overflow: 'hidden', position: 'relative', boxShadow: plan.popular ? '0 8px 40px rgba(124,58,237,0.14)' : '0 1px 6px rgba(15,23,42,0.06)', transform: plan.popular ? 'translateY(-8px)' : 'none', transition: 'transform 0.2s, box-shadow 0.2s' }}>
-                {plan.popular && !isCurrent && <div style={{ background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', fontSize: 11, fontWeight: 700, textAlign: 'center', padding: '6px', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}><IcoStar /> Most Popular</div>}
-                {isCurrent && <div style={{ background: plan.color, color: '#fff', fontSize: 11, fontWeight: 700, textAlign: 'center', padding: '6px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>✓ Your current plan</div>}
-                <div style={{ padding: '24px 22px' }}>
-                  <div style={{ marginBottom: 20 }}>
-                    <span style={{ fontSize: 11, fontWeight: 800, color: plan.color, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{plan.label}</span>
-                    <div style={{ margin: '8px 0 6px' }}>
-                      {price === null ? <span style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>Custom</span>
-                       : price === 0 ? <span style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>Free</span>
-                       : <div>
-                           <span style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>₹{annual ? Math.round(price / 12).toLocaleString('en-IN') : price.toLocaleString('en-IN')}</span>
-                           <span style={{ fontSize: 13, color: '#94a3b8', marginLeft: 4 }}>/month</span>
-                           {annual && <p style={{ fontSize: 11, color: '#16a34a', fontWeight: 600, margin: '4px 0 0' }}>Billed ₹{price.toLocaleString('en-IN')}/year — save 20%</p>}
-                         </div>
-                      }
-                    </div>
-                    <p style={{ fontSize: 13, color: '#64748b', margin: 0, lineHeight: 1.55 }}>{plan.desc}</p>
-                  </div>
-                  {payErr && paying === null && <div style={{ fontSize: 12, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 9, padding: '8px 12px', marginBottom: 12 }}>{payErr}</div>}
-                  <button disabled={isCurrent || isLoading || (!isUpgrade && plan.key !== 'Enterprise')}
-                    onClick={() => handleUpgrade(plan.key)}
-                    style={{ width: '100%', padding: '12px', borderRadius: 12, border: 'none', fontSize: 14, fontWeight: 700, cursor: (isCurrent || (!isUpgrade && plan.key !== 'Enterprise')) ? 'default' : 'pointer', marginBottom: 20, transition: 'all 0.15s', fontFamily: 'inherit', background: isCurrent ? '#f1f5f9' : plan.ctaStyle === 'pro' ? 'linear-gradient(135deg,#7c3aed,#a855f7)' : plan.ctaStyle === 'enterprise' ? 'linear-gradient(135deg,#d97706,#f59e0b)' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: isCurrent ? '#64748b' : '#fff', boxShadow: isCurrent ? 'none' : plan.ctaStyle === 'pro' ? '0 4px 16px rgba(124,58,237,0.35)' : plan.ctaStyle === 'enterprise' ? '0 4px 16px rgba(217,119,6,0.3)' : '0 4px 16px rgba(26,86,219,0.3)', opacity: (!isUpgrade && !isCurrent && plan.key !== 'Enterprise') ? 0.5 : 1 }}>
-                    {isLoading ? <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><div style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />Processing…</span> : isCurrent ? '✓ Active' : plan.cta}
-                  </button>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-                    {plan.features.map(f => (
-                      <div key={f.text} style={{ display: 'flex', alignItems: 'flex-start', gap: 9, opacity: f.included ? 1 : 0.5 }}>
-                        <span style={{ flexShrink: 0, marginTop: 1 }}>{f.included ? <IcoCheck color={plan.color} /> : <IcoLock />}</span>
-                        <span style={{ fontSize: 13, color: f.included ? '#374151' : '#94a3b8', lineHeight: 1.45 }}>{f.text}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* ── Feature comparison table ─────────────────────────── */}
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 18, overflow: 'hidden', marginBottom: 40 }}>
-          <div style={{ padding: '18px 28px', borderBottom: '1px solid #f1f5f9' }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>Full feature comparison</h3>
-          </div>
-          <div style={{ overflowX: 'auto' }}>
-            <div style={{ minWidth: 480 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr', padding: '12px 28px', background: '#f8faff', borderBottom: '1px solid #e2e8f0', gap: 8 }}>
-                <span style={{ fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.09em' }}>Feature</span>
-                {['Free', 'Pro', 'Enterprise'].map(p => (
-                  <span key={p} style={{ fontSize: 13, fontWeight: 700, textAlign: 'center', color: currentPlan === p ? '#7c3aed' : '#374151' }}>{p} {currentPlan === p && '✓'}</span>
-                ))}
-              </div>
-              {COMPARISON.map((row, i) => (
-                <div key={row.label} style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr 1fr 1fr', padding: '12px 28px', gap: 8, borderBottom: i < COMPARISON.length - 1 ? '1px solid #f8faff' : 'none', background: i % 2 === 0 ? '#fff' : '#fafbfe', alignItems: 'center' }}>
-                  <span style={{ fontSize: 13, color: '#374151', fontWeight: 500 }}>{row.label}</span>
-                  {row.vals.map((v, j) => (
-                    <div key={j} style={{ textAlign: 'center' }}>
-                      {typeof v === 'boolean' ? (v ? <span style={{ display: 'inline-flex', justifyContent: 'center' }}><IcoCheck /></span> : <span style={{ color: '#e2e8f0', fontSize: 18, lineHeight: 1 }}>—</span>) : <span style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>{v}</span>}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* ── FAQ ─────────────────────────────────────────────────── */}
-        <div id="nx-faq-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16, marginBottom: 40 }}>
-          {[
-            { q: 'Can I upgrade at any time?', a: 'Yes. Upgrades take effect immediately. You will be charged the pro-rated amount for the remaining billing period.' },
-            { q: 'What happens when I hit a limit?', a: "You'll get a warning at 80% usage. At 100%, you'll be prompted to upgrade. Your existing data is always safe." },
-            { q: 'Is there a free trial for Pro?', a: 'The Free plan lets you test core features with real shipments. Contact us for extended access if you need more volume to evaluate.' },
-            { q: 'Can I pay annually?', a: 'Yes — toggle to Annual billing above and save 20%. You\'ll be charged one lump sum for the full year.' },
-            { q: 'Which payment methods are accepted?', a: 'UPI, credit/debit cards, net banking, and wallets — all via Razorpay. Accepts all major Indian payment methods.' },
-            { q: 'Is my data safe if I downgrade?', a: 'Yes. All your shipments, farmers, and DDS records are preserved. You just won\'t be able to create new ones beyond the Free plan limits.' },
-          ].map(f => (
-            <div key={f.q} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '18px 20px' }}>
-              <p style={{ margin: '0 0 7px', fontSize: 13, fontWeight: 700, color: '#0f172a', lineHeight: 1.4 }}>{f.q}</p>
-              <p style={{ margin: 0, fontSize: 13, color: '#64748b', lineHeight: 1.6 }}>{f.a}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Enterprise CTA ───────────────────────────────────────── */}
-        <div style={{ background: 'linear-gradient(135deg,#0d1f4e,#162d75)', borderRadius: 18, padding: '32px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 20 }}>
-          <div>
-            <p style={{ fontSize: 20, fontWeight: 800, color: '#fff', margin: '0 0 8px', letterSpacing: '-0.01em' }}>Large exporter or compliance team?</p>
-            <p style={{ fontSize: 14, color: '#93c5fd', margin: 0, lineHeight: 1.6 }}>Get custom limits, dedicated support, SLA guarantees, and white-label options.<br />Pricing starts at ₹15,000/month for Enterprise.</p>
-          </div>
-          <button onClick={() => window.open('mailto:sales@naturexpress.in?subject=Enterprise+Plan+Enquiry', '_blank')}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 28px', background: 'linear-gradient(135deg,#d97706,#f59e0b)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 20px rgba(217,119,6,0.4)', whiteSpace: 'nowrap' }}>
-            Contact Enterprise Sales →
-          </button>
-        </div>
-      </div>
-
-      {/* ══ ENTERPRISE RESPONSIVE CSS — 5 breakpoints ═══════════ */}
-      <style>{`
-        @keyframes nx-spin { to { transform: rotate(360deg); } }
-        * { box-sizing: border-box; }
-
-        /* 1280px+ large desktop */
-        @media (min-width: 1280px) {
-          #nx-upgrade-pad { padding: 48px 40px !important; }
-        }
-
-        /* 768–1023px tablet landscape */
-        @media (max-width: 1023px) {
-          #nx-upgrade-pad { padding: 28px 24px !important; }
-          #nx-plans-grid  { grid-template-columns: 1fr 1fr !important; gap: 16px !important; }
-          #nx-plans-grid > div:last-child { grid-column: span 2; }
-          #nx-faq-grid { grid-template-columns: repeat(2,1fr) !important; }
-        }
-
-        /* 640–767px tablet portrait */
-        @media (max-width: 767px) {
-          #nx-upgrade-pad { padding: 20px 16px !important; }
-          #nx-plans-grid  { grid-template-columns: 1fr !important; }
-          #nx-plans-grid > div:last-child { grid-column: span 1; }
-          #nx-plans-grid > div { transform: none !important; }
-          #nx-faq-grid { grid-template-columns: 1fr !important; }
-          h2 { font-size: 26px !important; }
-        }
-
-        /* 480–639px large phone */
-        @media (max-width: 639px) {
-          #nx-upgrade-pad { padding: 16px 14px !important; }
-          h2 { font-size: 22px !important; }
-          div[style*="padding: '32px 40px'"] { padding: 20px !important; }
-        }
-
-        /* 320–479px small phone */
-        @media (max-width: 479px) {
-          #nx-upgrade-pad { padding: 12px !important; }
-          h2 { font-size: 20px !important; }
-        }
-      `}</style>
+      <style>{`@keyframes nx-shimmer{0%{opacity:1}50%{opacity:.45}100%{opacity:1}}`}</style>
     </div>
+  );
+
+  if (loading) return skeleton;
+  if (user)    return null;
+
+  // ── Email confirmed screen ─────────────────────────────────────────────────
+  if (done) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+        <div style={{ width: '100%', maxWidth: 440, background: '#fff', borderRadius: 20, padding: '40px 36px', boxShadow: '0 4px 32px rgba(15,23,42,0.08)', textAlign: 'center' }}>
+          <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#ecfdf5', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+            <svg width="26" height="26" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+            </svg>
+          </div>
+          <h2 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', margin: '0 0 8px' }}>Confirm your email</h2>
+          <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 8px' }}>
+            We sent a confirmation link to
+          </p>
+          <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: '0 0 24px' }}>{email}</p>
+          <p style={{ fontSize: 13, color: '#94a3b8', margin: 0 }}>
+            Click the link in the email to activate your account and get started. Check your spam folder if you don't see it.
+          </p>
+          <a href="/login" style={{ display: 'inline-block', marginTop: 28, fontSize: 13, color: '#1a56db', fontWeight: 600, textDecoration: 'none' }}>
+            ← Back to sign in
+          </a>
+        </div>
+        <style>{`*{box-sizing:border-box}`}</style>
+      </div>
+    );
+  }
+
+  // ── Main form ─────────────────────────────────────────────────────────────
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+      <div style={{ width: '100%', maxWidth: 440 }}>
+
+        {/* Free plan callout */}
+        <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f0fdf4)', border: '1px solid #bfdbfe', borderRadius: 12, padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#1a56db" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span style={{ fontSize: 13, color: '#1e40af', fontWeight: 500 }}>
+            Free plan — 3 shipments, 50 farmers, no credit card required
+          </span>
+        </div>
+
+        {/* Card */}
+        <div style={{ background: '#fff', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(15,23,42,0.08)' }}>
+
+          {/* Logo */}
+          <a href="/" style={{ display: 'inline-block', marginBottom: 28, textDecoration: 'none' }}>
+            <img
+              src="/images/naturexpress-eudr-logo.png"
+              alt="NatureXpress EUDR"
+              height={48}
+              style={{ height: 48, width: 'auto', objectFit: 'contain', display: 'block' }}
+              onError={e => {
+                const img = e.currentTarget as HTMLImageElement;
+                img.style.display = 'none';
+                const fallback = img.nextSibling as HTMLElement | null;
+                if (fallback) fallback.style.display = 'block';
+              }}
+            />
+            <span style={{ display: 'none', fontSize: 18, fontWeight: 800, color: '#1a56db', letterSpacing: '-0.02em' }}>
+              NatureXpress EUDR
+            </span>
+          </a>
+
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
+            Create your free account
+          </h1>
+          <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 28px' }}>
+            Start generating EUDR-compliant DDS statements in minutes
+          </p>
+
+          {/* Error */}
+          {error && (
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#b91c1c', marginBottom: 16 }}>
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSignup} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 7 }}>
+                Full name
+              </label>
+              <input
+                type="text" required autoComplete="name" value={name}
+                onChange={e => setName(e.target.value)}
+                onFocus={focusIn} onBlur={focusOut}
+                style={inp} placeholder="Rajesh Kumar"
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 7 }}>
+                Work email
+              </label>
+              <input
+                type="email" required autoComplete="email" value={email}
+                onChange={e => setEmail(e.target.value)}
+                onFocus={focusIn} onBlur={focusOut}
+                style={inp} placeholder="you@company.com"
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 7 }}>
+                Password <span style={{ fontWeight: 400, color: '#94a3b8' }}>(min 8 characters)</span>
+              </label>
+              <input
+                type="password" required autoComplete="new-password" value={password}
+                onChange={e => setPassword(e.target.value)}
+                onFocus={focusIn} onBlur={focusOut}
+                style={inp} placeholder="••••••••"
+              />
+            </div>
+            <button type="submit" disabled={submitting}
+              style={{
+                width: '100%', padding: '12px 0', marginTop: 4,
+                background: submitting ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)',
+                color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700,
+                cursor: submitting ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+                boxShadow: submitting ? 'none' : '0 2px 12px rgba(26,86,219,0.3)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              }}>
+              {submitting
+                ? <><Spinner /> Creating account…</>
+                : 'Create free account'}
+            </button>
+          </form>
+
+          {/* Sign in link */}
+          <p style={{ fontSize: 13, color: '#64748b', textAlign: 'center', margin: '24px 0 0' }}>
+            Already have an account?{' '}
+            <a href="/login" style={{ color: '#1a56db', fontWeight: 600, textDecoration: 'none' }}>
+              Sign in
+            </a>
+          </p>
+
+        </div>
+
+        {/* Footer note */}
+        <p style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center', marginTop: 16 }}>
+          By signing up you agree to our{' '}
+          <a href="/terms"   style={{ color: '#64748b', textDecoration: 'underline' }}>Terms</a> &amp;{' '}
+          <a href="/privacy" style={{ color: '#64748b', textDecoration: 'underline' }}>Privacy Policy</a>
+        </p>
+
+      </div>
+      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
+    </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <div style={{ width: 15, height: 15, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', flexShrink: 0 }} />
   );
 }

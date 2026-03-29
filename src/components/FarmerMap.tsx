@@ -1,6 +1,10 @@
 'use client';
 
+// Leaflet CSS must be a static import so Next.js bundles it — never load from CDN.
+import 'leaflet/dist/leaflet.css';
+
 import { useEffect, useRef } from 'react';
+import type * as Leaflet from 'leaflet';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface FarmerPin {
@@ -34,17 +38,13 @@ const PIN: Record<string, { pin: string; stroke: string; badge: string; label: s
   pending:   { pin: '#60a5fa', stroke: '#1d4ed8', badge: '#dbeafe', label: 'Scanning'  },
 };
 
-declare global {
-  interface Window { L: unknown }
-}
-
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerClick }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef       = useRef<unknown>(null);
-  const markersRef   = useRef<Map<string, unknown>>(new Map());
+  const mapRef       = useRef<Leaflet.Map | null>(null);
+  const markersRef   = useRef<Map<string, Leaflet.Marker>>(new Map());
 
-  // Latest-value refs so effects don't go stale
+  // Latest-value refs so closure-captured effects never go stale
   const farmersRef  = useRef(farmers);
   const selectedRef = useRef(selectedFarmerId);
   const clickRef    = useRef(onFarmerClick);
@@ -53,12 +53,11 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
   clickRef.current    = onFarmerClick;
 
   // ── Place / replace all markers ─────────────────────────────────────────────
-  function placeMarkers(L: unknown) {
-    const lf  = L as any;
-    const map = mapRef.current as any;
+  function placeMarkers(L: typeof Leaflet): void {
+    const map = mapRef.current;
     if (!map) return;
 
-    markersRef.current.forEach((m: any) => m.remove());
+    markersRef.current.forEach(m => m.remove());
     markersRef.current.clear();
 
     const valid = farmersRef.current.filter(f => f.gps_latitude && f.gps_longitude);
@@ -68,7 +67,7 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
       const isSel = farmer.id === selectedRef.current;
       const sz    = isSel ? 22 : 15;
 
-      const icon = lf.divIcon({
+      const icon = L.divIcon({
         className: '',
         html: `<div style="
           width:${sz}px;height:${sz}px;
@@ -78,7 +77,7 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
           cursor:pointer;
           transition:transform 0.15s;
           box-shadow:0 2px 8px rgba(0,0,0,0.32);
-          ${isSel ? `animation:nx-pin-pulse 1.5s ease-in-out infinite;` : ''}
+          ${isSel ? 'animation:nx-pin-pulse 1.5s ease-in-out infinite;' : ''}
         "></div>`,
         iconSize:    [sz, sz],
         iconAnchor:  [sz / 2, sz / 2],
@@ -95,14 +94,14 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
             <span style="color:#94a3b8;font-size:11px">${Number(farmer.land_area_hectares).toFixed(2)} ha</span>
           </div>
           ${farmer.deforestation_detected
-            ? `<p style="margin:7px 0 0;font-size:11px;color:#b91c1c;font-weight:700">⚠ Deforestation detected</p>`
+            ? '<p style="margin:7px 0 0;font-size:11px;color:#b91c1c;font-weight:700">⚠ Deforestation detected</p>'
             : ''}
           ${farmer.crop_type
             ? `<p style="margin:5px 0 0;font-size:10px;color:#94a3b8">${farmer.crop_type}</p>`
             : ''}
         </div>`;
 
-      const marker = lf.marker([farmer.gps_latitude, farmer.gps_longitude], { icon })
+      const marker = L.marker([farmer.gps_latitude, farmer.gps_longitude], { icon })
         .addTo(map)
         .bindPopup(popup, { maxWidth: 240, closeButton: false })
         .on('click', () => { clickRef.current(farmer); });
@@ -110,36 +109,42 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
       markersRef.current.set(farmer.id, marker);
     });
 
-    // Auto-fit bounds when multiple markers
+    // Auto-fit bounds when multiple markers exist
     if (valid.length > 1) {
-      const group = lf.featureGroup(Array.from(markersRef.current.values() as any));
+      const group = L.featureGroup(Array.from(markersRef.current.values()));
       try { if (group.getBounds().isValid()) map.fitBounds(group.getBounds().pad(0.15)); }
-      catch { /* ignore */ }
+      catch { /* invalid bounds — skip */ }
     } else if (valid.length === 1) {
       map.setView([valid[0].gps_latitude, valid[0].gps_longitude], map.getZoom());
     }
 
-    // Open popup for selected farmer
+    // Open popup for the selected farmer
     if (selectedRef.current) {
-      const m = markersRef.current.get(selectedRef.current) as any;
+      const m = markersRef.current.get(selectedRef.current);
       if (m) m.openPopup();
     }
   }
 
-  // ── Init map (once) ─────────────────────────────────────────────────────────
+  // ── Init map (once on mount) ─────────────────────────────────────────────────
   useEffect(() => {
-    // Leaflet CSS
-    if (!document.getElementById('leaflet-css')) {
-      const link = Object.assign(document.createElement('link'), {
-        id: 'leaflet-css', rel: 'stylesheet',
-        href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-      });
-      document.head.appendChild(link);
-    }
+    // Guard: prevents the async continuation from running after unmount.
+    // Needed because `await import('leaflet')` is asynchronous — the component
+    // could be unmounted (user navigates away) before the import resolves.
+    let destroyed = false;
 
-    function initMap() {
+    async function initMap() {
       if (!containerRef.current || mapRef.current) return;
-      const L   = (window as any).L;
+
+      // Dynamic import — webpack code-splits Leaflet out of the main bundle.
+      // The module is cached after the first load, so subsequent mounts are instant.
+      const L = (await import('leaflet')).default;
+
+      // Bail out if the component unmounted while the import was resolving
+      if (destroyed || !containerRef.current || mapRef.current) return;
+
+      // Note: no L.Icon.Default fix needed here — every marker in this component
+      // uses L.divIcon (custom circle pins), never the default Leaflet marker image.
+
       const valid = farmersRef.current.filter(f => f.gps_latitude && f.gps_longitude);
       const center: [number, number] = valid.length > 0
         ? [valid[0].gps_latitude, valid[0].gps_longitude]
@@ -147,7 +152,8 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
       const zoom = valid.length === 0 ? 6 : valid.length === 1 ? 13 : 9;
 
       const map = L.map(containerRef.current, {
-        center, zoom,
+        center,
+        zoom,
         zoomControl: true,
         scrollWheelZoom: true,
         attributionControl: true,
@@ -160,37 +166,34 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
 
       mapRef.current = map;
       placeMarkers(L);
+
+      // invalidateSize forces Leaflet to re-measure the container after React has
+      // committed the DOM. Without this, maps inside flex/grid layouts or initially
+      // hidden containers render with wrong tile coverage (grey areas).
+      requestAnimationFrame(() => { map.invalidateSize(); });
     }
 
-    if ((window as any).L) {
-      initMap();
-    } else if (!document.getElementById('leaflet-js')) {
-      const script = Object.assign(document.createElement('script'), {
-        id: 'leaflet-js',
-        src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-      });
-      script.onload = initMap;
-      document.head.appendChild(script);
-    } else {
-      // Script tag exists but may still be loading — poll
-      const poll = setInterval(() => {
-        if ((window as any).L) { clearInterval(poll); initMap(); }
-      }, 80);
-      return () => clearInterval(poll);
-    }
+    initMap();
 
     return () => {
+      destroyed = true;
       if (mapRef.current) {
-        (mapRef.current as any).remove();
+        markersRef.current.forEach(m => m.remove());
+        markersRef.current.clear();
+        mapRef.current.remove();
         mapRef.current = null;
       }
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Re-render markers whenever farmers or selection changes ─────────────────
+  // ── Re-render markers whenever farmers list or selection changes ─────────────
   useEffect(() => {
-    const L = (window as any).L;
-    if (L && mapRef.current) placeMarkers(L);
+    if (!mapRef.current) return;
+    // Leaflet is already loaded (map exists), so the dynamic import resolves
+    // from the module cache synchronously on the microtask queue — no delay.
+    import('leaflet').then(mod => {
+      if (mapRef.current) placeMarkers(mod.default);
+    });
   }, [farmers, selectedFarmerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

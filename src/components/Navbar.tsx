@@ -73,7 +73,7 @@ export default function Navbar() {
             alt="NatureXpress EUDR"
             width={148}
             height={36}
-            style={{ height: 36, width: 'auto', objectFit: 'contain' }}
+            style={{ height: 36, width: 'auto', objectFit: 'contain', display: 'block' }}
             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
           />
         </div>
@@ -168,8 +168,8 @@ export default function Navbar() {
 
       {/* Mobile topbar */}
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 56, background: S.bg, borderBottom: `1px solid ${S.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', zIndex: 40 }} className="nx-mob-bar">
-        <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress" width={115} height={28} style={{ height: 28, width: 'auto' }} />
-        <button onClick={() => setOpen(o => !o)} style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 8, color: '#a8c0e8', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}>
+        <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress" width={130} height={32} style={{ height: 32, width: 'auto', objectFit: 'contain', display: 'block' }} />
+        <button id="nx-hamburger" onClick={() => setOpen(o => !o)} style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 8, color: '#a8c0e8', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}>
           {open ? <Icon.X /> : <Icon.Menu />}
         </button>
       </div>
@@ -182,13 +182,16 @@ export default function Navbar() {
 
       <style>{`
         .nx-desk   { display: flex; flex-direction: column; }
-        .nx-mob-bar{ display: none; }
+        .nx-mob-bar{ display: none !important; }
         .nx-drawer { display: flex; flex-direction: column; }
         .nx-overlay{ display: none; }
         @media (max-width: 1023px) {
           .nx-desk    { display: none !important; }
           .nx-mob-bar { display: flex !important; }
           .nx-overlay { display: block !important; }
+        }
+        @media (min-width: 1024px) {
+          #nx-hamburger { display: none !important; }
         }
         * { box-sizing: border-box; }
       `}</style>

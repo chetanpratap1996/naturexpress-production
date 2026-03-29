@@ -22,11 +22,11 @@ const COMPANY_LINKS = [
 ];
 
 const RESOURCE_LINKS = [
-  { label: 'EUDR Guide',      href: '/#faq' },
-  { label: 'DDS Tutorial',    href: '/#how-it-works' },
-  { label: 'TRACES NT Help',  href: '/#faq' },
-  { label: 'Satellite FAQ',   href: '/#faq' },
-  { label: 'Support Email',   href: 'mailto:support@naturexpress.in' },
+  { label: 'EUDR FAQ',         href: '/#faq' },
+  { label: 'How It Works',     href: '/#how-it-works' },
+  { label: 'Pricing',          href: '/#pricing' },
+  { label: 'Contact Support',  href: '/contact' },
+  { label: 'Support Email',    href: 'mailto:support@naturexpress.in' },
 ];
 
 const LINK_COLS = [
@@ -83,9 +83,17 @@ export default function Footer() {
                 alt="NatureXpress EUDR"
                 width={156}
                 height={38}
-                style={{ height: 38, width: 'auto', marginBottom: 16, filter: 'brightness(0) invert(1)', opacity: 0.85 }}
-                onError={e => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                style={{ height: 38, width: 'auto', marginBottom: 16, filter: 'brightness(0) invert(1)', opacity: 0.85, display: 'block' }}
+                onError={e => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  img.style.display = 'none';
+                  const fallback = img.nextSibling as HTMLElement | null;
+                  if (fallback) fallback.style.display = 'block';
+                }}
               />
+              <span style={{ display: 'none', fontSize: 18, fontWeight: 800, color: '#e2e8f0', letterSpacing: '-0.02em', fontFamily: "'Outfit',sans-serif", marginBottom: 16 }}>
+                NatureXpress EUDR
+              </span>
 
               <p style={{ fontSize: 13, lineHeight: 1.75, color: '#475569', margin: '0 0 20px', maxWidth: 290, fontFamily: 'Inter,sans-serif' }}>
                 Enabling frictionless global trade through EUDR compliance intelligence. Built for Indian coffee, cocoa, and soy exporters.

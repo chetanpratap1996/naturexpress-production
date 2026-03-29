@@ -349,9 +349,9 @@ export default function LandingClient() {
             <img
               src="/images/naturexpress-eudr-logo.png"
               alt="NatureXpress EUDR"
-              width={180}
-              height={44}
-              style={{ height: 44, width: 'auto', objectFit: 'contain' }}
+              width={148}
+              height={36}
+              style={{ height: 36, width: 'auto', objectFit: 'contain', display: 'block' }}
               onError={e => {
                 (e.currentTarget as HTMLImageElement).style.display = 'none';
                 const span = document.createElement('span');
@@ -401,7 +401,7 @@ export default function LandingClient() {
       {mobileOpen && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, background: '#fff', zIndex: 199, padding: '20px 24px 28px', boxShadow: '0 16px 56px rgba(0,0,0,0.2)', borderRadius: '0 0 24px 24px', display: 'flex', flexDirection: 'column', gap: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
-            <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress" width={148} height={36} style={{ height: 36, width: 'auto' }}
+            <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress" width={148} height={36} style={{ height: 36, width: 'auto', objectFit: 'contain', display: 'block' }}
               onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
             <button onClick={() => setMobileOpen(false)} style={{ background: '#f1f5f9', border: 'none', borderRadius: 10, padding: 10, cursor: 'pointer', color: '#374151' }}><Icon.X /></button>
           </div>
@@ -659,7 +659,7 @@ export default function LandingClient() {
               </div>
               <div style={{ flex: 1, background: 'rgba(255,255,255,0.06)', borderRadius: 7, padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 7 }}>
                 <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="rgba(255,255,255,0.4)" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', fontFamily: 'Inter,sans-serif' }}>app.naturexpress.in/dashboard</span>
+                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', fontFamily: 'Inter,sans-serif' }}>eudr.naturexpress.in/dashboard</span>
               </div>
             </div>
             {/* Dashboard UI */}
@@ -1076,8 +1076,16 @@ export default function LandingClient() {
             {/* ── Left column: brand + contact + trust ── */}
             <div>
               <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress EUDR" width={156} height={38}
-                style={{ height: 38, width: 'auto', marginBottom: 16, filter: 'brightness(0) invert(1)', opacity: 0.85 }}
-                onError={e => { (e.currentTarget as HTMLElement).style.display = 'none'; }} />
+                style={{ height: 38, width: 'auto', marginBottom: 16, filter: 'brightness(0) invert(1)', opacity: 0.85, display: 'block' }}
+                onError={e => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  img.style.display = 'none';
+                  const fallback = img.nextSibling as HTMLElement | null;
+                  if (fallback) fallback.style.display = 'block';
+                }} />
+              <span style={{ display: 'none', fontSize: 18, fontWeight: 800, color: '#e2e8f0', letterSpacing: '-0.02em', fontFamily: "'Outfit',sans-serif", marginBottom: 16 }}>
+                NatureXpress EUDR
+              </span>
 
               <p style={{ fontSize: 13, lineHeight: 1.75, color: '#475569', margin: '0 0 20px', maxWidth: 290, fontFamily: 'Inter,sans-serif' }}>
                 Enabling frictionless global trade through EUDR compliance intelligence. Built for Indian coffee, cocoa, and soy exporters.
@@ -1138,28 +1146,28 @@ export default function LandingClient() {
                   { label: 'Features',        href: '/#platform' },
                   { label: 'How It Works',    href: '/#how-it-works' },
                   { label: 'EUDR Compliance', href: '/#faq' },
-                  { label: 'Request Demo',    href: 'mailto:sales@naturexpress.in?subject=Demo%20Request' },
                   { label: 'Pricing',         href: '/#pricing' },
+                  { label: 'Request Demo',    href: 'mailto:sales@naturexpress.in?subject=Demo%20Request' },
                 ],
               },
               {
                 title: 'Company',
                 links: [
+                  { label: 'About Us',          href: '/about' },
                   { label: 'Privacy Policy',    href: '/privacy' },
                   { label: 'Terms & Conditions',href: '/terms' },
-                  { label: 'Support',           href: 'mailto:support@naturexpress.in' },
-                  { label: 'About Us',          href: '/about' },
-                  { label: 'Contact',           href: 'mailto:hello@naturexpress.in' },
+                  { label: 'Refund Policy',     href: '/refund' },
+                  { label: 'Contact',           href: '/contact' },
                 ],
               },
               {
                 title: 'Resources',
                 links: [
-                  { label: 'EUDR Guide',     href: '/#faq' },
-                  { label: 'DDS Tutorial',   href: '/#how-it-works' },
-                  { label: 'TRACES NT Help', href: '/#faq' },
-                  { label: 'Satellite FAQ',  href: '/#faq' },
-                  { label: 'Contact Support',href: 'mailto:support@naturexpress.in' },
+                  { label: 'EUDR FAQ',          href: '/#faq' },
+                  { label: 'How It Works',      href: '/#how-it-works' },
+                  { label: 'Pricing',           href: '/#pricing' },
+                  { label: 'Contact Support',   href: '/contact' },
+                  { label: 'Support Email',     href: 'mailto:support@naturexpress.in' },
                 ],
               },
             ] as Array<{title:string; links:Array<{label:string; href:string}>}>).map(col => (
