@@ -151,7 +151,7 @@ function UserMenu({ companyName, email, plan, planBg, planFg, onLogout, router }
         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; }}>
         <div style={{ width: 26, height: 26, borderRadius: 7, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 11, fontWeight: 700 }}>{initial}</div>
         <div style={{ textAlign: 'left' }}>
-          <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#0f172a', maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{companyName || 'My Company'}</p>
+          <p id="nx-user-company-name" style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#0f172a', maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{companyName || 'My Company'}</p>
           <span style={{ fontSize: 9, fontWeight: 700, background: planBg, color: planFg, padding: '1px 5px', borderRadius: 5 }}>{plan}</span>
         </div>
         <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
@@ -276,7 +276,7 @@ export default function DashboardPage() {
     <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter', system-ui, sans-serif" }}>
 
       {/* ══ TOPBAR ══════════════════════════════════════════════════ */}
-      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 6px rgba(15,23,42,0.05)' }}>
+      <header id="nx-dashboard-header" style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 6px rgba(15,23,42,0.05)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -309,14 +309,6 @@ export default function DashboardPage() {
           <div style={{ position: 'absolute', right: 260, top: -50, width: 160, height: 160, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.05)', pointerEvents: 'none' }} />
           <div style={{ position: 'absolute', right: 210, top: -80, width: 240, height: 240, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-              <img
-                src="/images/naturexpress-eudr-logo.png"
-                alt="NatureXpress"
-                style={{ height: 32, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)' }}
-                onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-              />
-            </div>
             <p style={{ margin: '0 0 3px', fontSize: 11, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>
               {compliancePct === 100 && stats.totalFarmers > 0 ? '✓ Fully Compliant' : needsAction > 0 ? `${needsAction} shipment${needsAction > 1 ? 's' : ''} need DDS filing` : 'Welcome'}
             </p>
@@ -689,6 +681,8 @@ export default function DashboardPage() {
           .nx-btn-label { display: none !important; }
           #nx-upload-btn { padding: 8px 10px !important; }
           #nx-hero-tiles { display: none !important; }
+          #nx-dashboard-header { padding: 0 14px !important; gap: 8px !important; }
+          #nx-user-company-name { display: none !important; }
         }
 
         /* ── 480–639px large phone ─────────────────────────────── */

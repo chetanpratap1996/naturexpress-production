@@ -475,7 +475,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
             Get Started Free →
           </a>
           <div style={{ marginTop: '1rem', fontSize: '13px', opacity: 0.75 }}>
-            Or write to support@eudr.naturexpress.in for a demo
+            Or write to support@naturexpress.in for a demo
           </div>
         </div>
 

@@ -1,0 +1,13 @@
+# Production: target only evergreen browsers.
+# Eliminates polyfills for Array.at, Array.flat, Object.fromEntries,
+# Object.hasOwn, String.trimStart/End — all Baseline features since 2021.
+[production]
+chrome >= 94
+firefox >= 90
+safari >= 15
+edge >= 94
+
+[development]
+last 1 chrome version
+last 1 firefox version
+last 1 safari version

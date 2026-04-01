@@ -122,7 +122,7 @@ export default function TeamPage() {
         </div>
       </header>
 
-      <div style={{ maxWidth: 780, margin: '0 auto', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div id="nx-team-page" style={{ maxWidth: 780, margin: '0 auto', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Plan gate */}
         {!isPaidPlan && (
@@ -151,7 +151,7 @@ export default function TeamPage() {
             {success && (
               <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#15803d', fontWeight: 600 }}>✓ {success}</div>
             )}
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div id="nx-team-invite-row" style={{ display: 'flex', gap: 10 }}>
               <input
                 type="email" placeholder="colleague@company.com"
                 value={inviteEmail}
@@ -242,6 +242,13 @@ export default function TeamPage() {
         @keyframes nx-spin    { to { transform: rotate(360deg); } }
         @keyframes nx-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
         * { box-sizing: border-box; }
+        @media (max-width: 767px) {
+          #nx-team-page { padding: 14px !important; }
+          #nx-team-invite-row { flex-direction: column !important; gap: 10px !important; }
+          #nx-team-invite-row input,
+          #nx-team-invite-row select,
+          #nx-team-invite-row button { width: 100% !important; }
+        }
       `}</style>
     </div>
   );

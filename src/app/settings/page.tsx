@@ -175,11 +175,11 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 32px' }}>
-        <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <div id="nx-settings-content" style={{ maxWidth: 900, margin: '0 auto', padding: '28px 32px' }}>
+        <div id="nx-settings-layout" style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
 
           {/* ── Sidebar nav ────────────────────────────────────────────────── */}
-          <nav style={{ width: 180, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4, position: 'sticky', top: 90 }}>
+          <nav id="nx-settings-tabs" style={{ width: 180, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4, position: 'sticky', top: 90 }}>
             {TABS.map(t => (
               <button key={t.id} onClick={() => setTab(t.id)}
                 style={{ display: 'flex', alignItems: 'center', gap: 9, textAlign: 'left', padding: '10px 14px', borderRadius: 11, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: tab === t.id ? 700 : 500, background: tab === t.id ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: tab === t.id ? '#fff' : '#64748b', transition: 'all 0.15s', fontFamily: 'inherit' }}
@@ -227,7 +227,7 @@ export default function SettingsPage() {
                   {/* Logo upload */}
                   <div>
                     <label style={lbl}>Company logo</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div id="nx-logo-upload" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                       <div style={{ width: 64, height: 64, borderRadius: 12, border: '2px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
                         {logoPreview
                           ? <img src={logoPreview} alt="logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
@@ -251,7 +251,7 @@ export default function SettingsPage() {
                     <input style={inp} value={form.company_name} onChange={set('company_name')} onFocus={focusIn} onBlur={focusOut} placeholder="Pratwi Solutions Pvt Ltd" />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                  <div id="nx-settings-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                     <div>
                       <label style={lbl}>Contact person</label>
                       <input style={inp} value={form.contact_person} onChange={set('contact_person')} onFocus={focusIn} onBlur={focusOut} />
@@ -374,7 +374,7 @@ export default function SettingsPage() {
                     <div>
                       <p style={{ fontSize: 16, fontWeight: 800, color: '#fff', margin: '0 0 6px' }}>Ready to go beyond the free limits?</p>
                       <p style={{ fontSize: 13, color: '#93c5fd', margin: 0, lineHeight: 1.5 }}>
-                        Pro gives you 200 shipments, 5,000 farmers, AI advisor, and unlimited DDS — starting ₹2,999/month.
+                        Pro gives you 200 shipments, 5,000 farmers, AI advisor, and unlimited DDS — starting ₹4,999/month.
                       </p>
                     </div>
                     <button onClick={() => router.push('/upgrade')}
@@ -454,7 +454,41 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
+      <style>{`
+        @keyframes nx-spin{to{transform:rotate(360deg)}}
+        *{box-sizing:border-box}
+        @media (max-width: 1023px) {
+          #nx-settings-layout {
+            flex-direction: column !important;
+          }
+          #nx-settings-tabs {
+            width: 100% !important;
+            flex-direction: row !important;
+            overflow-x: auto !important;
+            gap: 8px !important;
+            padding-bottom: 4px !important;
+            position: static !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+          }
+          #nx-settings-tabs > * {
+            flex-shrink: 0 !important;
+            min-width: auto !important;
+          }
+        }
+        @media (max-width: 767px) {
+          #nx-settings-content {
+            padding: 16px !important;
+          }
+          #nx-settings-form-grid {
+            grid-template-columns: 1fr !important;
+          }
+          #nx-logo-upload {
+            width: 100% !important;
+            flex-direction: column !important;
+            align-items: flex-start !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

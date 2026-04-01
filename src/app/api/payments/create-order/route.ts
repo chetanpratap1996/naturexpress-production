@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 // ── Plan price map (paise — Razorpay uses smallest currency unit) ─────────────
 const PLAN_PRICES: Record<string, { monthly: number; annual: number }> = {
-  Pro:        { monthly: 299900,  annual: 2879000 }, // ₹2,999/mo | ₹28,790/yr
+  Pro:        { monthly: 499900,  annual: 4799000 }, // ₹4,999/mo | ₹47,990/yr
   Enterprise: { monthly: 0,       annual: 0 },       // custom — handled via email
 };
 

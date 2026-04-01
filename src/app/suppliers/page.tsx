@@ -173,10 +173,10 @@ export default function SuppliersPage() {
   if (!user) return null;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div id="nx-suppliers-page" style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ──────────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
+      <div id="nx-suppliers-header" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
         <div id="nx-sup-header" style={{ maxWidth: 1280, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
@@ -197,7 +197,7 @@ export default function SuppliersPage() {
       <div id="nx-sup-pad" style={{ maxWidth: 1280, margin: '0 auto', padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
 
         {/* ── Stats strip ─────────────────────────────────────────── */}
-        <div id="nx-sup-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 12 }}>
+        <div id="nx-suppliers-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 12 }}>
           {[
             { label: 'Total Suppliers', val: stats.total,     color: '#1a56db', bg: '#eff6ff' },
             { label: 'Low Risk',        val: stats.low,       color: '#16a34a', bg: '#f0fdf4' },
@@ -214,7 +214,7 @@ export default function SuppliersPage() {
 
         {/* ── Search + filter ──────────────────────────────────────── */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
+          <div id="nx-suppliers-search" style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
             <div style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }}><Ico.Search /></div>
             <input type="text" placeholder="Search by name, country, product, or contact…" value={search} onChange={e => setSearch(e.target.value)}
               style={{ width: '100%', padding: '10px 14px 10px 40px', border: '1.5px solid #e2e8f0', borderRadius: 11, fontSize: 13, color: '#0f172a', background: '#fff', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
@@ -414,17 +414,21 @@ export default function SuppliersPage() {
         #nx-sup-header { flex-wrap: wrap; gap: 12px; }
         @media (max-width: 1023px) {
           #nx-sup-pad { padding: 16px 20px; }
-          #nx-sup-stats { grid-template-columns: repeat(3,1fr); }
+          #nx-suppliers-stats { grid-template-columns: repeat(3,1fr); }
         }
         @media (max-width: 767px) {
+          #nx-suppliers-page { padding: 0; }
+          #nx-suppliers-header { padding-bottom: 8px !important; }
+          #nx-sup-header { height: auto !important; min-height: 56px !important; padding: 12px 0 !important; }
           #nx-sup-pad { padding: 14px 16px; }
-          #nx-sup-stats { grid-template-columns: repeat(2,1fr); }
+          #nx-suppliers-stats { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+          #nx-suppliers-search { width: 100% !important; }
           #nx-sup-modal { padding: 22px 18px; border-radius: 16px 16px 0 0; }
           #nx-sup-form { grid-template-columns: 1fr; }
           #nx-sup-form > div[style*="1 / -1"] { grid-column: 1 / -1 !important; }
         }
         @media (max-width: 479px) {
-          #nx-sup-stats { grid-template-columns: 1fr 1fr; }
+          #nx-suppliers-stats { grid-template-columns: 1fr 1fr; }
           #nx-sup-header h1 { font-size: 15px; }
         }
       `}</style>

@@ -95,7 +95,7 @@ const jsonLd = {
     },
     contactPoint: {
       '@type': 'ContactPoint',
-      email: 'support@eudr.naturexpress.in',
+      email: 'support@naturexpress.in',
       contactType: 'customer support',
     },
   },

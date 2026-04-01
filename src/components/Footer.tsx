@@ -4,12 +4,13 @@
 // Responsive via CSS classes defined in <style> below.
 
 import React from 'react';
+import { SUPPORT_HOURS } from '@/lib/support-hours';
 
 const PLATFORM_LINKS = [
   { label: 'Features',         href: '/#platform' },
   { label: 'How It Works',     href: '/#how-it-works' },
   { label: 'EUDR Compliance',  href: '/#faq' },
-  { label: 'Pricing',          href: '/#pricing' },
+  { label: 'Pricing',          href: '/pricing' },
   { label: 'Request Demo',     href: 'mailto:sales@naturexpress.in?subject=Demo%20Request' },
 ];
 
@@ -22,11 +23,11 @@ const COMPANY_LINKS = [
 ];
 
 const RESOURCE_LINKS = [
-  { label: 'EUDR FAQ',         href: '/#faq' },
-  { label: 'How It Works',     href: '/#how-it-works' },
-  { label: 'Pricing',          href: '/#pricing' },
-  { label: 'Contact Support',  href: '/contact' },
-  { label: 'Support Email',    href: 'mailto:support@naturexpress.in' },
+  { label: 'EUDR Compliance Guide', href: '/blog/eudr-compliance-indian-coffee-exporters-2026' },
+  { label: 'Pricing & Plans',       href: '/pricing' },
+  { label: 'About NatureXpress',    href: '/about' },
+  { label: 'Contact Support',       href: '/contact' },
+  { label: 'Support Email',         href: 'mailto:support@naturexpress.in' },
 ];
 
 const LINK_COLS = [
@@ -123,7 +124,7 @@ export default function Footer() {
                   </svg>
                   +91 80771 70715
                 </a>
-                <span style={{ fontSize: 10, color: '#334155', fontFamily: 'Inter,sans-serif' }}>Mon–Sat, 9am–7pm IST</span>
+                <span style={{ fontSize: 10, color: '#334155', fontFamily: 'Inter,sans-serif' }}>{SUPPORT_HOURS.short}</span>
               </div>
 
               {/* Trust badges */}

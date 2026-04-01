@@ -133,7 +133,7 @@ export default function PrivacyPage() {
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>Scope & Applicability</h2>
             <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 'clamp(20px,3vw,32px)', boxShadow: '0 1px 12px rgba(0,0,0,0.04)' }}>
               <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.85, margin: '0 0 14px' }}>
-                <strong style={{ color: '#0f172a' }}>Pratwi Solutions Private Limited</strong> ("NatureXpress", "we", "us") operates the EUDR compliance platform at naturexpress.in. This Privacy Policy explains what data we collect, why we collect it, how we protect it, and the rights you hold over it.
+                <strong style={{ color: '#0f172a' }}>Pratwi Solutions Private Limited</strong> ("NatureXpress", "we", "us") operates the EUDR compliance platform at eudr.naturexpress.in. This Privacy Policy explains what data we collect, why we collect it, how we protect it, and the rights you hold over it.
               </p>
               <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.85, margin: 0 }}>
                 This policy aligns with India's <strong>Digital Personal Data Protection Act 2023 (DPDPA)</strong> and the <strong>Information Technology Act 2000</strong>, and references GDPR principles for EU-based users and their supply-chain data. It applies to all users of the platform.

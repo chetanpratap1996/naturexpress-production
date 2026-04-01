@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
 
     const { data, error } = await resend.emails.send({
       from: 'NatureXpress Contact <noreply@eudr.naturexpress.in>',
-      to: 'support@eudr.naturexpress.in',
+      to: 'support@naturexpress.in',
       replyTo: email,
       subject: `[Contact Form] ${category.toUpperCase()}: ${subject || 'New Message'}`,
       html: `

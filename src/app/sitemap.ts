@@ -1,54 +1,34 @@
 import { MetadataRoute } from 'next';
-import { createClient } from '@supabase/supabase-js';
 
-// ── Service-role client (server only, never sent to browser) ──────────────────
-// Falls back gracefully if env vars aren't set at build time
-function getSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key);
-}
+// ── Blog posts: add the slug here when a new src/app/blog/[slug]/page.tsx is created.
+// Do NOT fetch from the DB — blog posts are static page files, not DB-rendered routes.
+// A DB slug with no matching page.tsx file will 404 and poison the sitemap.
+const BLOG_SLUGS: { slug: string; lastModified: string }[] = [
+  { slug: 'eudr-compliance-indian-coffee-exporters-2026', lastModified: '2026-03-18' },
+];
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export default function sitemap(): MetadataRoute.Sitemap {
   const base = 'https://eudr.naturexpress.in';
   const now = new Date();
 
-  // ── Static public routes ───────────────────────────────────────────────────
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${base}/`,        lastModified: now, changeFrequency: 'monthly', priority: 1.0 },
-    { url: `${base}/home`,    lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${base}/signup`,  lastModified: now, changeFrequency: 'yearly',  priority: 0.8 },
-    { url: `${base}/upgrade`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${base}/login`,   lastModified: now, changeFrequency: 'yearly',  priority: 0.7 },
-    { url: `${base}/blog`,    lastModified: now, changeFrequency: 'weekly',  priority: 0.7 },
-    { url: `${base}/verify`,  lastModified: now, changeFrequency: 'yearly',  priority: 0.6 },
+    { url: `${base}/about`,   lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${base}/pricing`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${base}/blog`,    lastModified: now, changeFrequency: 'weekly',  priority: 0.8 },
+    { url: `${base}/contact`, lastModified: now, changeFrequency: 'yearly',  priority: 0.7 },
+    { url: `${base}/signup`,  lastModified: now, changeFrequency: 'yearly',  priority: 0.7 },
+    { url: `${base}/terms`,   lastModified: now, changeFrequency: 'yearly',  priority: 0.4 },
+    { url: `${base}/privacy`, lastModified: now, changeFrequency: 'yearly',  priority: 0.4 },
+    { url: `${base}/refund`,  lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
   ];
 
-  // ── Dynamic blog post routes (live from DB) ────────────────────────────────
-  const supabase = getSupabase();
-  let blogRoutes: MetadataRoute.Sitemap = [];
-
-  if (supabase) {
-    try {
-      const { data } = await supabase
-        .from('blog_posts')
-        .select('slug, updated_at')
-        .eq('published', true)
-        .order('published_at', { ascending: false });
-
-      if (data) {
-        blogRoutes = data.map((post) => ({
-          url: `${base}/blog/${post.slug}`,
-          lastModified: post.updated_at ? new Date(post.updated_at) : now,
-          changeFrequency: 'monthly' as const,
-          priority: 0.6,
-        }));
-      }
-    } catch {
-      // Silently degrade — static routes still served
-    }
-  }
+  const blogRoutes: MetadataRoute.Sitemap = BLOG_SLUGS.map(({ slug, lastModified }) => ({
+    url: `${base}/blog/${slug}`,
+    lastModified: new Date(lastModified),
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  }));
 
   return [...staticRoutes, ...blogRoutes];
 }

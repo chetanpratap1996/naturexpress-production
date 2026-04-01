@@ -139,7 +139,7 @@ export default function OnboardingWizard() {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(15,30,61,0.75)', backdropFilter: 'blur(6px)' }} />
-      <div style={{ position: 'relative', width: '100%', maxWidth: 560, background: '#fff', borderRadius: 20, boxShadow: '0 24px 80px rgba(0,0,0,0.25)', overflow: 'hidden', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+      <div id="nx-ob-modal" style={{ position: 'relative', width: '100%', maxWidth: 560, background: '#fff', borderRadius: 20, boxShadow: '0 24px 80px rgba(0,0,0,0.25)', overflow: 'hidden', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
         <div style={{ background: 'linear-gradient(135deg,#0f1e3d 0%,#1a3a6e 60%,#1a56db 100%)', padding: '24px 28px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
@@ -147,7 +147,7 @@ export default function OnboardingWizard() {
               <p style={{ margin: '0 0 3px', fontSize: 11, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Welcome to NatureXpress EUDR</p>
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#fff' }}>Let&apos;s get you set up</h2>
             </div>
-            <button onClick={skipOnboarding} style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 8, color: '#93c5fd', fontSize: 11, padding: '5px 12px', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' }}>Skip for now</button>
+            <button id="nx-ob-skip" onClick={skipOnboarding} style={{ background: 'rgba(255,255,255,0.15)', border: '1.5px solid rgba(255,255,255,0.4)', borderRadius: 9, color: '#fff', fontSize: 13, padding: '9px 18px', cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>Skip for now</button>
           </div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
             {STEPS.map(s => (
@@ -177,7 +177,7 @@ export default function OnboardingWizard() {
           {step === 1 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div><label style={lbl}>Company Name *</label><input style={inp} value={profile.company_name} onChange={e => setProfile(p => ({...p,company_name:e.target.value}))} onFocus={focusIn} onBlur={focusOut} placeholder="e.g. Coorg Coffee Exports Pvt. Ltd." /></div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div id="nx-ob-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div><label style={lbl}>Contact Person</label><input style={inp} value={profile.contact_person} onChange={e => setProfile(p => ({...p,contact_person:e.target.value}))} onFocus={focusIn} onBlur={focusOut} placeholder="Your name" /></div>
                 <div><label style={lbl}>Phone</label><input style={inp} value={profile.company_phone} onChange={e => setProfile(p => ({...p,company_phone:e.target.value}))} onFocus={focusIn} onBlur={focusOut} placeholder="+91 98765 43210" /></div>
                 <div><label style={lbl}>City</label><input style={inp} value={profile.company_city} onChange={e => setProfile(p => ({...p,company_city:e.target.value}))} onFocus={focusIn} onBlur={focusOut} placeholder="Chikmagalur" /></div>
@@ -190,7 +190,7 @@ export default function OnboardingWizard() {
           {step === 2 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#1e40af' }}>Add one of your farmers to demonstrate the satellite verification process</div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div id="nx-ob-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div style={{ gridColumn: '1/-1' }}><label style={lbl}>Farmer Name *</label><input style={inp} value={farmer.farmer_name} onChange={e => setFarmer(p=>({...p,farmer_name:e.target.value}))} onFocus={focusIn} onBlur={focusOut} placeholder="Rajesh Kumar" /></div>
                 <div><label style={lbl}>Village</label><input style={inp} value={farmer.village} onChange={e => setFarmer(p=>({...p,village:e.target.value}))} onFocus={focusIn} onBlur={focusOut} placeholder="Kadakola" /></div>
                 <div><label style={lbl}>District</label><input style={inp} value={farmer.district} onChange={e => setFarmer(p=>({...p,district:e.target.value}))} onFocus={focusIn} onBlur={focusOut} placeholder="Chikmagalur" /></div>
@@ -267,7 +267,21 @@ export default function OnboardingWizard() {
           </div>
         )}
       </div>
-      <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
+      <style>{`
+        @keyframes nx-spin{to{transform:rotate(360deg)}}
+        *{box-sizing:border-box}
+        @media (max-width: 600px) {
+          #nx-ob-modal { border-radius: 16px !important; }
+          #nx-ob-modal > div:first-child { padding: 18px 18px 16px !important; }
+          #nx-ob-modal > div:nth-child(2) { padding: 18px 18px !important; }
+          #nx-ob-modal > div:last-child { padding: 0 18px 18px !important; }
+          #nx-ob-skip { width: 100% !important; text-align: center !important; margin-top: 10px !important; }
+          #nx-ob-modal > div:first-child > div:first-child { flex-direction: column !important; gap: 10px !important; align-items: stretch !important; }
+          #nx-ob-grid-1 { grid-template-columns: 1fr !important; }
+          #nx-ob-grid-2 { grid-template-columns: 1fr !important; }
+          #nx-ob-grid-2 > div[style*="1/-1"] { grid-column: 1 !important; }
+        }
+      `}</style>
     </div>
   );
 }

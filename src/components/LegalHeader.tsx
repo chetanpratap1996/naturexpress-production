@@ -3,10 +3,13 @@
 // Shared header for legal/marketing sub-pages (Terms, Privacy, About, etc.)
 // Matches homepage navbar: white background, image logo, same font system.
 
+import Image from 'next/image';
+
 const NAV_LINKS = [
   { label: 'Privacy', href: '/privacy' },
   { label: 'Terms',   href: '/terms' },
   { label: 'About',   href: '/about' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 'About' | string }) {
@@ -34,20 +37,13 @@ export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 
 
         {/* Logo — same image as homepage navbar */}
         <a href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-          <img
+          <Image
             src="/images/naturexpress-eudr-logo.png"
             alt="NatureXpress EUDR"
             width={160}
             height={39}
-            style={{ height: 39, width: 'auto', objectFit: 'contain', display: 'block' }}
-            onError={e => {
-              const img = e.currentTarget as HTMLImageElement;
-              img.style.display = 'none';
-              const span = document.createElement('span');
-              span.textContent = 'NatureXpress';
-              span.style.cssText = 'font-size:17px;font-weight:800;letter-spacing:-0.03em;color:#0f172a;font-family:Outfit,sans-serif';
-              img.parentNode?.appendChild(span);
-            }}
+            priority
+            style={{ height: 39, width: 'auto', objectFit: 'contain' }}
           />
         </a>
 
