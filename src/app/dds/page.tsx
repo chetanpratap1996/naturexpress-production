@@ -317,11 +317,11 @@ export default function DDSListPage() {
                 <IcoCheck /><span>TRACES NT Ready</span>
               </div>
               <a
-                href="https://traces.ec.europa.eu"
+                href="https://webgate.ec.europa.eu/tracesnt"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#fff', color: '#1a56db', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                Open TRACES NT <IcoExtLink />
+                Open TRACES NT (EU Login required) <IcoExtLink />
               </a>
             </div>
           </div>

@@ -472,7 +472,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
             <ol style={{ display: 'flex', flexDirection: 'column', gap: 14, margin: 0, padding: 0, listStyle: 'none' }}>
               {[
                 { step: 1, done: !!record.xml_content, text: 'Generate the XML file', sub: 'Click the "Generate XML" or "Download XML" button above.' },
-                { step: 2, done: false, text: 'Log in to EU TRACES NT', sub: 'Go to traces.ec.europa.eu and sign in with your EU operator account.' },
+                { step: 2, done: false, text: 'Log in to EU TRACES NT', sub: 'Go to webgate.ec.europa.eu/tracesnt and sign in with your EU Login account.' },
                 { step: 3, done: false, text: 'Navigate to EUDR → DDS → Import XML', sub: 'Find the "Due Diligence Statements" module and click "Import".' },
                 { step: 4, done: false, text: 'Upload the XML file and submit', sub: 'Select the downloaded XML file and submit the DDS filing.' },
                 { step: 5, done: record.status === 'Submitted' || record.status === 'Approved', text: 'Return here and click "Mark Submitted"', sub: 'This updates your compliance record and notifies your team.' },
@@ -491,9 +491,9 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
 
             <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>EU TRACES NT portal for EUDR submissions</p>
-              <a href="https://traces.ec.europa.eu" target="_blank" rel="noopener noreferrer"
+              <a href="https://webgate.ec.europa.eu/tracesnt" target="_blank" rel="noopener noreferrer"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 10, fontSize: 13, fontWeight: 700, textDecoration: 'none', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
-                Open EU TRACES NT <IcoExtLink />
+                Open EU TRACES NT (EU Login required) <IcoExtLink />
               </a>
             </div>
           </div>
