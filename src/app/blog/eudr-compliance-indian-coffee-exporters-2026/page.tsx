@@ -56,7 +56,7 @@ const jsonLd = {
   '@type': 'Article',
   headline: 'EUDR Compliance for Indian Coffee Exporters: Complete 2026 Guide',
   description:
-    'India exports $1.28 billion of coffee to the EU. EUDR deadline is December 30, 2026. Complete guide for Indian coffee exporters on GPS mapping, Due Diligence Statements, and TRACES NT XML submission.',
+    'India exports $1.28 billion of coffee to the EU and the EUDR deadline is December 30, 2026. Complete guide for Indian coffee exporters on GPS mapping, Due Diligence Statements, and TRACES NT XML submission.',
   author: {
     '@type': 'Organization',
     name: 'NatureXpress',
