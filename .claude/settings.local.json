@@ -4,7 +4,8 @@
       "Bash(npx next:*)",
       "Bash(npx tsc:*)",
       "Bash(find g:/naturexpress-production/src -name Footer*)",
-      "Bash(node -e \"require\\(''leaflet''\\)\")"
+      "Bash(node -e \"require\\(''leaflet''\\)\")",
+      "Bash(npm run:*)"
     ]
   }
 }
