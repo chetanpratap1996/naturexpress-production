@@ -132,9 +132,8 @@ export default function ShipmentDetailPage({
       .from('shipment_farmers')
       .select('id,farmer_name,village,land_area_hectares,gps_latitude,gps_longitude,satellite_status,risk_level,created_at')
       .eq('shipment_id', shipmentId)
-      .eq('user_id', user.id)
       .is('deleted_at', null)
-      .order('created_at', { ascending: false })
+      .order('farmer_name', { ascending: true })
       .then(({ data }) => {
         setFarmers((data ?? []) as Farmer[]);
         setFarmBusy(false);
@@ -149,12 +148,16 @@ export default function ShipmentDetailPage({
     setAiResult(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setAiError('Session expired. Please refresh the page and try again.');
+        return;
+      }
       const res = await fetch(
         process.env.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/ai-compliance-advisor',
         {
           method: 'POST',
           headers: {
-            Authorization: 'Bearer ' + session?.access_token,
+            Authorization: 'Bearer ' + session.access_token,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({ shipment_id: shipmentId }),
