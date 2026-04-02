@@ -9,18 +9,17 @@ const BLOG_SLUGS: { slug: string; lastModified: string }[] = [
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = 'https://eudr.naturexpress.in';
-  const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${base}/`,        lastModified: now, changeFrequency: 'monthly', priority: 1.0 },
-    { url: `${base}/about`,   lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${base}/pricing`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${base}/blog`,    lastModified: now, changeFrequency: 'weekly',  priority: 0.8 },
-    { url: `${base}/contact`, lastModified: now, changeFrequency: 'yearly',  priority: 0.7 },
-    { url: `${base}/signup`,  lastModified: now, changeFrequency: 'yearly',  priority: 0.7 },
-    { url: `${base}/terms`,   lastModified: now, changeFrequency: 'yearly',  priority: 0.4 },
-    { url: `${base}/privacy`, lastModified: now, changeFrequency: 'yearly',  priority: 0.4 },
-    { url: `${base}/refund`,  lastModified: now, changeFrequency: 'yearly',  priority: 0.3 },
+    { url: `${base}/`,        lastModified: new Date('2026-01-01'), changeFrequency: 'monthly', priority: 1.0 },
+    { url: `${base}/about`,   lastModified: new Date('2026-01-01'), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${base}/pricing`, lastModified: new Date('2026-01-01'), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${base}/blog`,    lastModified: new Date('2026-01-01'), changeFrequency: 'weekly',  priority: 0.8 },
+    { url: `${base}/contact`, lastModified: new Date('2026-01-01'), changeFrequency: 'yearly',  priority: 0.7 },
+    { url: `${base}/signup`,  lastModified: new Date('2026-01-01'), changeFrequency: 'yearly',  priority: 0.7 },
+    { url: `${base}/terms`,   lastModified: new Date('2026-01-01'), changeFrequency: 'yearly',  priority: 0.4 },
+    { url: `${base}/privacy`, lastModified: new Date('2026-01-01'), changeFrequency: 'yearly',  priority: 0.4 },
+    { url: `${base}/refund`,  lastModified: new Date('2026-01-01'), changeFrequency: 'yearly',  priority: 0.3 },
   ];
 
   const blogRoutes: MetadataRoute.Sitemap = BLOG_SLUGS.map(({ slug, lastModified }) => ({

@@ -45,11 +45,20 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
+          // Allow Google to index all pages by default
+          { key: 'X-Robots-Tag', value: 'index, follow' },
           // Cache control for general pages
           {
             key: 'Cache-Control',
             value: 'public, max-age=3600, must-revalidate',
           },
+        ],
+      },
+      // Private/auth pages — explicitly block crawlers via HTTP header
+      {
+        source: '/(dashboard|shipments|farmers|dds|suppliers|team|settings|login|auth|supplier-portal)(.*)',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
         ],
       },
       // Static files - aggressive caching
