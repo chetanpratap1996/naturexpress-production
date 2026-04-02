@@ -21,12 +21,12 @@ const IcoDanger  = () => <svg width="13" height="13" fill="none" viewBox="0 0 24
 interface Shipment {
   id: string;
   user_id: string;
-  name: string | null;
-  commodity: string | null;
+  shipment_name: string | null;
+  product_type: string | null;
   destination_country: string | null;
   status: string | null;
   farmer_count: number | null;
-  total_area_ha: number | null;
+  total_land_area: number | null;
   compliance_score: number | null;
   created_at: string;
   updated_at: string | null;
@@ -34,11 +34,11 @@ interface Shipment {
 
 interface Farmer {
   id: string;
-  name: string;
+  farmer_name: string;
   village: string | null;
-  area_ha: number | null;
-  latitude: number | null;
-  longitude: number | null;
+  land_area_hectares: number | null;
+  gps_latitude: number | null;
+  gps_longitude: number | null;
   satellite_status: string | null;
   risk_level: string | null;
   created_at: string;
@@ -100,9 +100,10 @@ export default function ShipmentDetailPage() {
     setShipBusy(true);
     supabase
       .from('shipments')
-      .select('id,user_id,name,commodity,destination_country,status,farmer_count,total_area_ha,compliance_score,created_at,updated_at')
+      .select('id,user_id,shipment_name,product_type,destination_country,status,farmer_count,total_land_area,compliance_score,created_at,updated_at')
       .eq('id', shipmentId)
       .eq('user_id', user.id)
+      .is('deleted_at', null)
       .single()
       .then(({ data, error }) => {
         if (error || !data) { setNotFound(true); }
@@ -116,10 +117,11 @@ export default function ShipmentDetailPage() {
     if (!user?.id || !shipmentId) return;
     setFarmBusy(true);
     supabase
-      .from('farmers')
-      .select('id,name,village,area_ha,latitude,longitude,satellite_status,risk_level,created_at')
+      .from('shipment_farmers')
+      .select('id,farmer_name,village,land_area_hectares,gps_latitude,gps_longitude,satellite_status,risk_level,created_at')
       .eq('shipment_id', shipmentId)
       .eq('user_id', user.id)
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         setFarmers((data ?? []) as Farmer[]);
@@ -209,7 +211,7 @@ export default function ShipmentDetailPage() {
           </button>
           {shipBusy
             ? <Skel h={16} w="160px" />
-            : <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>{shipment?.name ?? 'Untitled shipment'}</h1>
+            : <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>{shipment?.shipment_name ?? 'Untitled shipment'}</h1>
           }
         </div>
         {!shipBusy && shipment && (
@@ -226,7 +228,7 @@ export default function ShipmentDetailPage() {
           {[
             {
               label: 'Commodity',
-              value: shipBusy ? null : (shipment?.commodity ?? '—'),
+              value: shipBusy ? null : (shipment?.product_type ?? '—'),
               sub: 'Product type',
             },
             {
@@ -304,9 +306,9 @@ export default function ShipmentDetailPage() {
                       onClick={() => router.push(`/farmers/${f.id}`)}
                       onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
                       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
-                      <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</p>
+                      <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.farmer_name}</p>
                       <span style={{ fontSize: 12, color: '#475569' }}>{f.village ?? '—'}</span>
-                      <span style={{ fontSize: 12, color: '#475569' }}>{f.area_ha != null ? f.area_ha.toFixed(2) : '—'}</span>
+                      <span style={{ fontSize: 12, color: '#475569' }}>{f.land_area_hectares != null ? f.land_area_hectares.toFixed(2) : '—'}</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: satColor }}>
                         {satIcon}
                         <span style={{ textTransform: 'capitalize' }}>{f.satellite_status ?? 'pending'}</span>
