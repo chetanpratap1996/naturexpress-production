@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 
 // ─── Font ─────────────────────────────────────────────────────────────────────
 // Inter loaded once at layout level — no per-page font imports needed
@@ -394,6 +395,20 @@ export default function RootLayout({
             }
           `}</style>
         </AppProvider>
+
+        {/* Google Analytics */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-85YKZSPLR9"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-85YKZSPLR9');
+          `}
+        </Script>
 
         {/* Vercel Analytics — privacy-first, no cookies, no GDPR banners needed */}
         <Analytics />
