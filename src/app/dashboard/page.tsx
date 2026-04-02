@@ -166,7 +166,7 @@ function UserMenu({ companyName, email, plan, planBg, planFg, onLogout, router }
             </div>
             <div style={{ padding: '5px' }}>
               {showUpgrade && (
-                <button onClick={() => { setOpen(false); router.push('/upgrade'); }}
+                <button onClick={() => { setOpen(false); router.push('/plans'); }}
                   style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 11px', borderRadius: 8, border: 'none', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', cursor: 'pointer', fontSize: 12, fontWeight: 700, marginBottom: 3, fontFamily: 'inherit' }}>
                   <UpgradeIcon /> Upgrade to Pro →
                 </button>
@@ -571,11 +571,11 @@ export default function DashboardPage() {
               <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Plan usage</p>
               <p style={{ margin: 0, fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
                 {plan} plan
-                {plan === 'Free' && <span style={{ color: '#1a56db', marginLeft: 6, fontWeight: 600, cursor: 'pointer' }} onClick={() => router.push('/upgrade')}>· Upgrade for more →</span>}
+                {plan === 'Free' && <span style={{ color: '#1a56db', marginLeft: 6, fontWeight: 600, cursor: 'pointer' }} onClick={() => router.push('/plans')}>· Upgrade for more →</span>}
               </p>
             </div>
             {plan === 'Free' && (
-              <button onClick={() => router.push('/upgrade')}
+              <button onClick={() => router.push('/plans')}
                 style={{ padding: '7px 16px', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(124,58,237,0.3)' }}>
                 Upgrade
               </button>
@@ -635,7 +635,7 @@ export default function DashboardPage() {
                 <p style={{ fontSize: 13, fontWeight: 700, color: '#fff', margin: '0 0 3px' }}>You are on the Free plan</p>
                 <p style={{ fontSize: 11, color: '#93c5fd', margin: 0 }}>Pro gives you 200 shipments, AI advisor, unlimited DDS &amp; more</p>
               </div>
-              <button onClick={() => router.push('/upgrade')}
+              <button onClick={() => router.push('/plans')}
                 style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(124,58,237,0.4)', flexShrink: 0 }}>
                 <UpgradeIcon /> Upgrade to Pro
               </button>

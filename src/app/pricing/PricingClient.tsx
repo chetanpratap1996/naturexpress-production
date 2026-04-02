@@ -35,7 +35,7 @@ const plans = [
     tagline: 'Full compliance workflow',
     price: { monthly: MONTHLY, annual: ANNUAL_MONTHLY },
     cta: 'Start with Pro',
-    href: '/signup?plan=pro',
+    href: '/plans',
     highlighted: true,
     badge: 'Most popular',
     features: [
