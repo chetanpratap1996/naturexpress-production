@@ -44,12 +44,22 @@ interface Farmer {
   created_at: string;
 }
 
+interface AIActionItem {
+  priority: string;
+  title: string;
+  detail: string;
+  deadline: string;
+}
+
 interface AIResult {
   headline: string;
   compliance_score: number;
   risk_level: string;
   summary: string;
-  action_items: string[];
+  action_items: AIActionItem[];
+  ready_to_file_dds: boolean;
+  blocking_issues: string[];
+  positive_signals: string[];
 }
 
 const Skel = ({ h = 14, w = '100%' }: { h?: number; w?: string }) => (
@@ -369,45 +379,102 @@ export default function ShipmentDetailPage({
                   </div>
                 )}
 
-                {aiResult && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {aiResult && (() => {
+                  const actionItems = Array.isArray(aiResult.action_items)  ? aiResult.action_items  : [];
+                  const blocking    = Array.isArray(aiResult.blocking_issues) ? aiResult.blocking_issues : [];
+                  const positive    = Array.isArray(aiResult.positive_signals) ? aiResult.positive_signals : [];
+                  const score       = Number(aiResult.compliance_score);
+                  const scoreColor  = score >= 80 ? '#16a34a' : score >= 50 ? '#d97706' : '#dc2626';
+                  const dds         = aiResult.ready_to_file_dds;
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-                    {/* Headline + score */}
-                    <div style={{ ...C, padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-                      <div>
-                        <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 4px', letterSpacing: '-0.01em' }}>{aiResult.headline}</h3>
-                        <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Risk level: <strong style={{ color: aiResult.risk_level === 'Low' ? '#16a34a' : aiResult.risk_level === 'Medium' ? '#d97706' : '#dc2626' }}>{aiResult.risk_level}</strong></p>
-                      </div>
-                      <div style={{ textAlign: 'center', flexShrink: 0 }}>
-                        <div style={{ fontSize: 32, fontWeight: 900, color: aiResult.compliance_score >= 80 ? '#16a34a' : aiResult.compliance_score >= 50 ? '#d97706' : '#dc2626', letterSpacing: '-0.03em' }}>
-                          {aiResult.compliance_score}%
+                      {/* Headline + score + DDS readiness */}
+                      <div style={{ ...C, padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+                        <div>
+                          <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 4px', letterSpacing: '-0.01em' }}>{String(aiResult.headline ?? '')}</h3>
+                          <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 8px' }}>Risk level: <strong style={{ color: String(aiResult.risk_level) === 'Low' ? '#16a34a' : String(aiResult.risk_level) === 'Medium' ? '#d97706' : '#dc2626' }}>{String(aiResult.risk_level ?? '')}</strong></p>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, background: dds ? '#dcfce7' : '#fef3c7', color: dds ? '#15803d' : '#92400e' }}>
+                            {dds ? '✓ Ready to file DDS' : '⚠ Not ready to file DDS'}
+                          </span>
                         </div>
-                        <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Compliance</div>
+                        <div style={{ textAlign: 'center', flexShrink: 0 }}>
+                          <div style={{ fontSize: 32, fontWeight: 900, color: scoreColor, letterSpacing: '-0.03em' }}>
+                            {score}%
+                          </div>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Compliance</div>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Summary */}
-                    <div style={{ ...C, padding: '20px 24px' }}>
-                      <p style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 10px' }}>Summary</p>
-                      <p style={{ fontSize: 14, color: '#334155', lineHeight: 1.65, margin: 0 }}>{aiResult.summary}</p>
-                    </div>
-
-                    {/* Action items */}
-                    {aiResult.action_items?.length > 0 && (
+                      {/* Summary */}
                       <div style={{ ...C, padding: '20px 24px' }}>
-                        <p style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 12px' }}>Action items</p>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          {aiResult.action_items.map((item, i) => (
-                            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                              <span style={{ flexShrink: 0, marginTop: 2, width: 18, height: 18, borderRadius: '50%', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, color: '#1a56db' }}>{i + 1}</span>
-                              <p style={{ fontSize: 13, color: '#334155', lineHeight: 1.55, margin: 0 }}>{item}</p>
-                            </div>
-                          ))}
-                        </div>
+                        <p style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 10px' }}>Summary</p>
+                        <p style={{ fontSize: 14, color: '#334155', lineHeight: 1.65, margin: 0 }}>{String(aiResult.summary ?? '')}</p>
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      {/* Blocking issues */}
+                      {blocking.length > 0 && (
+                        <div style={{ ...C, padding: '20px 24px', border: '1px solid #fecaca', background: '#fff7f7' }}>
+                          <p style={{ fontSize: 11, fontWeight: 700, color: '#b91c1c', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 12px' }}>Blocking issues</p>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            {blocking.map((issue: string, i: number) => (
+                              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                                <span style={{ flexShrink: 0, marginTop: 1 }}><IcoDanger /></span>
+                                <p style={{ fontSize: 13, color: '#7f1d1d', lineHeight: 1.55, margin: 0 }}>{String(issue)}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Positive signals */}
+                      {positive.length > 0 && (
+                        <div style={{ ...C, padding: '20px 24px', border: '1px solid #bbf7d0', background: '#f0fdf4' }}>
+                          <p style={{ fontSize: 11, fontWeight: 700, color: '#15803d', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 12px' }}>Positive signals</p>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            {positive.map((signal: string, i: number) => (
+                              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                                <span style={{ flexShrink: 0, marginTop: 1 }}><IcoCheck /></span>
+                                <p style={{ fontSize: 13, color: '#14532d', lineHeight: 1.55, margin: 0 }}>{String(signal)}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Action items */}
+                      {actionItems.length > 0 && (
+                        <div style={{ ...C, padding: '20px 24px' }}>
+                          <p style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 12px' }}>Action items</p>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {actionItems.map((item: AIActionItem, i: number) => {
+                              const pStr   = String(item.priority ?? '');
+                              const pColor = pStr === 'High' ? '#dc2626' : pStr === 'Medium' ? '#d97706' : '#16a34a';
+                              const pBg    = pStr === 'High' ? '#fee2e2' : pStr === 'Medium' ? '#fef3c7' : '#dcfce7';
+                              return (
+                                <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px', background: '#fafbfd', borderRadius: 10, border: '1px solid #f0f4ff' }}>
+                                  <span style={{ flexShrink: 0, marginTop: 2, width: 20, height: 20, borderRadius: '50%', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, color: '#1a56db' }}>{i + 1}</span>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                                      <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{String(item.title ?? '')}</span>
+                                      {pStr && (
+                                        <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: pBg, color: pColor, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{pStr}</span>
+                                      )}
+                                    </div>
+                                    <p style={{ fontSize: 12, color: '#475569', lineHeight: 1.55, margin: '0 0 4px' }}>{String(item.detail ?? '')}</p>
+                                    {item.deadline && (
+                                      <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>Deadline: {String(item.deadline)}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {!aiResult && !aiRunning && !aiError && (
                   <div style={{ ...C, padding: '48px 24px', textAlign: 'center' }}>
