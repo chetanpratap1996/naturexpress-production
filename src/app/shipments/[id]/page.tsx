@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { use, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 
@@ -70,9 +70,13 @@ const STATUS_COLORS: Record<string, [string, string]> = {
   rejected:  ['#fee2e2', '#b91c1c'],
 };
 
-export default function ShipmentDetailPage() {
-  const params   = useParams();
-  const shipmentId = params.id as string;
+export default function ShipmentDetailPage({
+  params,
+}: {
+  params: { id: string } | Promise<{ id: string }>;
+}) {
+  const resolvedParams = params instanceof Promise ? use(params) : params;
+  const shipmentId = resolvedParams.id;
   const router   = useRouter();
   const { user, loading } = useApp();
   const plan     = user?.plan ?? 'Free';
