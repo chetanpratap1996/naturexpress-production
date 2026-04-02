@@ -1,5 +1,9 @@
 import { MetadataRoute } from 'next';
 
+// Force static generation — no dynamic dependencies, no serverless cold-start risk.
+// ISR: Next.js will regenerate the sitemap at most once every 24 hours.
+export const revalidate = 86400;
+
 // ── Blog posts: add the slug here when a new src/app/blog/[slug]/page.tsx is created.
 // Do NOT fetch from the DB — blog posts are static page files, not DB-rendered routes.
 // A DB slug with no matching page.tsx file will 404 and poison the sitemap.
