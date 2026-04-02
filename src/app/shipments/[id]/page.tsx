@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -88,6 +88,8 @@ export default function ShipmentDetailPage({
   const [farmBusy,   setFarmBusy]   = useState(true);
   const [notFound,   setNotFound]   = useState(false);
 
+  const hasFetched = useRef(false);
+
   const [activeTab, setActiveTab]   = useState<'farmers' | 'advisor' | 'certificate'>('farmers');
 
   // AI advisor state
@@ -101,17 +103,23 @@ export default function ShipmentDetailPage({
   // ── Fetch shipment ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!user?.id || !shipmentId) return;
+    if (hasFetched.current) return;
+    hasFetched.current = true;
+    const uid = user.id;
     setShipBusy(true);
     supabase
       .from('shipments')
       .select('id,user_id,shipment_name,product_type,destination_country,status,farmer_count,total_land_area,compliance_score,created_at,updated_at')
       .eq('id', shipmentId)
-      .eq('user_id', user.id)
+      .eq('user_id', uid)
       .is('deleted_at', null)
       .single()
       .then(({ data, error }) => {
-        if (error || !data) { setNotFound(true); }
-        else { setShipment(data as Shipment); }
+        if (error || !data) {
+          if (uid) setNotFound(true);
+        } else {
+          setShipment(data as Shipment);
+        }
         setShipBusy(false);
       });
   }, [user?.id, shipmentId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -178,7 +186,7 @@ export default function ShipmentDetailPage({
   });
 
   // ─── Loading / error states ──────────────────────────────────────────────────
-  if (loading) return (
+  if (loading || shipBusy) return (
     <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
