@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/about', '/pricing', '/contact', '/terms', '/privacy', '/refund', '/signup', '/blog'],
+        allow: ['/', '/about', '/pricing', '/contact', '/terms', '/privacy', '/refund', '/signup'],
         disallow: [
           '/dashboard',
           '/shipments',
@@ -16,8 +16,15 @@ export default function robots(): MetadataRoute.Robots {
           '/settings',
           '/login',
           '/api/',
-          '/auth/callback',
+          '/auth/',
           '/supplier-portal',
+          '/upgrade',
+          '/plans',
+          '/satellite',
+          '/documents',
+          '/assessment',
+          '/results',
+          '/profile',
         ],
       },
     ],
