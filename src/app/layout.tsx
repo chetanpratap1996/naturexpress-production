@@ -98,9 +98,8 @@ export const metadata: Metadata = {
     creator:     '@naturexpress',
   },
 
-  alternates: {
-    canonical: BASE_URL,
-  },
+  // No global canonical — each page sets its own via alternates.canonical
+  // in its own metadata export to prevent layout-level canonical bleed.
 
   icons: {
     icon:  [

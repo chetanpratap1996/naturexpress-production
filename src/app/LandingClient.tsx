@@ -510,7 +510,7 @@ export default function LandingClient() {
   const NAV = [
     { label: 'Platform',     href: '#platform' },
     { label: 'How It Works', href: '#how-it-works' },
-    { label: 'Pricing',      href: '#pricing' },
+    { label: 'Pricing',      href: '/pricing' },
     { label: 'FAQ',          href: '#faq' },
   ];
 
@@ -1101,6 +1101,13 @@ export default function LandingClient() {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Link to standalone /pricing page — required for Google to index it */}
+          <div style={{ textAlign: 'center', marginTop: 36 }}>
+            <a href="/pricing" style={{ fontSize: 14, fontWeight: 600, color: '#1a56db', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5, padding: '10px 24px', borderRadius: 10, border: '1px solid #bfdbfe', background: '#eff6ff' }}>
+              Compare all plans in detail →
+            </a>
           </div>
         </div>
       </section>
