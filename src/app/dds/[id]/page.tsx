@@ -81,6 +81,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
 
   const [record, setRecord]       = useState<DDSRecord | null>(null);
   const [farmers, setFarmers]     = useState<ShipmentFarmer[]>([]);
+  const [userProfile, setUserProfile] = useState<{ company_name: string | null; company_gstin: string | null } | null>(null);
   const [fetching, setFetching]   = useState(true);
   const [error, setError]         = useState<string | null>(null);
   const [updating, setUpdating]   = useState(false);
@@ -104,6 +105,9 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
       .single();
     if (e || !data) { setError('DDS not found or access denied'); setFetching(false); return; }
     setRecord(data);
+
+    const { data: profile } = await supabase.from('users').select('company_name,company_gstin').eq('id', user.id).single();
+    setUserProfile(profile);
 
     // Load linked farmers if shipment_id exists
     if (data.shipment_id) {
@@ -136,14 +140,16 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
 
   function buildXML(r: DDSRecord, farmerList: ShipmentFarmer[]): string {
     const now = new Date().toISOString();
+    const totalFarmers = farmerList.length;
     const compliant = farmerList.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected);
+    const complianceScore = totalFarmers > 0 ? Math.round((compliant.length / totalFarmers) * 100) : 0;
     const escXml = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 
     const geoLines = compliant.map(f => `
       <GeoLocation>
         <FarmerName>${escXml(f.farmer_name)}</FarmerName>
-        <Latitude>${f.gps_latitude}</Latitude>
-        <Longitude>${f.gps_longitude}</Longitude>
+        <Latitude>${Number(f.gps_latitude).toFixed(6)}</Latitude>
+        <Longitude>${Number(f.gps_longitude).toFixed(6)}</Longitude>
         <LandAreaHectares>${f.land_area_hectares}</LandAreaHectares>
         <Village>${escXml(f.village ?? '')}</Village>
         <District>${escXml(f.district ?? '')}</District>
@@ -173,8 +179,10 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   </Header>
 
   <Operator>
+    <CompanyName>${escXml(userProfile?.company_name ?? '')}</CompanyName>
     <Country>IN</Country>
     <Type>Exporter</Type>
+    <GSTIN>${escXml(userProfile?.company_gstin ?? '')}</GSTIN>
   </Operator>
 
   <Commodity>
@@ -201,7 +209,8 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   <Compliance>
     <DeforestationFreeStatement>true</DeforestationFreeStatement>
     <VerificationMethod>Satellite imagery (Sentinel-2) + GPS polygon analysis</VerificationMethod>
-    <AllFarmsVerified>${compliant.length === farmerList.length && farmerList.length > 0 ? 'true' : 'false'}</AllFarmsVerified>
+    <AllFarmsVerified>${compliant.length === totalFarmers && totalFarmers > 0 ? 'true' : 'false'}</AllFarmsVerified>
+    <ComplianceScore>${complianceScore}</ComplianceScore>
     <EURegulation>2023/1115</EURegulation>
   </Compliance>
 

@@ -46,6 +46,7 @@ function NewDDSInner() {
   const [loadingFarmers, setLoadingFarmers]   = useState(false);
   const [saving, setSaving]                   = useState(false);
   const [error, setError]                     = useState<string | null>(null);
+  const [userProfile, setUserProfile]         = useState<{ company_name: string | null; company_gstin: string | null } | null>(null);
 
   const [checks, setChecks] = useState({
     gpsVerified: false, satelliteComplete: false, noDeforestation: false, complianceScore: false,
@@ -93,10 +94,13 @@ function NewDDSInner() {
   useEffect(() => {
     if (!user?.id) return;
     (async () => {
-      const { data } = await supabase
-        .from('shipments').select('id,shipment_name,product_type,destination_country,farmer_count,compliance_score,status')
-        .eq('user_id', user.id).is('deleted_at', null).order('created_at', { ascending: false });
+      const [{ data }, { data: profile }] = await Promise.all([
+        supabase.from('shipments').select('id,shipment_name,product_type,destination_country,farmer_count,compliance_score,status')
+          .eq('user_id', user.id).is('deleted_at', null).order('created_at', { ascending: false }),
+        supabase.from('users').select('company_name,company_gstin').eq('id', user.id).single(),
+      ]);
       setShipments(data ?? []);
+      setUserProfile(profile);
       setLoadingShipments(false);
       const fromShipment = searchParams?.get('shipment_id');
       if (fromShipment && data) {
@@ -116,12 +120,14 @@ function NewDDSInner() {
 
   function buildXML(): string {
     const now = new Date().toISOString();
+    const totalFarmers = farmers.length;
     const compliantFarmers = farmers.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected);
+    const complianceScore = totalFarmers > 0 ? Math.round((compliantFarmers.length / totalFarmers) * 100) : 0;
     const geoDataLines = compliantFarmers.map(f => `
       <GeoLocation>
         <FarmerName>${escapeXml(f.farmer_name)}</FarmerName>
-        <Latitude>${f.gps_latitude}</Latitude>
-        <Longitude>${f.gps_longitude}</Longitude>
+        <Latitude>${Number(f.gps_latitude).toFixed(6)}</Latitude>
+        <Longitude>${Number(f.gps_longitude).toFixed(6)}</Longitude>
         <LandAreaHectares>${f.land_area_hectares}</LandAreaHectares>
         <Village>${escapeXml(f.village ?? '')}</Village>
         <District>${escapeXml(f.district ?? '')}</District>
@@ -150,8 +156,10 @@ function NewDDSInner() {
   </Header>
 
   <Operator>
+    <CompanyName>${escapeXml(userProfile?.company_name ?? '')}</CompanyName>
     <Country>IN</Country>
     <Type>Exporter</Type>
+    <GSTIN>${escapeXml(userProfile?.company_gstin ?? '')}</GSTIN>
   </Operator>
 
   <Commodity>
@@ -178,8 +186,8 @@ function NewDDSInner() {
   <Compliance>
     <DeforestationFreeStatement>true</DeforestationFreeStatement>
     <VerificationMethod>Satellite imagery (Sentinel-2) + GPS polygon analysis</VerificationMethod>
-    <AllFarmsVerified>${compliantFarmers.length === farmers.length ? 'true' : 'false'}</AllFarmsVerified>
-    <ComplianceScore>${selectedShipment?.compliance_score ?? 100}</ComplianceScore>
+    <AllFarmsVerified>${compliantFarmers.length === totalFarmers && totalFarmers > 0 ? 'true' : 'false'}</AllFarmsVerified>
+    <ComplianceScore>${complianceScore}</ComplianceScore>
     <EURegulation>2023/1115</EURegulation>
   </Compliance>
 
