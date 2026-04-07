@@ -6,7 +6,13 @@
       "Bash(find g:/naturexpress-production/src -name Footer*)",
       "Bash(node -e \"require\\(''leaflet''\\)\")",
       "Bash(npm run:*)",
-      "Bash(xargs grep:*)"
+      "Bash(xargs grep:*)",
+      "Bash(node -e \"const p = require\\('./package.json'\\); console.log\\('next:', p.dependencies.next, '\\\\nreact:', p.dependencies.react\\)\")",
+      "Bash(mv assessment:*)",
+      "Bash(mv dashboard:*)",
+      "Bash(mv dds:*)",
+      "Bash(mv documents:*)",
+      "Bash(mv farmers:*)"
     ]
   }
 }

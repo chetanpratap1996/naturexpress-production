@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { AppProvider } from "@/lib/AppContext";
-import Navbar from "@/components/Navbar";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter } from "next/font/google";
@@ -183,29 +181,20 @@ export default function RootLayout({
           textSizeAdjust: '100%',
         }}
       >
-        <AppProvider>
-          <Navbar />
+        <div id="main-content" style={{ minHeight: '100vh' }}>
+          {children}
+        </div>
 
-          <div id="main-content" style={{ minHeight: '100vh' }}>
-            {children}
-          </div>
-
-          {/* ── Layout styles ───────────────────────────────────────────────── */}
-          <style>{`
+        {/* ── Layout styles ───────────────────────────────────────────────── */}
+        <style>{`
             *, *::before, *::after {
               box-sizing: border-box;
             }
 
-            /* Sidebar layout offsets */
+            /* Sidebar layout offsets — applied by (app)/layout when Navbar is present */
             #main-content {
               padding-left: 0;
-              padding-top: 56px;    /* mobile: navbar height */
-            }
-            @media (min-width: 1024px) {
-              #main-content {
-                padding-left: 220px; /* desktop: sidebar width */
-                padding-top: 0;
-              }
+              padding-top: 0;
             }
 
             /* Smooth scrolling for anchor links */
@@ -392,8 +381,7 @@ export default function RootLayout({
                 transition-duration:       0.01ms !important;
               }
             }
-          `}</style>
-        </AppProvider>
+        `}</style>
 
         {/* Google Analytics */}
         <Script
