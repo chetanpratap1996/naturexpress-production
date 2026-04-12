@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { motion, useInView, AnimatePresence } from 'motion/react';
 import Footer from '@/components/Footer';
 
+
 // ─── Supabase ─────────────────────────────────────────────────────────────────
 function getSupabase() {
   return createClient(
@@ -18,9 +19,7 @@ function getSupabase() {
 // ─── Layout escape ────────────────────────────────────────────────────────────
 const ESCAPE: React.CSSProperties = {
   position: 'relative',
-  marginLeft: 'var(--nx-ml,0px)',
-  marginTop: 'var(--nx-mt,0px)',
-  width: 'var(--nx-w,100%)',
+  width: '100%',
   minHeight: '100vh',
   fontFamily: "'Outfit','Inter',system-ui,sans-serif",
   overflowX: 'hidden',
@@ -41,8 +40,8 @@ const GLOBAL_CSS = `
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 
-@media (max-width:1023px){:root{--nx-mt:-56px;--nx-ml:0px;--nx-w:100vw}}
-@media (min-width:1024px){:root{--nx-mt:0px;--nx-ml:-220px;--nx-w:calc(100% + 220px)}}
+@media (max-width:1023px){:root{--nx-mt:-56px;}}
+@media (min-width:1024px){:root{--nx-mt:0px;}}
 
 @keyframes nx-float {
   0%,100% { transform: translateY(0px); }
@@ -336,101 +335,6 @@ function FAQ({ q, a }: { q: string; a: string }) {
   );
 }
 
-// ─── Hero auth card — inline Supabase auth ────────────────────────────────────
-function HeroAuthCard({ prefillEmail }: { prefillEmail: string }) {
-  const [tab, setTab] = useState<'login' | 'signup'>('signup');
-  const [email, setEmail] = useState(prefillEmail);
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => { if (prefillEmail && !email) setEmail(prefillEmail); }, [prefillEmail, email]);
-
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!email.trim() || !password) { setError('Please enter email and password'); return; }
-    setLoading(true); setError(null);
-    try {
-      const sb = getSupabase();
-      if (tab === 'login') {
-        const { error: err } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-        if (err) throw err;
-      } else {
-        const { error: err } = await sb.auth.signUp({ email: email.trim(), password });
-        if (err) throw err;
-      }
-      window.location.replace('/dashboard');
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Authentication failed';
-      setError(msg.includes('Invalid login') || msg.includes('invalid') ? 'Incorrect email or password' : msg);
-    } finally { setLoading(false); }
-  }
-
-  const fieldStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 10, padding: '11px 14px', transition: 'border-color 0.15s' };
-  const inputStyle: React.CSSProperties = { flex: 1, background: 'none', border: 'none', outline: 'none', color: '#fff', fontSize: 13, minWidth: 0, fontFamily: 'inherit' };
-
-  return (
-    <div style={{ background: 'rgba(255,255,255,0.04)', backdropFilter: 'blur(28px)', WebkitBackdropFilter: 'blur(28px)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 22, padding: 28, boxShadow: '0 40px 90px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06) inset' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22 }}>
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(26,86,219,0.4)' }}>
-          <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l9 4.5v11L12 22 3 17.5v-11z"/><path d="M12 22v-9"/><path d="M12 13l9-4.5"/><path d="M12 13L3 8.5"/></svg>
-        </div>
-        <div>
-          <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>Stop the next rejection.</p>
-          <p style={{ margin: 0, fontSize: 11, color: '#93c5fd', marginTop: 2 }}>Get your DDS in 48 hours.</p>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', background: 'rgba(0,0,0,0.2)', borderRadius: 12, padding: 3, marginBottom: 20, gap: 3 }}>
-        {(['login', 'signup'] as const).map(t => (
-          <button key={t} onClick={() => { setTab(t); setError(null); }}
-            style={{ flex: 1, padding: '9px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', transition: 'all 0.2s', background: tab === t ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: tab === t ? '#fff' : '#93c5fd', boxShadow: tab === t ? '0 2px 12px rgba(26,86,219,0.45)' : 'none' }}>
-            {t === 'login' ? 'Log In' : 'Start Free — No Card Needed'}
-          </button>
-        ))}
-      </div>
-
-      {error && (
-        <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#fca5a5', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 7 }}>
-          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#ef4444" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          {error}
-        </div>
-      )}
-
-      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div>
-          <label style={{ display: 'block', fontSize: 10, fontWeight: 700, color: '#7dd3fc', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 7 }}>Work Email</label>
-          <div style={fieldStyle}>
-            <span style={{ color: '#60a5fa', flexShrink: 0 }}><Icon.Mail /></span>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" style={inputStyle} />
-          </div>
-        </div>
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
-            <label style={{ fontSize: 10, fontWeight: 700, color: '#7dd3fc', textTransform: 'uppercase', letterSpacing: '0.09em' }}>Password</label>
-            {tab === 'login' && <a href="/login" style={{ fontSize: 11, color: '#60a5fa', textDecoration: 'none' }}>Forgot?</a>}
-          </div>
-          <div style={fieldStyle}>
-            <span style={{ color: '#60a5fa', flexShrink: 0 }}><Icon.Key /></span>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" style={inputStyle} />
-          </div>
-        </div>
-        <button type="submit" disabled={loading}
-          style={{ padding: '13px', width: '100%', background: loading ? '#94a3b8' : tab === 'signup' ? '#22c55e' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: tab === 'signup' && !loading ? '#0a0a0a' : '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: loading ? 'wait' : 'pointer', fontFamily: 'inherit', boxShadow: tab === 'signup' && !loading ? '0 4px 20px rgba(34,197,94,0.35)' : '0 4px 20px rgba(26,86,219,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 2, transition: 'transform 0.2s ease, box-shadow 0.2s ease' }}
-          onMouseEnter={e => { if (!loading) { const el = e.currentTarget; el.style.transform = 'scale(1.02)'; el.style.boxShadow = tab === 'signup' ? '0 0 24px rgba(34,197,94,0.4)' : '0 8px 28px rgba(26,86,219,0.65)'; } }}
-          onMouseLeave={e => { const el = e.currentTarget; el.style.transform = ''; el.style.boxShadow = tab === 'signup' && !loading ? '0 4px 20px rgba(34,197,94,0.35)' : '0 4px 20px rgba(26,86,219,0.5)'; }}>
-          {loading ? <><Icon.Spin color={tab === 'signup' ? '#0a0a0a' : '#fff'} /> Processing…</> : tab === 'login' ? 'Access Dashboard →' : 'Generate My DDS Free →'}
-        </button>
-      </form>
-
-      <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'center', gap: 16, flexWrap: 'wrap' }}>
-        {[{ icon: <Icon.Shield />, text: 'AES-256' }, { icon: <Icon.Shield />, text: 'GDPR' }, { icon: <Icon.Shield />, text: 'Data never sold' }].map(t => (
-          <span key={t.text} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#60a5fa', fontWeight: 500 }}>{t.icon} {t.text}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ─── Satellite / Dashboard Card ───────────────────────────────────────────────
 function SatelliteCard() {
@@ -546,12 +450,69 @@ export default function LandingClient() {
   const mockRef = useRef<HTMLDivElement>(null);
   const mockInView = useInView(mockRef as React.RefObject<HTMLElement>, { once: true, margin: '-100px' });
 
-  // Redirect already-logged-in users
+  const [password, setPassword] = useState('');
+  const [authMode, setAuthMode] = useState<'signup' | 'login'>('signup');
+  const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [hasSession, setHasSession] = useState(false);
+
+  // Check auth session
   useEffect(() => {
     getSupabase().auth.getSession().then(({ data: { session } }) => {
-      if (session) window.location.replace('/dashboard');
+      if (session) {
+        setHasSession(true);
+      }
     });
+    const { data: { subscription } } = getSupabase().auth.onAuthStateChange((_event, session) => {
+      if (session) setHasSession(true);
+      else setHasSession(false);
+    });
+    return () => subscription.unsubscribe();
   }, []);
+
+  const handleGoogleSignIn = async () => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const { error } = await getSupabase().auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/dashboard` }
+      });
+      if (error) throw error;
+    } catch (e: any) {
+      setAuthError(e.message || 'Google sign-in failed');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) { setAuthError('Please enter email and password'); return; }
+    if (authMode === 'signup' && password.length < 8) { setAuthError('Password must be at least 8 characters'); return; }
+    if (authMode === 'signup' && !acceptedTerms) { setAuthError('Please accept the Terms & Privacy Policy to continue'); return; }
+    
+    setAuthLoading(true); setAuthError(null);
+    try {
+      if (authMode === 'signup') {
+        const { error } = await getSupabase().auth.signUp({ email: email.trim(), password });
+        if (error) throw error;
+      } else {
+        const { error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+      }
+      // Successful Auth
+      window.location.replace('/dashboard');
+    } catch (e: any) {
+      let msg = e.message || 'Authentication failed';
+      if (msg.includes('Invalid login') || msg.includes('invalid credentials')) msg = 'Incorrect email or password';
+      if (msg.includes('already registered')) msg = 'User already exists. Please log in.';
+      setAuthError(msg);
+      setAuthLoading(false);
+    }
+  };
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 50);
@@ -623,6 +584,20 @@ export default function LandingClient() {
       {/* All keyframe CSS + responsive utilities */}
       <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
 
+      {/* FULL-PAGE HERO VIDEO BACKGROUND */}
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '115vh', zIndex: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+        <video 
+          autoPlay 
+          loop 
+          muted 
+          playsInline 
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          src="/EUDR_NatureXpress_Hero_Background_video.mp4" 
+        />
+        <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 192, background: 'linear-gradient(to top, #020b18, transparent)' }} />
+      </div>
+
       {/* ══════════════════════════════════════════════════════
           ANNOUNCEMENT BAR
       ══════════════════════════════════════════════════════ */}
@@ -637,8 +612,8 @@ export default function LandingClient() {
       {/* ══════════════════════════════════════════════════════
           NAVBAR
       ══════════════════════════════════════════════════════ */}
-      <nav style={{ position: 'sticky', top: 0, zIndex: 200, height: 64, display: 'flex', alignItems: 'center', padding: '0 clamp(16px,4vw,48px)', background: scrolled ? 'rgba(2,11,24,0.95)' : 'rgba(2,11,24,0.85)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', borderBottom: scrolled ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(255,255,255,0.04)', boxShadow: scrolled ? '0 4px 24px rgba(0,0,0,0.4)' : 'none', transition: 'all 0.3s ease' }}>
-        <div style={{ maxWidth: 1280, width: '100%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <nav style={{ position: 'sticky', top: 0, zIndex: 200, height: 64, display: 'flex', alignItems: 'center', padding: '0 clamp(16px,4vw,48px)', background: scrolled ? 'rgba(2,11,24,0.95)' : 'transparent', backdropFilter: scrolled ? 'blur(20px)' : 'none', WebkitBackdropFilter: scrolled ? 'blur(20px)' : 'none', borderBottom: scrolled ? '1px solid rgba(255,255,255,0.08)' : '1px solid transparent', boxShadow: scrolled ? '0 4px 24px rgba(0,0,0,0.4)' : 'none', transition: 'all 0.3s ease' }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex items-center justify-between">
 
           {/* Logo */}
           <a href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
@@ -725,108 +700,252 @@ export default function LandingClient() {
       {/* ══════════════════════════════════════════════════════
           HERO — full viewport, dark bg, motion animations
       ══════════════════════════════════════════════════════ */}
-      <section style={{ background: '#020b18', minHeight: 'calc(100vh - 64px)', display: 'flex', alignItems: 'center', position: 'relative', overflow: 'hidden', padding: 'clamp(40px,5vw,64px) clamp(16px,4vw,48px)' }}>
+      <section className="relative w-full flex items-center justify-center overflow-hidden" style={{ minHeight: '100vh', marginTop: -104, paddingTop: 48 }}>
 
-        {/* Animated blobs */}
-        <div style={{ position: 'absolute', top: '-10%', left: '-5%', width: 600, height: 600, borderRadius: '50%', background: 'radial-gradient(circle, rgba(26,86,219,0.15) 0%, transparent 70%)', pointerEvents: 'none', animation: 'nx-blob-1 20s ease-in-out infinite' }} />
-        <div style={{ position: 'absolute', bottom: '-15%', right: '-8%', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,163,84,0.10) 0%, transparent 65%)', pointerEvents: 'none', animation: 'nx-blob-2 26s ease-in-out infinite' }} />
+        {/* Floating Micro Tags on Hero */}
+        <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden hidden md:block">
+           <motion.div 
+             animate={{ y: [0, -25, 0], opacity: [0, 0.8, 0] }}
+             transition={{ duration: 8, repeat: Infinity, delay: 1, ease: 'easeInOut' }}
+             className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
+             style={{ top: '20%', left: '10%', borderColor: 'rgba(59,130,246,0.3)', backgroundColor: 'rgba(59,130,246,0.1)', color: '#93c5fd', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(59,130,246,0.3)' }}
+           >DDS Generated</motion.div>
+           
+           <motion.div 
+             animate={{ y: [0, -35, 0], opacity: [0, 0.8, 0] }}
+             transition={{ duration: 10, repeat: Infinity, delay: 4, ease: 'easeInOut' }}
+             className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
+             style={{ top: '10%', right: '15%', borderColor: 'rgba(16,185,129,0.3)', backgroundColor: 'rgba(16,185,129,0.1)', color: '#6ee7b7', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(16,185,129,0.3)' }}
+           >Satellite Verified</motion.div>
 
-        {/* Dot grid overlay */}
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px)', backgroundSize: '28px 28px', pointerEvents: 'none' }} />
+           <motion.div 
+             animate={{ y: [0, -20, 0], opacity: [0, 0.9, 0] }}
+             transition={{ duration: 9, repeat: Infinity, delay: 2.5, ease: 'easeInOut' }}
+             className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
+             style={{ bottom: '25%', left: '25%', borderColor: 'rgba(99,102,241,0.3)', backgroundColor: 'rgba(99,102,241,0.1)', color: '#a5b4fc', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(99,102,241,0.3)' }}
+           >TRACES NT Ready</motion.div>
+        </div>
 
-        <div style={{ maxWidth: 1280, margin: '0 auto', width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', gap: 56, alignItems: 'center', position: 'relative' }} className="nx-hero-grid">
-
-          {/* ── Left side ── */}
-          <div>
-            {/* Alert badge */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0 }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 9, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: 100, padding: '7px 16px', marginBottom: 28 }}>
-              <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#ef4444', flexShrink: 0, animation: 'nx-pulse 2s ease infinite' }} />
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#fca5a5', letterSpacing: '0.04em', fontFamily: 'Inter,sans-serif' }}>🚨 340+ Indian coffee shipments blocked at EU customs in Q1 2026</span>
-            </motion.div>
-
-            {/* H1 — each line fades up with stagger */}
-            <h1 className="nx-hero-h1" style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(36px,5vw,64px)', fontWeight: 900, lineHeight: 1.05, margin: '0 0 24px', letterSpacing: '-0.04em' }}>
-              {[
-                { text: 'Your EU shipment', color: '#fff' },
-                { text: 'could be seized', color: '#fff' },
-                { text: 'at customs.', color: '#ef4444' },
-              ].map((line, i) => (
-                <motion.span
-                  key={line.text}
-                  initial={{ opacity: 0, y: 22 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.1 + i * 0.12 }}
-                  style={{ display: 'block', color: line.color }}>
-                  {line.text}
-                </motion.span>
-              ))}
+        {/* Content Container */}
+        <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row gap-12 py-16 items-center pointer-events-none">
+          
+          {/* ── Left side: Text Content ── */}
+          <div className="nx-hero-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', pointerEvents: 'auto', flex: 1, width: '100%', position: 'relative', minWidth: 0 }}>
+            
+            {/* H1 Headline & Badge */}
+            <h1 className="nx-hero-h1" style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(2.4rem,4vw,4.2rem)', maxWidth: 600, lineHeight: 1.05, fontWeight: 900, letterSpacing: '-0.025em', margin: '0 0 24px 0', color: '#fff', textShadow: '0 25px 50px rgba(0,0,0,0.25)' }}>
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <div style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 100, padding: '6px 14px', marginBottom: 20, fontSize: 12, color: '#e2e8f0', fontFamily: 'Inter,sans-serif', fontWeight: 600, letterSpacing: '0.02em', backdropFilter: 'blur(10px)' }}>
+                  🇮🇳 Built for Indian Exporters · Deadline: Dec 30, 2026
+                </div>
+                <div style={{ display: 'block' }}>Your EU shipment gets</div>
+                <div style={{ display: 'block' }}>rejected without a</div>
+                <div style={{ display: 'block', color: '#3b82f6', background: 'linear-gradient(90deg, #60a5fa, #3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>verified DDS.</div>
+              </motion.div>
             </h1>
 
-            {/* Subheadline */}
+            {/* Subheadline/Tagline */}
             <motion.p
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.6 }}
-              style={{ fontSize: 'clamp(14px,1.6vw,18px)', color: '#93c5fd', lineHeight: 1.7, margin: '0 0 28px', maxWidth: 540, fontFamily: 'Inter,sans-serif', fontWeight: 400 }}>
-              EUDR enforcement is live. EU customs now blocks every coffee, cocoa and spice shipment without a satellite-verified DDS. NatureXpress generates your complete compliance package — TRACES NT ready — in 48 hours.
+              transition={{ duration: 0.7, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="nx-hero-sub"
+              style={{ fontFamily: 'Inter,sans-serif', fontSize: 'clamp(1.1rem,1.4vw,1.25rem)', maxWidth: 480, color: '#cbd5e1', margin: '0 0 40px 0' }}
+            >
+              NatureXpress generates your EUDR Due Diligence Statement — satellite-verified, TRACES NT-ready — in 48 hours. No consultants. No spreadsheets. No rejected shipments.
             </motion.p>
 
-            {/* Feature pills */}
+            {/* Single CTA button & Micro-copy */}
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.8 }}
-              style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 32 }}>
-              {['✓ 48hr DDS', '✓ Satellite verified', '✓ TRACES NT XML', '✓ Free for 3 shipments'].map(pill => (
-                <span key={pill} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(16,163,84,0.10)', border: '1px solid rgba(16,163,84,0.3)', borderRadius: 100, padding: '5px 12px', fontSize: 12, color: '#4ade80', fontWeight: 600, fontFamily: 'Inter,sans-serif', whiteSpace: 'nowrap' }}>
-                  {pill}
-                </span>
-              ))}
+              transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, marginBottom: 40, width: '100%' }}
+            >
+              <div style={{ width: '100%', maxWidth: 'max-content' }} className="nx-hero-btn-container">
+                <style dangerouslySetInnerHTML={{ __html: `
+                  .nx-hero-btn-container { width: max-content; }
+                  .nx-hero-btn { width: 100%; border-radius: 16px; font-size: 1.05rem; background: linear-gradient(135deg,#1a56db,#3b82f6); box-shadow: 0 8px 30px rgba(37,99,235,0.4); font-family: Outfit,sans-serif; padding: 16px 32px; color: #fff; border: none; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
+                  @media (max-width: 767px) { .nx-hero-btn-container { width: 100%; } .nx-hero-btn { width: 100%; } }
+                `}} />
+                <motion.button
+                  onClick={() => document.getElementById('auth-email-input')?.focus()}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="nx-hero-btn"
+                >
+                  Get My DDS — It&apos;s Free <Icon.Arrow />
+                </motion.button>
+              </div>
+              
+              {/* Micro-copy directly below CTA */}
+              <div style={{ fontFamily: 'Inter,sans-serif', fontSize: 13, color: '#94a3b8', fontWeight: 500, marginTop: 8, width: '100%' }}>
+                🔒 Free forever on first shipment · No credit card · Setup in 10 min
+              </div>
             </motion.div>
 
-            {/* CTA buttons */}
+            {/* Trust Metrics */}
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 1.0 }}
-              style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-              <motion.a
-                href="/signup"
-                whileHover={{ scale: 1.03 }}
-                style={{ padding: '16px 32px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 14, fontSize: 16, fontWeight: 700, cursor: 'pointer', boxShadow: '0 0 40px rgba(26,86,219,0.5)', whiteSpace: 'nowrap', flexShrink: 0, fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-                Get Compliant Free → <Icon.Arrow />
-              </motion.a>
-              <a href="#how-it-works"
-                style={{ padding: '16px 24px', background: 'transparent', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 14, fontSize: 15, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', transition: 'border-color 0.2s' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.4)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.2)'; }}>
-                See How It Works
-              </a>
-            </motion.div>
-
-            {/* Trust line */}
-            <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 1.2, duration: 0.4 }}
-              style={{ margin: 0, fontSize: 13, color: '#475569', fontFamily: 'Inter,sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Icon.Shield /> Free forever · No credit card · 3 shipments included
-            </motion.p>
+              transition={{ delay: 0.6, duration: 0.6 }}
+              style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 24, rowGap: 12, fontWeight: 500, fontFamily: 'Inter,sans-serif', fontSize: 13, color: '#94a3b8' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div style={{ color: '#64748b' }}><Icon.Shield /></div> 1,200+ farms verified</div>
+              <div style={{ width: 1, height: 16, background: '#1e293b' }} className="nx-desk" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10b981' }} /> 98.6% compliance rate</div>
+              <div style={{ width: 1, height: 16, background: '#1e293b' }} className="nx-desk" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#3b82f6' }} /> 48h turnaround</div>
+            </motion.div>
           </div>
 
-          {/* ── Right side: floating dashboard card + auth ── */}
-          <div className="nx-hero-card">
+          {/* ── Right side: Signup Panel ── */}
+          <div className="nx-hero-card" style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', pointerEvents: 'auto', flex: 1, maxWidth: 500 }}>
+            {/* Soft backdrop glow to ground the card */}
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', borderRadius: '50%', animation: 'nx-pulse 6s infinite', width: '110%', height: '110%', backgroundColor: 'rgba(59,130,246,0.1)', filter: 'blur(80px)' }} />
+
             <motion.div
-              initial={{ opacity: 0, y: 30, rotate: -2 }}
-              animate={{ opacity: 1, y: 0, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 80, damping: 20, delay: 0.3 }}>
-              <SatelliteCard />
+              initial={{ opacity: 0, scale: 0.95, y: 30 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ 
+                opacity: { duration: 0.8, ease: "easeOut", delay: 0.2 },
+                scale: { duration: 0.8, ease: "easeOut", delay: 0.2 }
+              }}
+              style={{ width: '100%', borderRadius: 24, background: 'linear-gradient(180deg, rgba(8,15,30,0.7) 0%, rgba(8,15,30,0.9) 100%)', border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 40px 80px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1)', backdropFilter: 'blur(24px)', padding: 'clamp(24px, 5vw, 32px)', position: 'relative', display: 'flex', flexDirection: 'column' }}
+            >
+              {/* Glass subtle top edge glare */}
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)' }} />
+              <div style={{ position: 'absolute', top: -10, left: -10, right: -10, bottom: -10, background: 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 50%)', pointerEvents: 'none' }} />
+
+              {hasSession ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 0', position: 'relative', zIndex: 10, textAlign: 'center' }}>
+                  <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(59,130,246,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, color: '#3b82f6' }}>
+                    <Icon.Check />
+                  </div>
+                  <h3 style={{ color: '#fff', fontWeight: 700, margin: '0 0 8px 0', fontFamily: 'Outfit,sans-serif', fontSize: 20 }}>You&apos;re logged in</h3>
+                  <p style={{ color: '#94a3b8', margin: '0 0 24px 0', fontSize: 14, fontFamily: 'Inter,sans-serif' }}>Ready to generate your DDS?</p>
+                  <button onClick={() => router.push('/dashboard')} style={{ width: '100%', fontWeight: 700, color: '#fff', transition: 'transform 0.2s', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', padding: 14, borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: 'Outfit,sans-serif' }}>
+                    Go to Dashboard →
+                  </button>
+                </div>
+              ) : (
+                <div style={{ position: 'relative', zIndex: 10, width: '100%', display: 'flex', flexDirection: 'column' }}>
+                  {/* PANEL TOGGLE */}
+                  <div style={{ display: 'flex', background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: 3, marginBottom: 20, gap: 3 }}>
+                    <button type="button" onClick={() => { setAuthMode('login'); setAuthError(null); }} style={{ flex: 1, padding: '9px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Outfit,sans-serif', transition: 'all 0.2s', background: authMode === 'login' ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: authMode === 'login' ? '#fff' : '#93c5fd', boxShadow: authMode === 'login' ? '0 2px 12px rgba(26,86,219,0.45)' : 'none' }}>Log In</button>
+                    <button type="button" onClick={() => { setAuthMode('signup'); setAuthError(null); }} style={{ flex: 1, padding: '9px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Outfit,sans-serif', transition: 'all 0.2s', background: authMode === 'signup' ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: authMode === 'signup' ? '#fff' : '#93c5fd', boxShadow: authMode === 'signup' ? '0 2px 12px rgba(26,86,219,0.45)' : 'none' }}>Sign Up</button>
+                  </div>
+                  
+                  {/* GOOGLE SIGN IN BUTTON */}
+                  <button 
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={authLoading}
+                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, background: '#fff', color: '#0f172a', border: '1px solid #e2e8f0', fontWeight: 700, cursor: authLoading ? 'wait' : 'pointer', padding: '12px 16px', borderRadius: 10, fontFamily: 'Outfit,sans-serif', fontSize: 15, transition: 'all 0.2s', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06)' }}
+                    onMouseEnter={(e) => { if (!authLoading) e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06)'; }}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                    </svg>
+                    Continue with Google
+                  </button>
+
+                  {/* DIVIDER 2 */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0' }}>
+                    <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.06)' }} />
+                    <div style={{ color: '#64748b', fontSize: 12, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'Inter,sans-serif' }}>or continue with email</div>
+                    <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.06)' }} />
+                  </div>
+
+                  {/* FORM */}
+                  <form onSubmit={handleEmailAuth} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div>
+                      <label htmlFor="auth-email-input" style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#e2e8f0', marginBottom: 6, fontFamily: 'Inter,sans-serif' }}>Work Email</label>
+                      <input 
+                        id="auth-email-input"
+                        type="email" 
+                        placeholder="you@company.com" 
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={authLoading}
+                        style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)', padding: 14, borderRadius: 10, fontFamily: 'Inter,sans-serif', fontSize: 14, color: '#fff', outline: 'none', transition: 'border-color 0.2s, background 0.2s' }}
+                        onFocus={(e) => { e.currentTarget.style.borderColor = '#3b82f6'; e.currentTarget.style.background = 'rgba(255,255,255,0.08)' }}
+                        onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                      />
+                    </div>
+
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                        <label htmlFor="auth-password-input" style={{ fontSize: 11, fontWeight: 600, color: '#e2e8f0', fontFamily: 'Inter,sans-serif' }}>Password</label>
+                        {authMode === 'login' && <a href="/login" style={{ fontSize: 11, color: '#60a5fa', textDecoration: 'none', fontFamily: 'Inter,sans-serif' }}>Forgot password?</a>}
+                      </div>
+                      <div style={{ position: 'relative' }}>
+                        <input 
+                          id="auth-password-input"
+                          type={showPassword ? "text" : "password"} 
+                          placeholder={authMode === 'signup' ? "Create password (min 8 chars)" : "Enter your password"} 
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          disabled={authLoading}
+                          style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)', padding: '14px 40px 14px 14px', borderRadius: 10, fontFamily: 'Inter,sans-serif', fontSize: 14, color: '#fff', outline: 'none', transition: 'border-color 0.2s, background 0.2s' }}
+                          onFocus={(e) => { e.currentTarget.style.borderColor = '#3b82f6'; e.currentTarget.style.background = 'rgba(255,255,255,0.08)' }}
+                          onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                        />
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} disabled={authLoading} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 4, display: 'flex', alignItems: 'center' }} aria-label={showPassword ? "Hide password" : "Show password"}>
+                          {showPassword ? (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>
+                          ) : (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {authMode === 'signup' && (
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 4 }}>
+                        <input type="checkbox" id="terms-checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} disabled={authLoading} style={{ marginTop: 3, accentColor: '#3b82f6', width: 16, height: 16, cursor: 'pointer' }} />
+                        <label htmlFor="terms-checkbox" style={{ fontSize: 12, color: '#94a3b8', fontFamily: 'Inter,sans-serif', lineHeight: 1.5, cursor: 'pointer' }}>
+                          I agree to the <a href="/terms" style={{ color: '#60a5fa', textDecoration: 'underline' }}>Terms of Service</a> & <a href="/privacy" style={{ color: '#60a5fa', textDecoration: 'underline' }}>Privacy Policy</a>
+                        </label>
+                      </div>
+                    )}
+
+                    {/* ERROR */}
+                    <AnimatePresence>
+                      {authError && (
+                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
+                          <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '10px 12px', color: '#fca5a5', fontSize: 13, fontWeight: 500, fontFamily: 'Inter,sans-serif', display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            {authError}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* PRIMARY CTA */}
+                    <button 
+                      type="submit" 
+                      disabled={authLoading}
+                      style={{ width: '100%', fontWeight: 700, color: '#fff', transition: 'all 0.2s', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, background: authLoading ? '#475569' : authMode === 'signup' ? '#16a34a' : 'linear-gradient(135deg,#1a56db,#3b82f6)', padding: 14, borderRadius: 10, border: 'none', fontFamily: 'Outfit,sans-serif', fontSize: 15, boxShadow: authLoading ? 'none' : authMode === 'signup' ? '0 4px 20px rgba(22,163,74,0.4)' : '0 4px 20px rgba(26,86,219,0.4)', cursor: authLoading ? 'wait' : 'pointer' }}
+                      onMouseEnter={(e) => { if(!authLoading) e.currentTarget.style.transform = 'scale(1.02)'; }}
+                      onMouseLeave={(e) => { if(!authLoading) e.currentTarget.style.transform = 'scale(1)'; }}
+                    >
+                      {authLoading ? <Icon.Spin /> : null}
+                      {authLoading ? (authMode === 'login' ? 'Authenticating…' : 'Setting up account…') : (authMode === 'login' ? 'Log In →' : 'Sign Up Free →')}
+                    </button>
+                  </form>
+
+                </div>
+              )}
             </motion.div>
-            <HeroAuthCard prefillEmail={email} />
           </div>
         </div>
       </section>
@@ -835,7 +954,7 @@ export default function LandingClient() {
           MARQUEE TRUST BAR
       ══════════════════════════════════════════════════════ */}
       <section style={{ background: 'rgba(255,255,255,0.02)', borderTop: '1px solid rgba(255,255,255,0.06)', borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '16px 0', overflow: 'hidden' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto', paddingLeft: 'clamp(16px,4vw,48px)' }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
           <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'Inter,sans-serif', whiteSpace: 'nowrap', flexShrink: 0 }}>Trusted by Indian exporters</span>
             <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)', flexShrink: 0 }} />
@@ -858,7 +977,7 @@ export default function LandingClient() {
           ANIMATED STATS ROW
       ══════════════════════════════════════════════════════ */}
       <section style={{ background: '#020b18', padding: 'clamp(56px,7vw,80px) 0' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 clamp(16px,4vw,48px)' }} className="nx-reveal">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full nx-reveal">
           <p style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.14em', marginBottom: 36, fontFamily: 'Inter,sans-serif' }}>
             Trusted by Indian coffee exporters · Karnataka · Kerala · Coorg · Chikmagalur · Wayanad
           </p>
@@ -875,7 +994,7 @@ export default function LandingClient() {
           PAIN vs SOLUTION
       ══════════════════════════════════════════════════════ */}
       <section id="platform" style={{ background: 'linear-gradient(180deg, #020b18 0%, #0a0f1a 100%)', padding: 'clamp(64px,8vw,96px) clamp(16px,4vw,48px)' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto' }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
           <div style={{ textAlign: 'center', marginBottom: 56 }} className="nx-reveal">
             <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 100, padding: '5px 16px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter,sans-serif' }}>The Problem You&apos;re Facing</span>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(26px,3.5vw,44px)', fontWeight: 800, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.03em' }}>Most Indian exporters are doing this wrong</h2>
@@ -961,7 +1080,7 @@ export default function LandingClient() {
       ══════════════════════════════════════════════════════ */}
       <section style={{ background: '#020b18', padding: 'clamp(56px,7vw,88px) clamp(16px,4vw,48px)', overflow: 'hidden', position: 'relative' }}>
         <div style={{ position: 'absolute', top: '30%', left: '50%', transform: 'translate(-50%,-50%)', width: '60%', height: 400, background: 'radial-gradient(ellipse,rgba(26,86,219,0.1) 0%,transparent 70%)', pointerEvents: 'none' }} />
-        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 w-full">
           <div style={{ textAlign: 'center', marginBottom: 44 }} className="nx-reveal">
             <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, color: '#0891b2', background: 'rgba(8,145,178,0.1)', border: '1px solid rgba(8,145,178,0.28)', borderRadius: 100, padding: '5px 16px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter,sans-serif' }}>See It In Action</span>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(24px,3.2vw,40px)', fontWeight: 800, color: '#fff', margin: '0 0 14px', letterSpacing: '-0.03em' }}>Your compliance command centre</h2>
@@ -1086,7 +1205,7 @@ export default function LandingClient() {
           HOW IT WORKS
       ══════════════════════════════════════════════════════ */}
       <section id="how-it-works" style={{ background: '#f8faff', padding: 'clamp(64px,8vw,96px) clamp(16px,4vw,48px)' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto' }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
           <div style={{ textAlign: 'center', marginBottom: 64 }} className="nx-reveal">
             <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, color: '#4338ca', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 100, padding: '5px 16px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter,sans-serif' }}>How It Works</span>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(26px,3.5vw,44px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.03em' }}>From data upload to EU submission in 4 steps</h2>
@@ -1127,7 +1246,7 @@ export default function LandingClient() {
           FEATURES GRID
       ══════════════════════════════════════════════════════ */}
       <section style={{ background: '#020b18', padding: 'clamp(64px,8vw,96px) clamp(16px,4vw,48px)' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto' }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
           <div style={{ textAlign: 'center', marginBottom: 56 }} className="nx-reveal">
             <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, color: '#7c3aed', background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.25)', borderRadius: 100, padding: '5px 16px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter,sans-serif' }}>Everything You Need</span>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(26px,3.5vw,44px)', fontWeight: 800, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.03em' }}>One platform. Farm to EU customs.</h2>
@@ -1165,7 +1284,7 @@ export default function LandingClient() {
           PRICING
       ══════════════════════════════════════════════════════ */}
       <section id="pricing" style={{ background: '#020b18', padding: 'clamp(64px,8vw,96px) clamp(16px,4vw,48px)' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto' }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
           <div style={{ textAlign: 'center', marginBottom: 56 }} className="nx-reveal">
             <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, color: '#059669', background: 'rgba(5,150,105,0.1)', border: '1px solid rgba(5,150,105,0.25)', borderRadius: 100, padding: '5px 16px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter,sans-serif' }}>Pricing</span>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(26px,3.5vw,44px)', fontWeight: 800, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.03em' }}>Start free. Scale as you grow.</h2>
@@ -1252,7 +1371,7 @@ export default function LandingClient() {
       <section style={{ background: '#0a0f1a', padding: 'clamp(56px,7vw,92px) clamp(16px,4vw,48px)', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', top: '30%', left: '50%', transform: 'translate(-50%,-50%)', width: '80%', height: 500, background: 'radial-gradient(ellipse,rgba(59,130,246,0.06) 0%,transparent 70%)', pointerEvents: 'none' }} />
         <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.012) 1px,transparent 1px)', backgroundSize: '32px 32px', pointerEvents: 'none' }} />
-        <div style={{ maxWidth: 1280, margin: '0 auto', position: 'relative' }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full relative">
           <div style={{ textAlign: 'center', marginBottom: 52 }} className="nx-reveal">
             <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, color: '#f59e0b', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 100, padding: '5px 16px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter,sans-serif' }}>Real Results</span>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(26px,3.5vw,42px)', fontWeight: 800, color: '#fff', margin: '0 0 14px', letterSpacing: '-0.03em' }}>What exporters say after their first shipment</h2>
@@ -1310,7 +1429,7 @@ export default function LandingClient() {
           FAQ
       ══════════════════════════════════════════════════════ */}
       <section id="faq" style={{ background: '#020b18', padding: 'clamp(64px,8vw,96px) clamp(16px,4vw,48px)' }}>
-        <div style={{ maxWidth: 800, margin: '0 auto' }}>
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 w-full">
           <div style={{ textAlign: 'center', marginBottom: 52 }} className="nx-reveal">
             <span style={{ display: 'inline-block', fontSize: 11, fontWeight: 700, color: '#f59e0b', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 100, padding: '5px 16px', marginBottom: 16, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter,sans-serif' }}>FAQ</span>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(24px,3vw,40px)', fontWeight: 800, color: '#fff', margin: '0 0 14px', letterSpacing: '-0.03em' }}>Questions Indian exporters ask us</h2>
