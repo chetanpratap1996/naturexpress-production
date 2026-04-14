@@ -65,7 +65,7 @@ export default function Navbar() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
 
       {/* ── Logo area ──── */}
-      <div style={{ padding: '16px 14px 14px', borderBottom: `1px solid ${S.border}` }}>
+      <div style={{ padding: '20px 16px 16px', borderBottom: `1px solid ${S.border}` }}>
         {/* Actual logo image */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <img
@@ -79,7 +79,9 @@ export default function Navbar() {
         </div>
 
         {/* User chip */}
-        <div style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 10, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 10, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 8, transition: 'all 0.2s', cursor: 'pointer' }}
+             onMouseEnter={e => { e.currentTarget.style.background = '#1e3055'; e.currentTarget.style.borderColor = '#2a4a8a'; }}
+             onMouseLeave={e => { e.currentTarget.style.background = S.hover; e.currentTarget.style.borderColor = S.border; }}>
           <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'linear-gradient(135deg, #1a56db, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
             {(user.companyName || user.email || 'U').charAt(0).toUpperCase()}
           </div>
@@ -95,7 +97,7 @@ export default function Navbar() {
       </div>
 
       {/* ── Nav ──────────── */}
-      <nav style={{ flex: 1, overflowY: 'auto', padding: '10px 8px' }}>
+      <nav style={{ flex: 1, overflowY: 'auto', padding: '16px 12px' }}>
         {NAV.map(({ href, label, Icon: NavIcon }) => {
           const isActive = active(href);
           return (
@@ -127,7 +129,7 @@ export default function Navbar() {
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${S.border}` }}>
           <button
             onClick={() => { router.push('/shipments'); setOpen(false); }}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 11px', borderRadius: 8, border: `1px dashed #2a4a8a`, background: 'rgba(59,130,246,0.08)', color: '#60a5fa', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, border: `1px dashed #2a4a8a`, background: 'rgba(59,130,246,0.08)', color: '#60a5fa', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
             onMouseEnter={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.15)'; el.style.borderStyle = 'solid'; }}
             onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.08)'; el.style.borderStyle = 'dashed'; }}
           >
@@ -138,7 +140,7 @@ export default function Navbar() {
       </nav>
 
       {/* ── Bottom ─────── */}
-      <div style={{ padding: '8px', borderTop: `1px solid ${S.border}` }}>
+      <div style={{ padding: '16px 12px', borderTop: `1px solid ${S.border}` }}>
         {user.plan === 'Free' && (
           <button
             onClick={() => { router.push('/upgrade'); setOpen(false); }}

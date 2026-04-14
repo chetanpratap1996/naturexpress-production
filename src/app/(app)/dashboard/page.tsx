@@ -257,7 +257,7 @@ export default function DashboardPage() {
 
   if (!loading && user && user.onboarded === false) return <OnboardingWizard />;
   if (loading || !user) return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', background: '#f0f4ff', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 10px' }} />
         <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Loading dashboard…</p>
@@ -265,18 +265,20 @@ export default function DashboardPage() {
     </div>
   );
 
-  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
+  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 4px 14px rgba(15,23,42,0.03)', transition: 'all 0.3s ease' };
   const planBadge: Record<string, [string, string]> = { Free: ['#f1f5f9','#64748b'], Basic: ['#dbeafe','#1d4ed8'], Pro: ['#ede9fe','#7c3aed'], Enterprise: ['#fef3c7','#b45309'] };
   const [planBg, planFg] = planBadge[user.plan] ?? planBadge.Free;
   const plan = user.plan ?? 'Free';
 
   const satChecksUsed = stats.compliantFarmers + stats.riskFarmers + stats.failedFarmers;
 
+  const animBase = { opacity: 0, animation: 'nx-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards' };
+
   return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter', system-ui, sans-serif" }}>
+    <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', background: '#f8fafc', fontFamily: "'Inter', system-ui, sans-serif" }}>
 
       {/* ══ TOPBAR ══════════════════════════════════════════════════ */}
-      <header id="nx-dashboard-header" style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 6px rgba(15,23,42,0.05)' }}>
+      <header id="nx-dashboard-header" style={{ ...animBase, height: 60, background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(12px)', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 10px rgba(15,23,42,0.02)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -302,10 +304,10 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <div id="nx-main-pad" style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div id="nx-main-pad" style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
 
         {/* ══ 1. HERO BANNER ════════════════════════════════════════ */}
-        <div style={{ background: 'linear-gradient(125deg, #0b1628 0%, #0d2456 45%, #1a56db 100%)', borderRadius: 16, padding: '22px 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap', boxShadow: '0 6px 28px rgba(26,86,219,0.22)', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ ...animBase, animationDelay: '0.05s', background: 'linear-gradient(110deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%)', borderRadius: 16, padding: '24px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap', boxShadow: '0 8px 32px rgba(29,78,216,0.18)', position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', right: 260, top: -50, width: 160, height: 160, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.05)', pointerEvents: 'none' }} />
           <div style={{ position: 'absolute', right: 210, top: -80, width: 240, height: 240, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
@@ -340,7 +342,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ══ 2. WORKFLOW STEPPER ═══════════════════════════════════ */}
-        <div style={{ ...C, padding: '18px 32px', overflowX: 'auto' }}>
+        <div style={{ ...C, ...animBase, animationDelay: '0.1s', padding: '22px 36px', overflowX: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', minWidth: 380 }}>
             {[
               { label: 'Farmers',   sub: `${stats.totalFarmers} registered`,  done: stats.totalFarmers > 0,    href: '/farmers' },
@@ -365,7 +367,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ══ 3. KPI CARDS ═════════════════════════════════════════ */}
-        <div id="nx-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+        <div id="nx-kpi-grid" style={{ ...animBase, animationDelay: '0.15s', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
           {[
             { label: 'Total Shipments', numVal: stats.totalShipments, sub: 'Active exports',                    IconEl: <ShipIcon />,                                   accent: '#eff6ff', trend: weekTrend, trendColor: '#1a56db', href: '/shipments/list' },
             { label: 'Farmers',         numVal: stats.totalFarmers,   sub: `${stats.totalLandHa} ha land area`, IconEl: <LeafIcon />,                                   accent: '#f0fdf4', trend: [],        trendColor: '#16a34a', href: '/farmers' },
@@ -374,10 +376,10 @@ export default function DashboardPage() {
           ].map(card => (
             <div key={card.label}
               onClick={() => card.href && router.push(card.href)}
-              style={{ ...C, padding: '18px', cursor: card.href ? 'pointer' : 'default', transition: 'all 0.15s' }}
-              onMouseEnter={e => { if (card.href) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'translateY(-2px)'; el.style.boxShadow = '0 8px 24px rgba(26,86,219,0.1)'; el.style.borderColor = '#c7d7fd'; } }}
-              onMouseLeave={e => { const el = e.currentTarget as HTMLDivElement; el.style.transform = ''; el.style.boxShadow = '0 1px 4px rgba(15,23,42,0.05)'; el.style.borderColor = '#e4eaf4'; }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+              style={{ ...C, padding: '20px', cursor: card.href ? 'pointer' : 'default', transition: 'all 0.25s cubic-bezier(0.16,1,0.3,1)' }}
+              onMouseEnter={e => { if (card.href) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'translateY(-4px)'; el.style.boxShadow = '0 12px 32px rgba(26,86,219,0.08)'; el.style.borderColor = '#bfdbfe'; } }}
+              onMouseLeave={e => { const el = e.currentTarget as HTMLDivElement; el.style.transform = ''; el.style.boxShadow = C.boxShadow as string; el.style.borderColor = '#e4eaf4'; }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
                 <div style={{ background: card.accent, borderRadius: 10, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{card.IconEl}</div>
                 {card.href && <ArrowIcon color="#c7d7fd" />}
               </div>
@@ -397,7 +399,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ══ 4. MIDDLE ROW ════════════════════════════════════════ */}
-        <div id="nx-mid-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: 14 }}>
+        <div id="nx-mid-row" style={{ ...animBase, animationDelay: '0.2s', display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: 16 }}>
           {/* Donut */}
           <div style={{ ...C, padding: '18px 20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -469,7 +471,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ══ 5. BOTTOM ROW ════════════════════════════════════════ */}
-        <div id="nx-bot-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1.7fr', gap: 14 }}>
+        <div id="nx-bot-row" style={{ ...animBase, animationDelay: '0.25s', display: 'grid', gridTemplateColumns: '1fr 1.7fr', gap: 16 }}>
           {/* Shipment compliance bars */}
           <div style={{ ...C, padding: '18px 20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -565,7 +567,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ══ 6. PLAN USAGE METERS ════════════════════════════════ */}
-        <div style={{ ...C, overflow: 'hidden' }}>
+        <div style={{ ...C, ...animBase, animationDelay: '0.3s', overflow: 'hidden' }}>
           <div style={{ padding: '13px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Plan usage</p>
@@ -610,7 +612,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ══ 7. EUDR STATUS STRIP ═════════════════════════════════ */}
-        <div style={{ display: 'grid', gridTemplateColumns: plan === 'Free' ? '1fr 1fr' : '1fr', gap: 14 }} id="nx-eudr-grid">
+        <div style={{ ...animBase, animationDelay: '0.35s', display: 'grid', gridTemplateColumns: plan === 'Free' ? '1fr 1fr' : '1fr', gap: 16 }} id="nx-eudr-grid">
           <div style={{ background: eudrActive ? 'linear-gradient(135deg,#fef2f2,#fee2e2)' : urgent ? 'linear-gradient(135deg,#fffbeb,#fef3c7)' : 'linear-gradient(135deg,#eff6ff,#dbeafe)', border: `1px solid ${eudrActive ? '#fecaca' : urgent ? '#fde68a' : '#bfdbfe'}`, borderRadius: 12, padding: '13px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {eudrActive ? <WarnIcon /> : <span style={{ fontSize: 18 }}>{urgent ? '⏰' : '🌍'}</span>}
@@ -647,6 +649,10 @@ export default function DashboardPage() {
 
       {/* ══ ENTERPRISE RESPONSIVE CSS — 5 breakpoints ═══════════ */}
       <style>{`
+        @keyframes nx-fade-up {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
         @keyframes nx-spin    { to { transform: rotate(360deg); } }
         @keyframes nx-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
         * { box-sizing: border-box; }

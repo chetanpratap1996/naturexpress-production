@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import PlanGate from '@/components/PlanGate';
+import * as XLSX from 'xlsx';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-interface CsvRow { [key: string]: string }
+interface Row { [key: string]: string }
 interface MappedRow {
   farmer_name: string; village: string; district: string; state: string;
   gps_latitude: string; gps_longitude: string; land_area_hectares: string;
@@ -41,13 +42,13 @@ const Ico = {
 };
 
 // ─── CSV parser (no library) ──────────────────────────────────────────────────
-function parseCsv(text: string): { headers: string[]; rows: CsvRow[] } {
+function parseCsv(text: string): { headers: string[]; rows: Row[] } {
   const lines = text.trim().split(/\r?\n/);
   if (lines.length < 2) return { headers: [], rows: [] };
   const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
   const rows = lines.slice(1).filter(l => l.trim()).map(line => {
     const vals = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''));
-    const row: CsvRow = {};
+    const row: Row = {};
     headers.forEach((h, i) => { row[h] = vals[i] ?? ''; });
     return row;
   });
@@ -78,7 +79,7 @@ function autoDetect(headers: string[]): Record<string, string> {
 }
 
 // ─── Row validator ────────────────────────────────────────────────────────────
-function validateRow(row: CsvRow, mapping: Record<string, string>): MappedRow {
+function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
   const get = (k: string) => (mapping[k] ? (row[mapping[k]] ?? '') : '').trim();
   const errors: string[] = [];
   if (!get('farmer_name')) errors.push('Farmer name required');
@@ -98,7 +99,7 @@ function validateRow(row: CsvRow, mapping: Record<string, string>): MappedRow {
 }
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
-const STEPS = ['Upload CSV', 'Map Columns', 'Preview & Validate', 'Import'];
+const STEPS = ['Upload Excel', 'Map Columns', 'Preview & Validate', 'Import'];
 
 export default function ImportFarmersPage() {
   const router = useRouter();
@@ -112,7 +113,7 @@ export default function ImportFarmersPage() {
   const [dragging, setDragging] = useState(false);
   const [fileName, setFileName] = useState('');
   const [headers, setHeaders]   = useState<string[]>([]);
-  const [rawRows, setRawRows]   = useState<CsvRow[]>([]);
+  const [rawRows, setRawRows]   = useState<Row[]>([]);
   const [mapping, setMapping]   = useState<Record<string, string>>({});
   const [preview, setPreview]   = useState<MappedRow[]>([]);
   const [progress, setProgress] = useState(0);
@@ -143,18 +144,37 @@ export default function ImportFarmersPage() {
   }, [user?.id, user?.plan]);
 
   function processFile(file: File) {
-    if (!file.name.endsWith('.csv')) { alert('Please upload a .csv file.'); return; }
+    if (!file.name.endsWith('.xlsx')) { alert('Please upload a .xlsx file.'); return; }
     setFileName(file.name);
     const reader = new FileReader();
     reader.onload = e => {
-      const text = e.target?.result as string;
-      const { headers: h, rows } = parseCsv(text);
-      setHeaders(h);
-      setRawRows(rows);
-      setMapping(autoDetect(h));
-      setStep(1);
+      try {
+        const data = e.target?.result;
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const text = XLSX.utils.sheet_to_csv(worksheet);
+        const { headers: h, rows } = parseCsv(text);
+        setHeaders(h);
+        setRawRows(rows);
+        setMapping(autoDetect(h));
+        setStep(1);
+      } catch (err) {
+        alert('Failed to parse the Excel file. Please ensure it is a valid .xlsx format.');
+      }
     };
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
+  }
+
+  function downloadTemplate() {
+    const ws = XLSX.utils.json_to_sheet([
+      { "Farmer Name": "John Doe", "Village": "Greenville", "District": "Springfield", "State": "Ohio", "GPS Latitude": "39.9", "GPS Longitude": "-83.8", "Land Area (ha)": "2.5", "Crop Type": "Coffee", "Certification": "Organic" },
+      { "Farmer Name": "Jane Smith", "Village": "Rivertown", "District": "Shelby", "State": "Iowa", "GPS Latitude": "41.6", "GPS Longitude": "-95.3", "Land Area (ha)": "4.1", "Crop Type": "Cocoa", "Certification": "Rainforest Alliance" },
+      { "Farmer Name": "Carlos Ruiz", "Village": "Mountain View", "District": "Highlands", "State": "Texas", "GPS Latitude": "31.9", "GPS Longitude": "-102.3", "Land Area (ha)": "3.2", "Crop Type": "Soy", "Certification": "Fairtrade" }
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Farmers Data");
+    XLSX.writeFile(wb, "NatureXpress_Farmers_Template.xlsx");
   }
 
   function onDrop(e: React.DragEvent) {
@@ -232,7 +252,7 @@ export default function ImportFarmersPage() {
             <Ico.Back /> Back
           </button>
           <div>
-            <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>Import Farmers via CSV</h1>
+            <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>Import Farmers via Excel</h1>
             <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Bulk-upload farmer GPS and plot data for EUDR verification</p>
           </div>
         </div>
@@ -262,7 +282,7 @@ export default function ImportFarmersPage() {
             <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Checking plan access…</p>
           </div>
         ) : (
-          <PlanGate allowed={planAllows} feature="Bulk CSV Import" description="Import hundreds of farmers at once with GPS coordinates and plot data." requiredPlan="Basic">
+          <PlanGate allowed={planAllows} feature="Bulk Excel Import" description="Import hundreds of farmers at once with GPS coordinates and plot data." requiredPlan="Basic">
 
             {/* ── Step 0: Upload ───────────────────────────────────── */}
             {step === 0 && (
@@ -275,15 +295,22 @@ export default function ImportFarmersPage() {
                   onClick={() => fileRef.current?.click()}
                   style={{ border: `2.5px dashed ${dragging ? '#1a56db' : '#cbd5e1'}`, borderRadius: 16, padding: '52px 32px', textAlign: 'center', cursor: 'pointer', background: dragging ? '#eff6ff' : '#fff', transition: 'all 0.2s', animation: dragging ? 'nx-pulse 1s ease infinite' : 'none' }}>
                   <div style={{ color: dragging ? '#1a56db' : '#94a3b8', marginBottom: 14, display: 'flex', justifyContent: 'center' }}><Ico.Upload /></div>
-                  <p style={{ fontSize: 16, fontWeight: 700, color: dragging ? '#1a56db' : '#374151', margin: '0 0 6px' }}>{dragging ? 'Drop it here!' : 'Drag & drop your CSV file'}</p>
-                  <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 18px' }}>or click to browse files</p>
-                  <span style={{ display: 'inline-block', padding: '8px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 9, fontSize: 13, fontWeight: 700, boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>Choose CSV file</span>
-                  <input ref={fileRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) processFile(f); }} />
+                  <p style={{ fontSize: 16, fontWeight: 700, color: dragging ? '#1a56db' : '#374151', margin: '0 0 6px' }}>{dragging ? 'Drop it here!' : 'Drag & drop your Excel file'}</p>
+                  <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 18px' }}>Upload Excel File (.xlsx only)</p>
+                  <span style={{ display: 'inline-block', padding: '8px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 9, fontSize: 13, fontWeight: 700, boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>Choose .xlsx file</span>
+                  <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) processFile(f); }} />
                 </div>
 
                 {/* Format guide */}
                 <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '20px 24px' }}>
-                  <p style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', margin: '0 0 12px' }}>Expected CSV columns</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', margin: 0 }}>Expected Excel columns</p>
+                    <button onClick={downloadTemplate} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 12, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#bfdbfe'; (e.currentTarget as HTMLButtonElement).style.background = '#f8faff'; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLButtonElement).style.background = '#fff'; }}>
+                      <Ico.File /> Download Template
+                    </button>
+                  </div>
                   <div id="nx-imp-cols" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
                     {DB_COLS.map(c => (
                       <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -304,7 +331,7 @@ export default function ImportFarmersPage() {
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a56db' }}><Ico.File /></div>
                   <div>
                     <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fileName}</p>
-                    <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>{rawRows.length} rows detected · Map CSV columns to database fields</p>
+                    <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>{rawRows.length} rows detected · Map Excel columns to database fields</p>
                   </div>
                 </div>
                 <div id="nx-imp-map" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>

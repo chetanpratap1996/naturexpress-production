@@ -8,21 +8,29 @@ export default function AppLayout({
 }) {
   return (
     <AppProvider>
-      <Navbar />
+      <div style={{ display: 'flex', width: '100%', height: '100vh', overflow: 'hidden' }}>
+        <Navbar />
+        <main className="nx-main-content">
+          {children}
+        </main>
+      </div>
       <style>{`
-        /* Sidebar layout offsets — only for authenticated app pages */
-        #main-content {
-          padding-left: 0;
-          padding-top: 56px;    /* mobile: navbar height */
+        .nx-main-content {
+          flex: 1;
+          height: 100vh;
+          overflow-y: auto;
+          margin-left: 220px;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
         }
-        @media (min-width: 1024px) {
-          #main-content {
-            padding-left: 220px; /* desktop: sidebar width */
-            padding-top: 0;
+        @media (max-width: 1023px) {
+          .nx-main-content { 
+            margin-left: 0 !important; 
+            padding-top: 56px !important; 
           }
         }
       `}</style>
-      {children}
     </AppProvider>
   );
 }
