@@ -152,12 +152,21 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
     if (!farmer || !user?.id) return;
     const uid = user.id;
     setRunning(true); setSatMsg(null);
-    const { data, error: e } = await supabase.rpc('trigger_satellite_check', {
-      p_farmer_id: farmer.id,
-      p_user_id:   uid,
-    });
-    if (e) setSatMsg(`Error: ${e.message}`);
-    else   setSatMsg(data?.message ?? 'Satellite check triggered — results will update automatically');
+    try {
+      const res = await fetch('/api/satellite/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ farmerIds: [farmer.id], userId: uid }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setSatMsg(`Error: ${err?.error ?? 'Satellite check failed. Please try again.'}`);
+      } else {
+        setSatMsg('Satellite check started — status will update automatically via live sync.');
+      }
+    } catch (e: any) {
+      setSatMsg(`Error: ${e.message ?? 'Network error'}`);
+    }
     setRunning(false);
   }
 
@@ -320,6 +329,12 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
                   {' · '}EUDR cutoff date: <strong style={{ color: '#64748b' }}>December 31, 2020</strong>
                   {' · '}Realtime updates via Supabase subscriptions
                 </p>
+                {farmer.satellite_status === 'pending' && (
+                  <div style={{ padding: '10px 14px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, fontSize: 12, color: '#92400e', lineHeight: 1.6 }}>
+                    <strong>⏳ Verification in progress</strong> — Satellite analysis typically completes within <strong>5–15 minutes</strong>. In rare cases (cloud cover, satellite pass timing), it may take up to <strong>24–48 hours</strong>. This page will update automatically — no need to refresh.
+                  </div>
+                )}
+
               </div>
             </div>
 

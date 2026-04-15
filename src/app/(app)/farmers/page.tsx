@@ -126,13 +126,20 @@ export default function FarmersPage() {
     const uid = user.id;
     setRunningChecks(true);
     try {
-      const pendingShipments = [...new Set(
-        farmers.filter(f => f.satellite_status === 'pending').map(f => f.shipment_id)
-      )];
-      await Promise.all(pendingShipments.map(sid =>
-        supabase.rpc('trigger_shipment_satellite_checks', { p_shipment_id: sid, p_user_id: uid })
-      ));
-      await loadFarmers();
+      const pendingIds = farmers
+        .filter(f => f.satellite_status === 'pending')
+        .map(f => f.id);
+
+      if (pendingIds.length > 0) {
+        await fetch('/api/satellite/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ farmerIds: pendingIds, userId: uid }),
+        });
+      }
+      // Realtime subscription will auto-update the UI as each row changes.
+      // Optionally do a full refresh after a short delay:
+      setTimeout(() => loadFarmers(), 3000);
     } catch (e) { console.error(e); }
     finally { setRunningChecks(false); }
   }

@@ -129,6 +129,12 @@ export default function SatelliteStatusCard({
                 ⚠️ {farmers.filter(f => f.deforestation_detected).length} farm(s) — deforestation detected
               </div>
             )}
+            {pending > 0 && !compact && (
+              <div style={{ marginTop: 10, padding: '9px 12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, fontSize: 11, color: '#92400e', lineHeight: 1.6 }}>
+                <strong>⏳ Satellite check in progress</strong><br />
+                Verification runs automatically via Sentinel-2. Results typically arrive within <strong>5–15 minutes</strong>. If a GPS coordinate falls outside satellite coverage or data is unavailable, the check may take up to <strong>24 hours</strong>. The status updates in real time — no need to refresh.
+              </div>
+            )}
           </>
         )}
       </div>

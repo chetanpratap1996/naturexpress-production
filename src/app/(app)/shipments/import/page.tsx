@@ -199,6 +199,8 @@ export default function ImportFarmersPage() {
     try {
       const BATCH = 50;
       let imported = 0;
+      const insertedIds: string[] = [];
+
       for (let i = 0; i < valid.length; i += BATCH) {
         const chunk = valid.slice(i, i + BATCH).map(r => ({
           user_id:            uid,
@@ -216,12 +218,33 @@ export default function ImportFarmersPage() {
           deforestation_detected: false,
           gps_verified:       !!(r.gps_latitude && r.gps_longitude),
         }));
-        const { error: e } = await supabase.from('shipment_farmers').insert(chunk);
+        const { data: inserted, error: e } = await supabase
+          .from('shipment_farmers')
+          .insert(chunk)
+          .select('id');
         if (e) throw new Error(e.message);
+        (inserted ?? []).forEach((row: { id: string }) => insertedIds.push(row.id));
         imported += chunk.length;
         setProgress(Math.round((imported / valid.length) * 100));
       }
-      await supabase.from('audit_log').insert({ user_id: uid, action: 'farmers_bulk_imported', details: { count: imported, shipment_id: shipmentId, file: fileName } });
+
+      await supabase.from('audit_log').insert({
+        user_id: uid,
+        action: 'farmers_bulk_imported',
+        details: { count: imported, shipment_id: shipmentId, file: fileName },
+      });
+
+      // ── Trigger satellite verification in the background ──────────────────
+      // Fire-and-forget: don't block the success screen. The cron will also
+      // catch any farmers that fail here within 15 minutes.
+      if (insertedIds.length > 0) {
+        fetch('/api/satellite/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ farmerIds: insertedIds, userId: uid }),
+        }).catch((err) => console.warn('[import] Satellite verify request failed:', err));
+      }
+
       setResult({ imported, skipped: preview.length - valid.length, errors: [] });
       setStep(3);
     } catch (e: any) {
