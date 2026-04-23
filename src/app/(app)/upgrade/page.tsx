@@ -300,24 +300,26 @@ export default function SignupPage() {
         @media (max-width: 767px) {
           #nx-brand-panel { display: none !important; }
           #nx-mobile-logo { display: block !important; }
-          #nx-signup-wrap { padding: 24px 16px !important; }
+          #nx-signup-wrap { padding: 20px 16px !important; }
         }
 
         /* 480–639px large phone */
         @media (max-width: 639px) {
-          #nx-signup-wrap { padding: 20px 14px !important; align-items: flex-start !important; padding-top: 28px !important; }
+          #nx-signup-wrap { padding: 18px 14px !important; align-items: flex-start !important; padding-top: 24px !important; }
           #nx-signup-card { border-radius: 16px !important; }
-          #nx-signup-card > div:nth-child(2) { padding: 22px 20px 0 !important; }
-          #nx-signup-form { padding: 0 20px 24px !important; }
-          #nx-signup-card > div:last-child  { padding: 12px 20px !important; }
+          #nx-signup-card > div:nth-child(2) { padding: 20px 18px 0 !important; }
+          #nx-signup-form { padding: 0 18px 22px !important; }
+          #nx-signup-card > div:last-child  { padding: 12px 18px !important; }
         }
 
         /* 320–479px small phone (iPhone SE, Galaxy A series) */
         @media (max-width: 479px) {
-          #nx-signup-wrap { padding: 16px 12px !important; }
-          #nx-signup-card > div:nth-child(2) { padding: 20px 16px 0 !important; }
-          #nx-signup-form { padding: 0 16px 20px !important; }
-          #nx-signup-card > div:last-child  { padding: 12px 16px !important; flex-direction: column !important; }
+          #nx-signup-wrap { padding: 14px 10px !important; }
+          #nx-signup-card { border-radius: 14px !important; }
+          #nx-signup-card > div:nth-child(2) { padding: 18px 14px 0 !important; }
+          #nx-signup-form { padding: 0 14px 18px !important; }
+          #nx-signup-card > div:last-child  { padding: 12px 14px !important; flex-direction: column !important; }
+          #nx-signup-card h1 { font-size: 20px !important; }
         }
       `}</style>
     </div>

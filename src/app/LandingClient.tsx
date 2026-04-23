@@ -150,73 +150,73 @@ html { scroll-behavior: smooth; }
 const Icon = {
   Satellite: () => (
     <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+      <path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" />
     </svg>
   ),
   Map: () => (
     <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+      <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" /><line x1="8" y1="2" x2="8" y2="18" /><line x1="16" y1="6" x2="16" y2="22" />
     </svg>
   ),
   FileCheck: () => (
     <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><polyline points="9 15 11 17 15 13" />
     </svg>
   ),
   Brain: () => (
     <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.66Z"/>
-      <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.66Z"/>
+      <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.66Z" />
+      <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.66Z" />
     </svg>
   ),
   BarChart: () => (
     <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/>
+      <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /><line x1="2" y1="20" x2="22" y2="20" />
     </svg>
   ),
   Upload: () => (
     <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
     </svg>
   ),
   Check: () => (
     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="20 6 9 17 4 12"/>
+      <polyline points="20 6 9 17 4 12" />
     </svg>
   ),
   Lock: () => (
     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </svg>
   ),
   Shield: () => (
     <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
     </svg>
   ),
   Arrow: () => (
     <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14M12 5l7 7-7 7"/>
+      <path d="M5 12h14M12 5l7 7-7 7" />
     </svg>
   ),
   Mail: () => (
     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" />
     </svg>
   ),
   Key: () => (
     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+      <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" />
     </svg>
   ),
   Menu: () => (
     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M4 6h16M4 12h16M4 18h16"/>
+      <path d="M4 6h16M4 12h16M4 18h16" />
     </svg>
   ),
   X: () => (
     <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M18 6L6 18M6 6l12 12"/>
+      <path d="M18 6L6 18M6 6l12 12" />
     </svg>
   ),
   Spin: ({ size = 16, color = '#fff' }: { size?: number; color?: string }) => (
@@ -224,22 +224,22 @@ const Icon = {
   ),
   StepUpload: () => (
     <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
     </svg>
   ),
   StepSatellite: () => (
     <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 7.76a6 6 0 0 0 0 8.49"/><path d="M20.48 3.52a12 12 0 0 1 0 16.97"/><path d="M3.52 3.52a12 12 0 0 0 0 16.97"/>
+      <circle cx="12" cy="12" r="2" /><path d="M16.24 7.76a6 6 0 0 1 0 8.49" /><path d="M7.76 7.76a6 6 0 0 0 0 8.49" /><path d="M20.48 3.52a12 12 0 0 1 0 16.97" /><path d="M3.52 3.52a12 12 0 0 0 0 16.97" />
     </svg>
   ),
   StepDocument: () => (
     <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="9" y1="13" x2="15" y2="13" /><line x1="9" y1="17" x2="15" y2="17" />
     </svg>
   ),
   StepShield: () => (
     <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" />
     </svg>
   ),
 };
@@ -351,16 +351,16 @@ function SatelliteCard() {
       {/* Farm map */}
       <div style={{ background: '#0a1628', borderRadius: 10, height: 110, position: 'relative', overflow: 'hidden', marginBottom: 14, border: '1px solid rgba(34,197,94,0.12)' }}>
         <svg width="100%" height="110" style={{ position: 'absolute', inset: 0 }} preserveAspectRatio="none">
-          <line x1="0" y1="37" x2="100%" y2="37" stroke="rgba(255,255,255,0.04)" strokeWidth="1"/>
-          <line x1="0" y1="73" x2="100%" y2="73" stroke="rgba(255,255,255,0.04)" strokeWidth="1"/>
-          <line x1="33%" y1="0" x2="33%" y2="100%" stroke="rgba(255,255,255,0.04)" strokeWidth="1"/>
-          <line x1="66%" y1="0" x2="66%" y2="100%" stroke="rgba(255,255,255,0.04)" strokeWidth="1"/>
-          <polygon points="22,12 82,8 100,42 64,60 20,50" fill="rgba(34,197,94,0.28)" stroke="rgba(34,197,94,0.85)" strokeWidth="1.5"/>
-          <polygon points="98,9 154,13 168,46 132,62 94,46" fill="rgba(34,197,94,0.22)" stroke="rgba(34,197,94,0.7)" strokeWidth="1.5"/>
-          <polygon points="166,14 218,6 232,40 204,58 162,48" fill="rgba(34,197,94,0.32)" stroke="rgba(34,197,94,0.9)" strokeWidth="1.5"/>
-          <polygon points="38,65 88,60 102,90 74,103 34,96" fill="rgba(34,197,94,0.2)" stroke="rgba(34,197,94,0.65)" strokeWidth="1.5"/>
-          <polygon points="110,62 162,57 176,88 150,100 106,95" fill="rgba(34,197,94,0.26)" stroke="rgba(34,197,94,0.75)" strokeWidth="1.5"/>
-          <line x1="0" y1="50%" x2="100%" y2="50%" stroke="rgba(34,197,94,0.15)" strokeWidth="1.5" strokeDasharray="4,6"/>
+          <line x1="0" y1="37" x2="100%" y2="37" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+          <line x1="0" y1="73" x2="100%" y2="73" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+          <line x1="33%" y1="0" x2="33%" y2="100%" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+          <line x1="66%" y1="0" x2="66%" y2="100%" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+          <polygon points="22,12 82,8 100,42 64,60 20,50" fill="rgba(34,197,94,0.28)" stroke="rgba(34,197,94,0.85)" strokeWidth="1.5" />
+          <polygon points="98,9 154,13 168,46 132,62 94,46" fill="rgba(34,197,94,0.22)" stroke="rgba(34,197,94,0.7)" strokeWidth="1.5" />
+          <polygon points="166,14 218,6 232,40 204,58 162,48" fill="rgba(34,197,94,0.32)" stroke="rgba(34,197,94,0.9)" strokeWidth="1.5" />
+          <polygon points="38,65 88,60 102,90 74,103 34,96" fill="rgba(34,197,94,0.2)" stroke="rgba(34,197,94,0.65)" strokeWidth="1.5" />
+          <polygon points="110,62 162,57 176,88 150,100 106,95" fill="rgba(34,197,94,0.26)" stroke="rgba(34,197,94,0.75)" strokeWidth="1.5" />
+          <line x1="0" y1="50%" x2="100%" y2="50%" stroke="rgba(34,197,94,0.15)" strokeWidth="1.5" strokeDasharray="4,6" />
         </svg>
         <div style={{ position: 'absolute', bottom: 7, left: 9, display: 'flex', alignItems: 'center', gap: 5 }}>
           <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', animation: 'nx-sat-pulse 2s ease-in-out infinite' }} />
@@ -428,10 +428,10 @@ function StatCard({ target = 0, suffix = '', label, color, value }: { target?: n
 // ─── Static starfield positions (deterministic, no hydration mismatch) ────────
 const STARS: Array<{ left: string; top: string; size: number; delay: string; dur: string }> = Array.from({ length: 50 }, (_, i) => ({
   left: `${((i * 37 + 13) % 97)}%`,
-  top:  `${((i * 61 + 7)  % 95)}%`,
+  top: `${((i * 61 + 7) % 95)}%`,
   size: (i % 3) + 1,
   delay: `${((i * 0.3) % 5).toFixed(1)}s`,
-  dur:   `${2 + (i % 3)}s`,
+  dur: `${2 + (i % 3)}s`,
 }));
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -493,7 +493,7 @@ export default function LandingClient() {
     if (!email.trim() || !password) { setAuthError('Please enter email and password'); return; }
     if (authMode === 'signup' && password.length < 8) { setAuthError('Password must be at least 8 characters'); return; }
     if (authMode === 'signup' && !acceptedTerms) { setAuthError('Please accept the Terms & Privacy Policy to continue'); return; }
-    
+
     setAuthLoading(true); setAuthError(null);
     try {
       if (authMode === 'signup') {
@@ -571,10 +571,10 @@ export default function LandingClient() {
   }, [email, router]);
 
   const NAV = [
-    { label: 'Platform',     href: '#platform' },
+    { label: 'Platform', href: '#platform' },
     { label: 'How It Works', href: '#how-it-works' },
-    { label: 'Pricing',      href: '/pricing' },
-    { label: 'FAQ',          href: '#faq' },
+    { label: 'Pricing', href: '/pricing' },
+    { label: 'FAQ', href: '#faq' },
   ];
 
   const currentAnnounce = ANNOUNCE_MSGS[announceIdx];
@@ -586,13 +586,13 @@ export default function LandingClient() {
 
       {/* FULL-PAGE HERO VIDEO BACKGROUND */}
       <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '115vh', zIndex: 0, overflow: 'hidden', pointerEvents: 'none' }}>
-        <video 
-          autoPlay 
-          loop 
-          muted 
-          playsInline 
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
           style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-          src="/EUDR_NatureXpress_Hero_Background_video.mp4" 
+          src="/EUDR_NatureXpress_Hero_Background_video.mp4"
         />
         <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)' }} />
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 192, background: 'linear-gradient(to top, #020b18, transparent)' }} />
@@ -602,7 +602,7 @@ export default function LandingClient() {
           ANNOUNCEMENT BAR
       ══════════════════════════════════════════════════════ */}
       <div style={{ background: 'linear-gradient(90deg,#7f1d1d,#991b1b,#b91c1c)', padding: '10px 20px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', textAlign: 'center', minHeight: 40, position: 'relative', overflow: 'hidden' }}>
-        <svg width="14" height="14" fill="#fca5a5" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13" stroke="#fca5a5" strokeWidth="2"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="#fca5a5" strokeWidth="2"/></svg>
+        <svg width="14" height="14" fill="#fca5a5" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" stroke="#fca5a5" strokeWidth="2" /><line x1="12" y1="17" x2="12.01" y2="17" stroke="#fca5a5" strokeWidth="2" /></svg>
         <p style={{ margin: 0, fontSize: 12, color: '#fff', fontWeight: 500, lineHeight: 1.5, fontFamily: 'inherit', opacity: announceFade ? 1 : 0, transition: 'opacity 0.4s ease' }}>
           <strong>{currentAnnounce.text}</strong>{' '}
           <a href={currentAnnounce.link} style={{ color: '#fde68a', fontWeight: 700, textDecoration: 'underline' }}>{currentAnnounce.linkText}</a>
@@ -704,34 +704,34 @@ export default function LandingClient() {
 
         {/* Floating Micro Tags on Hero */}
         <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden hidden md:block">
-           <motion.div 
-             animate={{ y: [0, -25, 0], opacity: [0, 0.8, 0] }}
-             transition={{ duration: 8, repeat: Infinity, delay: 1, ease: 'easeInOut' }}
-             className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
-             style={{ top: '20%', left: '10%', borderColor: 'rgba(59,130,246,0.3)', backgroundColor: 'rgba(59,130,246,0.1)', color: '#93c5fd', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(59,130,246,0.3)' }}
-           >DDS Generated</motion.div>
-           
-           <motion.div 
-             animate={{ y: [0, -35, 0], opacity: [0, 0.8, 0] }}
-             transition={{ duration: 10, repeat: Infinity, delay: 4, ease: 'easeInOut' }}
-             className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
-             style={{ top: '10%', right: '15%', borderColor: 'rgba(16,185,129,0.3)', backgroundColor: 'rgba(16,185,129,0.1)', color: '#6ee7b7', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(16,185,129,0.3)' }}
-           >Satellite Verified</motion.div>
+          <motion.div
+            animate={{ y: [0, -25, 0], opacity: [0, 0.8, 0] }}
+            transition={{ duration: 8, repeat: Infinity, delay: 1, ease: 'easeInOut' }}
+            className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
+            style={{ top: '20%', left: '10%', borderColor: 'rgba(59,130,246,0.3)', backgroundColor: 'rgba(59,130,246,0.1)', color: '#93c5fd', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(59,130,246,0.3)' }}
+          >DDS Generated</motion.div>
 
-           <motion.div 
-             animate={{ y: [0, -20, 0], opacity: [0, 0.9, 0] }}
-             transition={{ duration: 9, repeat: Infinity, delay: 2.5, ease: 'easeInOut' }}
-             className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
-             style={{ bottom: '25%', left: '25%', borderColor: 'rgba(99,102,241,0.3)', backgroundColor: 'rgba(99,102,241,0.1)', color: '#a5b4fc', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(99,102,241,0.3)' }}
-           >TRACES NT Ready</motion.div>
+          <motion.div
+            animate={{ y: [0, -35, 0], opacity: [0, 0.8, 0] }}
+            transition={{ duration: 10, repeat: Infinity, delay: 4, ease: 'easeInOut' }}
+            className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
+            style={{ top: '10%', right: '15%', borderColor: 'rgba(16,185,129,0.3)', backgroundColor: 'rgba(16,185,129,0.1)', color: '#6ee7b7', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(16,185,129,0.3)' }}
+          >Satellite Verified</motion.div>
+
+          <motion.div
+            animate={{ y: [0, -20, 0], opacity: [0, 0.9, 0] }}
+            transition={{ duration: 9, repeat: Infinity, delay: 2.5, ease: 'easeInOut' }}
+            className="absolute px-4 py-2 border rounded-full font-bold uppercase tracking-wider"
+            style={{ bottom: '25%', left: '25%', borderColor: 'rgba(99,102,241,0.3)', backgroundColor: 'rgba(99,102,241,0.1)', color: '#a5b4fc', fontSize: 11, backdropFilter: 'blur(12px)', boxShadow: '0 0 20px rgba(99,102,241,0.3)' }}
+          >TRACES NT Ready</motion.div>
         </div>
 
         {/* Content Container */}
         <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row gap-12 py-16 items-center pointer-events-none">
-          
+
           {/* ── Left side: Text Content ── */}
           <div className="nx-hero-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', pointerEvents: 'auto', flex: 1, width: '100%', position: 'relative', minWidth: 0 }}>
-            
+
             {/* H1 Headline & Badge */}
             <h1 className="nx-hero-h1" style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(2.4rem,4vw,4.2rem)', maxWidth: 600, lineHeight: 1.05, fontWeight: 900, letterSpacing: '-0.025em', margin: '0 0 24px 0', color: '#fff', textShadow: '0 25px 50px rgba(0,0,0,0.25)' }}>
               <motion.div
@@ -767,7 +767,8 @@ export default function LandingClient() {
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, marginBottom: 40, width: '100%' }}
             >
               <div style={{ width: '100%', maxWidth: 'max-content' }} className="nx-hero-btn-container">
-                <style dangerouslySetInnerHTML={{ __html: `
+                <style dangerouslySetInnerHTML={{
+                  __html: `
                   .nx-hero-btn-container { width: max-content; }
                   .nx-hero-btn { width: 100%; border-radius: 16px; font-size: 1.05rem; background: linear-gradient(135deg,#1a56db,#3b82f6); box-shadow: 0 8px 30px rgba(37,99,235,0.4); font-family: Outfit,sans-serif; padding: 16px 32px; color: #fff; border: none; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
                   @media (max-width: 767px) { .nx-hero-btn-container { width: 100%; } .nx-hero-btn { width: 100%; } }
@@ -781,7 +782,7 @@ export default function LandingClient() {
                   Get My DDS — It&apos;s Free <Icon.Arrow />
                 </motion.button>
               </div>
-              
+
               {/* Micro-copy directly below CTA */}
               <div style={{ fontFamily: 'Inter,sans-serif', fontSize: 13, color: '#94a3b8', fontWeight: 500, marginTop: 8, width: '100%' }}>
                 🔒 Free forever on first shipment · No credit card · Setup in 10 min
@@ -811,7 +812,7 @@ export default function LandingClient() {
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ 
+              transition={{
                 opacity: { duration: 0.8, ease: "easeOut", delay: 0.2 },
                 scale: { duration: 0.8, ease: "easeOut", delay: 0.2 }
               }}
@@ -839,9 +840,9 @@ export default function LandingClient() {
                     <button type="button" onClick={() => { setAuthMode('login'); setAuthError(null); }} style={{ flex: 1, padding: '9px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Outfit,sans-serif', transition: 'all 0.2s', background: authMode === 'login' ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: authMode === 'login' ? '#fff' : '#93c5fd', boxShadow: authMode === 'login' ? '0 2px 12px rgba(26,86,219,0.45)' : 'none' }}>Log In</button>
                     <button type="button" onClick={() => { setAuthMode('signup'); setAuthError(null); }} style={{ flex: 1, padding: '9px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'Outfit,sans-serif', transition: 'all 0.2s', background: authMode === 'signup' ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: authMode === 'signup' ? '#fff' : '#93c5fd', boxShadow: authMode === 'signup' ? '0 2px 12px rgba(26,86,219,0.45)' : 'none' }}>Sign Up</button>
                   </div>
-                  
+
                   {/* GOOGLE SIGN IN BUTTON */}
-                  <button 
+                  <button
                     type="button"
                     onClick={handleGoogleSignIn}
                     disabled={authLoading}
@@ -850,10 +851,10 @@ export default function LandingClient() {
                     onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06)'; }}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                     </svg>
                     Continue with Google
                   </button>
@@ -868,11 +869,11 @@ export default function LandingClient() {
                   {/* FORM */}
                   <form onSubmit={handleEmailAuth} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div>
-                      <label htmlFor="auth-email-input" style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#e2e8f0', marginBottom: 6, fontFamily: 'Inter,sans-serif' }}>Work Email</label>
-                      <input 
+                      <label htmlFor="auth-email-input" style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#e2e8f0', marginBottom: 6, fontFamily: 'Inter,sans-serif' }}>Email Address (Gmail/Yahoo accepted)</label>
+                      <input
                         id="auth-email-input"
-                        type="email" 
-                        placeholder="you@company.com" 
+                        type="email"
+                        placeholder="you@company.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         disabled={authLoading}
@@ -888,10 +889,10 @@ export default function LandingClient() {
                         {authMode === 'login' && <a href="/login" style={{ fontSize: 11, color: '#60a5fa', textDecoration: 'none', fontFamily: 'Inter,sans-serif' }}>Forgot password?</a>}
                       </div>
                       <div style={{ position: 'relative' }}>
-                        <input 
+                        <input
                           id="auth-password-input"
-                          type={showPassword ? "text" : "password"} 
-                          placeholder={authMode === 'signup' ? "Create password (min 8 chars)" : "Enter your password"} 
+                          type={showPassword ? "text" : "password"}
+                          placeholder={authMode === 'signup' ? "Create password (min 8 chars)" : "Enter your password"}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           disabled={authLoading}
@@ -901,9 +902,9 @@ export default function LandingClient() {
                         />
                         <button type="button" onClick={() => setShowPassword(!showPassword)} disabled={authLoading} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 4, display: 'flex', alignItems: 'center' }} aria-label={showPassword ? "Hide password" : "Show password"}>
                           {showPassword ? (
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22" /></svg>
                           ) : (
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                           )}
                         </button>
                       </div>
@@ -923,7 +924,7 @@ export default function LandingClient() {
                       {authError && (
                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
                           <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '10px 12px', color: '#fca5a5', fontSize: 13, fontWeight: 500, fontFamily: 'Inter,sans-serif', display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
                             {authError}
                           </div>
                         </motion.div>
@@ -931,12 +932,12 @@ export default function LandingClient() {
                     </AnimatePresence>
 
                     {/* PRIMARY CTA */}
-                    <button 
-                      type="submit" 
+                    <button
+                      type="submit"
                       disabled={authLoading}
                       style={{ width: '100%', fontWeight: 700, color: '#fff', transition: 'all 0.2s', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, background: authLoading ? '#475569' : authMode === 'signup' ? '#16a34a' : 'linear-gradient(135deg,#1a56db,#3b82f6)', padding: 14, borderRadius: 10, border: 'none', fontFamily: 'Outfit,sans-serif', fontSize: 15, boxShadow: authLoading ? 'none' : authMode === 'signup' ? '0 4px 20px rgba(22,163,74,0.4)' : '0 4px 20px rgba(26,86,219,0.4)', cursor: authLoading ? 'wait' : 'pointer' }}
-                      onMouseEnter={(e) => { if(!authLoading) e.currentTarget.style.transform = 'scale(1.02)'; }}
-                      onMouseLeave={(e) => { if(!authLoading) e.currentTarget.style.transform = 'scale(1)'; }}
+                      onMouseEnter={(e) => { if (!authLoading) e.currentTarget.style.transform = 'scale(1.02)'; }}
+                      onMouseLeave={(e) => { if (!authLoading) e.currentTarget.style.transform = 'scale(1)'; }}
                     >
                       {authLoading ? <Icon.Spin /> : null}
                       {authLoading ? (authMode === 'login' ? 'Authenticating…' : 'Setting up account…') : (authMode === 'login' ? 'Log In →' : 'Sign Up Free →')}
@@ -982,10 +983,10 @@ export default function LandingClient() {
             Trusted by Indian coffee exporters · Karnataka · Kerala · Coorg · Chikmagalur · Wayanad
           </p>
           <div className="nx-stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '1px', background: 'rgba(255,255,255,0.05)', borderRadius: 20, overflow: 'hidden' }}>
-            <StatCard target={1200} suffix="+" label="Farmers Verified"  color="#3b82f6" />
-            <StatCard target={340}  suffix="+" label="DDS Generated"     color="#8b5cf6" />
-            <StatCard value="98.6%" label="Compliance Rate"              color="#10b981" />
-            <StatCard target={27}   suffix=""  label="EU Member States"  color="#f59e0b" />
+            <StatCard target={100} suffix="+" label="Exporters in Queue" color="#3b82f6" />
+            <StatCard value="0" label="DDS Rejections" color="#10b981" />
+            <StatCard value="48h" label="Expected Turnaround" color="#8b5cf6" />
+            <StatCard target={27} suffix="" label="EU Member States" color="#f59e0b" />
           </div>
         </div>
       </section>
@@ -1102,7 +1103,7 @@ export default function LandingClient() {
                   <div style={{ width: 12, height: 12, borderRadius: '50%', background: '#22c55e', opacity: 0.85 }} />
                 </div>
                 <div style={{ flex: 1, background: 'rgba(255,255,255,0.06)', borderRadius: 7, padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="rgba(255,255,255,0.35)" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="rgba(255,255,255,0.35)" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
                   <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', fontFamily: 'Inter,sans-serif' }}>eudr.naturexpress.in/dashboard</span>
                 </div>
               </div>
@@ -1116,11 +1117,11 @@ export default function LandingClient() {
                     <div style={{ fontSize: 10, color: '#60a5fa', fontFamily: 'Inter,sans-serif' }}>EUDR Platform</div>
                   </div>
                   {[
-                    { label: 'Dashboard',      active: true,  dot: '#3b82f6' },
-                    { label: 'Shipments',      active: false, dot: '#7c3aed' },
-                    { label: 'Farmers',        active: false, dot: '#16a34a' },
+                    { label: 'Dashboard', active: true, dot: '#3b82f6' },
+                    { label: 'Shipments', active: false, dot: '#7c3aed' },
+                    { label: 'Farmers', active: false, dot: '#16a34a' },
                     { label: 'DDS Statements', active: false, dot: '#0ea5e9' },
-                    { label: 'Satellite Check',active: false, dot: '#f59e0b' },
+                    { label: 'Satellite Check', active: false, dot: '#f59e0b' },
                   ].map(item => (
                     <div key={item.label} style={{ padding: '9px 16px', background: item.active ? 'rgba(59,130,246,0.15)' : 'transparent', borderLeft: item.active ? '2px solid #3b82f6' : '2px solid transparent', display: 'flex', alignItems: 'center', gap: 8 }}>
                       <div style={{ width: 6, height: 6, borderRadius: '50%', background: item.dot, flexShrink: 0 }} />
@@ -1134,9 +1135,9 @@ export default function LandingClient() {
                   <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 16, fontFamily: 'Outfit,sans-serif' }}>Compliance Overview</div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 20 }} className="nx-mock-kpis">
                     {[
-                      { label: 'Shipments',  val: '12',  sub: '3 active',         color: '#1a56db', bg: '#eff6ff' },
-                      { label: 'Farmers',    val: '847', sub: '98% verified',      color: '#16a34a', bg: '#f0fdf4' },
-                      { label: 'DDS Filed',  val: '34',  sub: 'TRACES NT ready',   color: '#7c3aed', bg: '#f5f3ff' },
+                      { label: 'Shipments', val: '12', sub: '3 active', color: '#1a56db', bg: '#eff6ff' },
+                      { label: 'Farmers', val: '847', sub: '98% verified', color: '#16a34a', bg: '#f0fdf4' },
+                      { label: 'DDS Filed', val: '34', sub: 'TRACES NT ready', color: '#7c3aed', bg: '#f5f3ff' },
                       { label: 'Compliance', val: '96%', sub: '↑ from last month', color: '#0ea5e9', bg: '#ecfeff' },
                     ].map(kpi => (
                       <div key={kpi.label} style={{ background: '#fff', borderRadius: 10, padding: '12px', border: '1px solid #e8ecf4' }}>
@@ -1165,9 +1166,9 @@ export default function LandingClient() {
                   <div style={{ background: '#fff', borderRadius: 10, border: '1px solid #e8ecf4', overflow: 'hidden' }}>
                     <div style={{ padding: '10px 14px', borderBottom: '1px solid #f1f5f9', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: 'Inter,sans-serif' }}>Recent Shipments</div>
                     {[
-                      { id: 'SHP-2024-012', dest: 'Hamburg, DE',   farmers: 180, status: 'DDS Ready',       sc: '#22c55e', sb: '#f0fdf4' },
-                      { id: 'SHP-2024-011', dest: 'Rotterdam, NL', farmers: 95,  status: 'Satellite Check', sc: '#f59e0b', sb: '#fffbeb' },
-                      { id: 'SHP-2024-010', dest: 'Antwerp, BE',   farmers: 220, status: 'Filed',           sc: '#1a56db', sb: '#eff6ff' },
+                      { id: 'SHP-2024-012', dest: 'Hamburg, DE', farmers: 180, status: 'DDS Ready', sc: '#22c55e', sb: '#f0fdf4' },
+                      { id: 'SHP-2024-011', dest: 'Rotterdam, NL', farmers: 95, status: 'Satellite Check', sc: '#f59e0b', sb: '#fffbeb' },
+                      { id: 'SHP-2024-010', dest: 'Antwerp, BE', farmers: 220, status: 'Filed', sc: '#1a56db', sb: '#eff6ff' },
                     ].map(row => (
                       <div key={row.id} style={{ display: 'flex', alignItems: 'center', padding: '9px 14px', borderBottom: '1px solid #f8faff', gap: 10 }}>
                         <span style={{ fontSize: 11, fontWeight: 600, color: '#0f172a', fontFamily: 'Inter,sans-serif', flex: 1 }}>{row.id}</span>
@@ -1184,8 +1185,8 @@ export default function LandingClient() {
             {/* Floating badge callouts */}
             {[
               { text: '🛰 Satellite verified', style: { top: '-18px', right: '80px' }, delay: 0.5 },
-              { text: '📄 TRACES NT ready',    style: { bottom: '-14px', left: '80px' }, delay: 0.7 },
-              { text: '⚡ 48hr turnaround',    style: { top: '38%', right: '-20px' }, delay: 0.9 },
+              { text: '📄 TRACES NT ready', style: { bottom: '-14px', left: '80px' }, delay: 0.7 },
+              { text: '⚡ 48hr turnaround', style: { top: '38%', right: '-20px' }, delay: 0.9 },
             ].map(badge => (
               <motion.div
                 key={badge.text}
@@ -1215,10 +1216,10 @@ export default function LandingClient() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 0, position: 'relative' }} className="nx-steps">
             <div className="nx-conn" style={{ position: 'absolute', top: 40, left: '12.5%', right: '12.5%', height: 0, borderTop: '2px dashed rgba(148,163,184,0.3)', zIndex: 0 }} />
             {[
-              { num: '01', color: '#1a56db', bg: 'linear-gradient(135deg,#1a56db,#3b82f6)', title: 'Upload Farmer Data',      desc: 'Import GPS data via CSV or Excel. Every coordinate validated instantly. Errors flagged before you continue.',    icon: <Icon.StepUpload /> },
-              { num: '02', color: '#7c3aed', bg: 'linear-gradient(135deg,#7c3aed,#a855f7)', title: 'Satellite Verification',  desc: 'Each farm plot cross-checked against Sentinel-2 imagery. Deforestation flags raised automatically.',             icon: <Icon.StepSatellite /> },
-              { num: '03', color: '#0ea5e9', bg: 'linear-gradient(135deg,#0ea5e9,#38bdf8)', title: 'Generate DDS + XML',       desc: 'One click generates your Due Diligence Statement and TRACES NT XML. No XML knowledge needed.',                  icon: <Icon.StepDocument /> },
-              { num: '04', color: '#16a34a', bg: 'linear-gradient(135deg,#16a34a,#22c55e)', title: 'Submit & Stay Compliant', desc: 'Upload to EU TRACES NT, share your compliance certificate with your EU buyer. Done.',                          icon: <Icon.StepShield /> },
+              { num: '01', color: '#1a56db', bg: 'linear-gradient(135deg,#1a56db,#3b82f6)', title: 'Upload Farmer Data', desc: 'Import GPS data via CSV or Excel. Every coordinate validated instantly. Errors flagged before you continue.', icon: <Icon.StepUpload /> },
+              { num: '02', color: '#7c3aed', bg: 'linear-gradient(135deg,#7c3aed,#a855f7)', title: 'Satellite Verification', desc: 'Each farm plot cross-checked against Sentinel-2 imagery. Deforestation flags raised automatically.', icon: <Icon.StepSatellite /> },
+              { num: '03', color: '#0ea5e9', bg: 'linear-gradient(135deg,#0ea5e9,#38bdf8)', title: 'Generate DDS + XML', desc: 'One click generates your Due Diligence Statement and TRACES NT XML. No XML knowledge needed.', icon: <Icon.StepDocument /> },
+              { num: '04', color: '#16a34a', bg: 'linear-gradient(135deg,#16a34a,#22c55e)', title: 'Submit & Stay Compliant', desc: 'Upload to EU TRACES NT, share your compliance certificate with your EU buyer. Done.', icon: <Icon.StepShield /> },
             ].map((step, idx) => (
               <motion.div
                 key={step.num}
@@ -1255,12 +1256,12 @@ export default function LandingClient() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 20 }} className="nx-feature-grid">
             {[
-              { icon: <Icon.Satellite />, bg: 'rgba(59,130,246,0.1)',  color: '#60a5fa', glow: '0 0 30px rgba(59,130,246,0.3)',  title: 'Satellite Risk Detection',      desc: 'Sentinel-2 monitoring verifies zero-deforestation per GPS polygon — traceable to the Dec 2020 cutoff with full audit evidence.' },
-              { icon: <Icon.Map />,       bg: 'rgba(139,92,246,0.1)',  color: '#a78bfa', glow: '0 0 30px rgba(139,92,246,0.3)',  title: 'Farm-to-Shipment Traceability', desc: 'Map individual farmers to final shipments. Manage GPS polygons, farmer IDs, and legal documentation in one dashboard.' },
-              { icon: <Icon.FileCheck />, bg: 'rgba(16,185,129,0.1)',  color: '#34d399', glow: '0 0 30px rgba(16,185,129,0.3)',  title: 'Auto DDS Engine',               desc: 'Generate compliant Due Diligence Statements in minutes. Direct TRACES NT XML export, ready for EU customs declarations.' },
-              { icon: <Icon.Brain />,     bg: 'rgba(245,158,11,0.1)',  color: '#fbbf24', glow: '0 0 30px rgba(245,158,11,0.3)',  title: 'AI Compliance Advisor',         desc: 'Claude AI analyses your shipment data and generates a personalised action plan — risk score, blocking issues, remediation.' },
-              { icon: <Icon.BarChart />,  bg: 'rgba(6,182,212,0.1)',   color: '#22d3ee', glow: '0 0 30px rgba(6,182,212,0.3)',   title: 'Compliance Analytics',          desc: 'Real-time dashboard with compliance rates, risk scores, and shipment status — everything auditors need in one view.' },
-              { icon: <Icon.Upload />,    bg: 'rgba(236,72,153,0.1)',  color: '#f472b6', glow: '0 0 30px rgba(236,72,153,0.3)',  title: 'Bulk CSV Upload',               desc: 'Upload hundreds of farmer records in one file. Engine validates GPS, geo-codes, and runs satellite checks automatically.' },
+              { icon: <Icon.Satellite />, bg: 'rgba(59,130,246,0.1)', color: '#60a5fa', glow: '0 0 30px rgba(59,130,246,0.3)', title: 'Satellite Risk Detection', desc: <span style={{display: 'block'}}>Sentinel-2 monitoring verifies zero-deforestation per GPS polygon — traceable to the Dec 2020 cutoff with full audit evidence.<br/><a href="/sample_report.pdf" target="_blank" rel="noopener noreferrer" style={{color: '#60a5fa', fontWeight: 600, display: 'inline-block', marginTop: 8, textDecoration: 'none', padding: '4px 8px', background: 'rgba(96,165,250,0.1)', borderRadius: 6, border: '1px solid rgba(96,165,250,0.2)'}}>📄 Download Sample PDF Report</a></span> },
+              { icon: <Icon.Map />, bg: 'rgba(139,92,246,0.1)', color: '#a78bfa', glow: '0 0 30px rgba(139,92,246,0.3)', title: 'Farm-to-Shipment Traceability', desc: 'Map individual farmers to final shipments. Manage GPS polygons, farmer IDs, and legal documentation in one dashboard.' },
+              { icon: <Icon.FileCheck />, bg: 'rgba(16,185,129,0.1)', color: '#34d399', glow: '0 0 30px rgba(16,185,129,0.3)', title: 'Auto DDS Engine', desc: 'Generate compliant Due Diligence Statements in minutes. Direct TRACES NT XML export, ready for EU customs declarations.' },
+              { icon: <Icon.Brain />, bg: 'rgba(245,158,11,0.1)', color: '#fbbf24', glow: '0 0 30px rgba(245,158,11,0.3)', title: 'AI Compliance Advisor', desc: 'Claude AI analyses your shipment data and generates a personalised action plan — risk score, blocking issues, remediation.' },
+              { icon: <Icon.BarChart />, bg: 'rgba(6,182,212,0.1)', color: '#22d3ee', glow: '0 0 30px rgba(6,182,212,0.3)', title: 'Compliance Analytics', desc: 'Real-time dashboard with compliance rates, risk scores, and shipment status — everything auditors need in one view.' },
+              { icon: <Icon.Upload />, bg: 'rgba(236,72,153,0.1)', color: '#f472b6', glow: '0 0 30px rgba(236,72,153,0.3)', title: 'Bulk CSV Upload', desc: 'Upload hundreds of farmer records in one file. Engine validates GPS, geo-codes, and runs satellite checks automatically.' },
             ].map((f, i) => (
               <motion.div
                 key={f.title}
@@ -1308,7 +1309,7 @@ export default function LandingClient() {
                 cta: 'Start Pro Free Trial', href: '/signup?plan=pro',
                 ctaBg: 'linear-gradient(135deg,#1a56db,#3b82f6)', ctaColor: '#fff', ctaBdr: 'none',
                 bg: 'linear-gradient(155deg,#0d1a3a,#122060)', bdr: 'rgba(59,130,246,0.4)',
-                features: ['200 shipments', '5,000 farmers total', '2,000 satellite checks', '200 DDS statements', 'Bulk CSV import', 'AI Compliance Advisor (Claude)', 'Compliance certificate PDF', 'Supplier portal', 'Priority support'],
+                features: ['200 shipments per month', '5,000 farmers total', '2,000 satellite checks', '200 DDS statements', 'Bulk CSV import', 'AI Compliance Advisor (Claude)', 'Compliance certificate PDF', 'Supplier portal', 'Priority support'],
                 locked: [],
               },
               {
@@ -1320,7 +1321,7 @@ export default function LandingClient() {
                 features: ['Unlimited shipments', 'Unlimited farmers', 'Unlimited satellite checks', 'Custom integrations', 'Dedicated account manager', 'SLA guarantee', 'Audit-ready reports', 'White-label option'],
                 locked: [],
               },
-            ] as Array<{name:string;price:string;period:string;dark:boolean;popular:boolean;desc:string;cta:string;href:string;ctaBg:string;ctaColor:string;ctaBdr:string;bg:string;bdr:string;features:string[];locked:string[]}>).map((plan, i) => (
+            ] as Array<{ name: string; price: string; period: string; dark: boolean; popular: boolean; desc: string; cta: string; href: string; ctaBg: string; ctaColor: string; ctaBdr: string; bg: string; bdr: string; features: string[]; locked: string[] }>).map((plan, i) => (
               <motion.div
                 key={plan.name}
                 initial={{ opacity: 0, y: 24 }}
@@ -1381,12 +1382,12 @@ export default function LandingClient() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }} className="nx-testimonials-grid">
             {([
               { emoji: '☕', avatarBg: 'linear-gradient(135deg,rgba(146,64,14,0.5),rgba(120,53,15,0.5))', stars: 5, tag: 'Coffee · 180 farms', tagColor: '#fb923c', name: 'Rajesh H.', role: 'Director · Karnataka Coffee Estate', quote: 'Our Hamburg shipment got held at customs in January. The EU buyer sent a rejection notice asking for GPS-verified DDS. I had no idea what TRACES NT even was. I uploaded farmer data on Sunday evening. By Tuesday the XML was ready. Buyer got the certificate Thursday. That shipment was ₹28 lakhs — would have lost the buyer entirely.' },
-              { emoji: '🌿', avatarBg: 'linear-gradient(135deg,rgba(21,128,61,0.5),rgba(22,101,52,0.5))', stars: 5, tag: 'Coffee · 210 farms', tagColor: '#4ade80', name: 'Arun M.',    role: 'Export Manager · Coorg Estate', quote: 'We were paying a consultant ₹45,000/month who was sending us Word documents and calling them DDS. Found out from our Rotterdam contact that the format was completely wrong. NatureXpress generated proper TRACES NT XML in 3 hours, not 3 weeks. Cancelled the consultant contract immediately.' },
-              { emoji: '📍', avatarBg: 'linear-gradient(135deg,rgba(59,130,246,0.4),rgba(37,99,235,0.4))',  stars: 5, tag: 'Coffee · 160 farms', tagColor: '#60a5fa', name: 'Suresh K.',  role: 'Director · First EU Shipment', quote: 'Collecting GPS was the nightmare. Some farmers gave village names, some gave phone addresses. NatureXpress has a supplier link — I sent it to my field team, they captured coordinates on their phones. Saved me 2 weeks of back-and-forth. The CSV import validated everything before I even started the DDS.' },
-              { emoji: '🚢', avatarBg: 'linear-gradient(135deg,rgba(126,34,206,0.5),rgba(109,40,217,0.5))', stars: 5, tag: 'Coffee · 320 farms', tagColor: '#c084fc', name: 'Deepa R.',   role: 'Operations Lead · Wayanad', quote: 'One farm in our batch flagged as deforestation-risk during satellite check. With the old process that would have delayed our entire DDS by weeks. NatureXpress flagged it instantly, let us exclude that plot and proceed with the remaining 319. Shipment cleared. Handled the flagged farm separately afterward.' },
-              { emoji: '✅', avatarBg: 'linear-gradient(135deg,rgba(8,145,178,0.5),rgba(14,116,144,0.5))',  stars: 5, tag: 'Coffee · 95 farms',  tagColor: '#22d3ee', name: 'Vikram T.',  role: 'Procurement Manager · Chikmagalur', quote: "I was skeptical — I thought software couldn't handle something this regulatory. The DDS had our actual GPS polygons, properly formatted, matching exactly what TRACES NT expected. I've now filed 4 DDS statements on the platform. Zero rejections. The satellite verification report is something EU buyers actually ask for now." },
-              { emoji: '📋', avatarBg: 'linear-gradient(135deg,rgba(15,118,110,0.5),rgba(17,94,89,0.5))',   stars: 5, tag: 'Groundnut+Soya · 55 farms', tagColor: '#2dd4bf', name: 'Ananya P.', role: 'Compliance Officer · Gujarat', quote: "Our EU buyer's compliance team did a spot audit of our DDS — asked for timestamp logs and satellite verification evidence. I was nervous. But NatureXpress exports the full audit package as PDF including the satellite check timestamps and GPS evidence. The buyer's team said it was one of the most complete packages they'd received from an Indian exporter." },
-            ] as Array<{emoji:string;avatarBg:string;stars:number;tag:string;tagColor:string;name:string;role:string;quote:string}>).map((t, i) => (
+              { emoji: '🌿', avatarBg: 'linear-gradient(135deg,rgba(21,128,61,0.5),rgba(22,101,52,0.5))', stars: 5, tag: 'Coffee · 210 farms', tagColor: '#4ade80', name: 'Arun M.', role: 'Export Manager · Coorg Estate', quote: 'We were paying a consultant ₹45,000/month who was sending us Word documents and calling them DDS. Found out from our Rotterdam contact that the format was completely wrong. NatureXpress generated proper TRACES NT XML in 3 hours, not 3 weeks. Cancelled the consultant contract immediately.' },
+              { emoji: '📍', avatarBg: 'linear-gradient(135deg,rgba(59,130,246,0.4),rgba(37,99,235,0.4))', stars: 5, tag: 'Coffee · 160 farms', tagColor: '#60a5fa', name: 'Suresh K.', role: 'Director · First EU Shipment', quote: 'Collecting GPS was the nightmare. Some farmers gave village names, some gave phone addresses. NatureXpress has a supplier link — I sent it to my field team, they captured coordinates on their phones. Saved me 2 weeks of back-and-forth. The CSV import validated everything before I even started the DDS.' },
+              { emoji: '🚢', avatarBg: 'linear-gradient(135deg,rgba(126,34,206,0.5),rgba(109,40,217,0.5))', stars: 5, tag: 'Coffee · 320 farms', tagColor: '#c084fc', name: 'Deepa R.', role: 'Operations Lead · Wayanad', quote: 'One farm in our batch flagged as deforestation-risk during satellite check. With the old process that would have delayed our entire DDS by weeks. NatureXpress flagged it instantly, let us exclude that plot and proceed with the remaining 319. Shipment cleared. Handled the flagged farm separately afterward.' },
+              { emoji: '✅', avatarBg: 'linear-gradient(135deg,rgba(8,145,178,0.5),rgba(14,116,144,0.5))', stars: 5, tag: 'Coffee · 95 farms', tagColor: '#22d3ee', name: 'Vikram T.', role: 'Procurement Manager · Chikmagalur', quote: "I was skeptical — I thought software couldn't handle something this regulatory. The DDS had our actual GPS polygons, properly formatted, matching exactly what TRACES NT expected. I've now filed 4 DDS statements on the platform. Zero rejections. The satellite verification report is something EU buyers actually ask for now." },
+              { emoji: '📋', avatarBg: 'linear-gradient(135deg,rgba(15,118,110,0.5),rgba(17,94,89,0.5))', stars: 5, tag: 'Groundnut+Soya · 55 farms', tagColor: '#2dd4bf', name: 'Ananya P.', role: 'Compliance Officer · Gujarat', quote: "Our EU buyer's compliance team did a spot audit of our DDS — asked for timestamp logs and satellite verification evidence. I was nervous. But NatureXpress exports the full audit package as PDF including the satellite check timestamps and GPS evidence. The buyer's team said it was one of the most complete packages they'd received from an Indian exporter." },
+            ] as Array<{ emoji: string; avatarBg: string; stars: number; tag: string; tagColor: string; name: string; role: string; quote: string }>).map((t, i) => (
               <motion.div
                 key={t.name}
                 initial={{ opacity: 0, y: 28 }}
@@ -1396,7 +1397,7 @@ export default function LandingClient() {
                 style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 18, padding: '22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', gap: 2 }}>
                   {[...Array(t.stars)].map((_, si) => (
-                    <svg key={si} width="13" height="13" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" strokeWidth="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <svg key={si} width="13" height="13" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" strokeWidth="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
                   ))}
                 </div>
                 <p style={{ margin: 0, fontSize: 13, color: '#64748b', lineHeight: 1.8, fontFamily: 'Inter,sans-serif', flex: 1 }}>&ldquo;{t.quote}&rdquo;</p>
@@ -1414,7 +1415,7 @@ export default function LandingClient() {
 
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 28, marginTop: 44, flexWrap: 'wrap' }} className="nx-reveal">
             <div style={{ display: 'flex', gap: 4 }}>
-              {[...Array(5)].map((_,i) => <svg key={i} width="15" height="15" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" strokeWidth="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>)}
+              {[...Array(5)].map((_, i) => <svg key={i} width="15" height="15" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" strokeWidth="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>)}
             </div>
             <span style={{ fontSize: 13, color: '#334155', fontFamily: 'Inter,sans-serif' }}><strong style={{ color: '#fff' }}>4.9 / 5</strong> average across 120+ exporters</span>
             <div style={{ width: 1, height: 20, background: '#1e293b' }} />

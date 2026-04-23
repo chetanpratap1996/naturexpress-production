@@ -164,18 +164,19 @@ export default function SettingsPage() {
     <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ───────────────────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
-        <div style={{ maxWidth: 900, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div id="nx-settings-hdr" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px' }}>
+        <div style={{ maxWidth: 900, margin: '0 auto', height: 60, display: 'flex', alignItems: 'center', gap: 10 }}>
           <button onClick={() => router.push('/dashboard')}
-            style={{ fontSize: 13, color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px', borderRadius: 8 }}>
-            ← Dashboard
+            style={{ fontSize: 13, color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '8px 10px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, minHeight: 40 }}>
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span id="nx-settings-back-label">Dashboard</span>
           </button>
           <svg width="5" height="5" viewBox="0 0 5 5" fill="#cbd5e1"><circle cx="2.5" cy="2.5" r="2.5"/></svg>
           <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Settings</h1>
         </div>
       </div>
 
-      <div id="nx-settings-content" style={{ maxWidth: 900, margin: '0 auto', padding: '28px 32px' }}>
+      <div id="nx-settings-content" style={{ maxWidth: 900, margin: '0 auto', padding: '24px 24px' }}>
         <div id="nx-settings-layout" style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
 
           {/* ── Sidebar nav ────────────────────────────────────────────────── */}
@@ -321,7 +322,7 @@ export default function SettingsPage() {
                   </div>
                   <div style={{ padding: '20px 24px' }}>
                     {/* Limit meters */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 18 }}>
+                    <div id="nx-plan-meters" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 18 }}>
                       {[
                         { label: 'Shipments',  val: planData.shipments },
                         { label: 'Farmers',    val: planData.farmers },
@@ -370,7 +371,7 @@ export default function SettingsPage() {
 
                 {/* Upgrade prompt for Free */}
                 {plan === 'Free' && (
-                  <div style={{ background: 'linear-gradient(135deg,#0d1f4e,#162d75)', borderRadius: 16, padding: '24px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+                  <div id="nx-upgrade-banner" style={{ background: 'linear-gradient(135deg,#0d1f4e,#162d75)', borderRadius: 16, padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
                     <div>
                       <p style={{ fontSize: 16, fontWeight: 800, color: '#fff', margin: '0 0 6px' }}>Ready to go beyond the free limits?</p>
                       <p style={{ fontSize: 13, color: '#93c5fd', margin: 0, lineHeight: 1.5 }}>
@@ -476,8 +477,9 @@ export default function SettingsPage() {
           }
         }
         @media (max-width: 767px) {
+          #nx-settings-hdr { padding: 0 14px !important; }
           #nx-settings-content {
-            padding: 16px !important;
+            padding: 14px !important;
           }
           #nx-settings-form-grid {
             grid-template-columns: 1fr !important;
@@ -487,6 +489,16 @@ export default function SettingsPage() {
             flex-direction: column !important;
             align-items: flex-start !important;
           }
+          #nx-plan-meters {
+            grid-template-columns: repeat(2, 1fr) !important;
+          }
+          #nx-upgrade-banner {
+            padding: 16px !important;
+          }
+        }
+        @media (max-width: 479px) {
+          #nx-settings-back-label { display: none !important; }
+          #nx-plan-meters { grid-template-columns: 1fr 1fr !important; }
         }
       `}</style>
     </div>

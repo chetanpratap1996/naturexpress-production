@@ -52,6 +52,22 @@ const nextConfig: NextConfig = {
         ],
       },
 
+      // ── Video assets: long-term cache (hero background, etc.) ─────────
+      {
+        source: '/(.*)\.mp4',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'Accept-Ranges', value: 'bytes' }, // enables video seekbar
+        ],
+      },
+      {
+        source: '/(.*)\.webm',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'Accept-Ranges', value: 'bytes' },
+        ],
+      },
+
       // ── API routes: no caching ────────────────────────────────────────
       {
         source: '/api/(.*)',
@@ -62,6 +78,9 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // ── Compression ───────────────────────────────────────────────────────────
+  compress: true, // gzip / brotli — explicit (default true, documented for clarity)
+
   // ── Experimental ──────────────────────────────────────────────────────────
   experimental: {
     optimizeCss: true,
@@ -70,6 +89,7 @@ const nextConfig: NextConfig = {
       'recharts',
       '@supabase/supabase-js',
       'framer-motion',
+      'motion',
     ],
   },
 };

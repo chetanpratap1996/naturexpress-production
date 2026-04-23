@@ -10,7 +10,9 @@ export const maxDuration = 300;
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error('Supabase env vars missing');
+  if (!url || !key || key.includes('YOUR_')) {
+    throw new Error('Supabase configuration missing or invalid. Please set SUPABASE_SERVICE_ROLE_KEY in .env.local');
+  }
   return createClient(url, key);
 }
 
@@ -23,7 +25,13 @@ export async function GET(request: Request) {
 
   console.log('[cron/satellite-verify] Starting sweep for pending farmers...');
 
-  const supabase = getSupabaseAdmin();
+  let supabase;
+  try {
+    supabase = getSupabaseAdmin();
+  } catch (err) {
+    console.error('[cron/satellite-verify] Config error:', err);
+    return NextResponse.json({ success: false, error: (err as Error).message }, { status: 500 });
+  }
 
   // Find all farmers stuck in 'pending' for more than 5 minutes
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();

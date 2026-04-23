@@ -176,25 +176,25 @@ export default function SuppliersPage() {
     <div id="nx-suppliers-page" style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ──────────────────────────────────────────────────── */}
-      <div id="nx-suppliers-header" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
-        <div id="nx-sup-header" style={{ maxWidth: 1280, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div id="nx-suppliers-header" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px' }}>
+        <div id="nx-sup-header" style={{ maxWidth: 1280, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
               <Ico.Supplier />
             </div>
-            <div>
-              <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>Suppliers</h1>
-              <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Manage your coffee and commodity supply chain partners</p>
+            <div style={{ minWidth: 0 }}>
+              <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>Suppliers</h1>
+              <p id="nx-sup-subtitle" style={{ fontSize: 11, color: '#64748b', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Manage your supply chain partners</p>
             </div>
           </div>
           <button onClick={openModal}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
-            <Ico.Plus /> New Supplier
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            <Ico.Plus /> <span id="nx-sup-btn-label">New Supplier</span>
           </button>
         </div>
       </div>
 
-      <div id="nx-sup-pad" style={{ maxWidth: 1280, margin: '0 auto', padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div id="nx-sup-pad" style={{ maxWidth: 1280, margin: '0 auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* ── Stats strip ─────────────────────────────────────────── */}
         <div id="nx-suppliers-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 12 }}>
@@ -257,55 +257,90 @@ export default function SuppliersPage() {
               )}
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ background: '#f8faff', borderBottom: '1px solid #e2e8f0' }}>
-                    {['Supplier', 'Country', 'Product', 'Contact', 'Email / Phone', 'Risk', 'Added', ''].map(h => (
-                      <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>{h}</th>
+            <>
+              {/* Desktop table */}
+              <div id="nx-sup-desk-table" style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ background: '#f8faff', borderBottom: '1px solid #e2e8f0' }}>
+                      {['Supplier', 'Country', 'Product', 'Contact', 'Email / Phone', 'Risk', 'Added', ''].map(h => (
+                        <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((s, idx) => (
+                      <tr key={s.id}
+                        style={{ borderBottom: idx < filtered.length - 1 ? '1px solid #f1f5f9' : 'none', transition: 'background 0.1s' }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f8faff'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = ''; }}>
+                        <td style={{ padding: '14px 16px' }}>
+                          <p style={{ fontWeight: 700, color: '#0f172a', margin: 0, fontSize: 13 }}>{s.name}</p>
+                          {s.notes && <p style={{ fontSize: 11, color: '#94a3b8', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>{s.notes}</p>}
+                        </td>
+                        <td style={{ padding: '14px 16px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#475569' }}>
+                            <Ico.Globe /><span style={{ fontWeight: 500 }}>{s.country}</span>
+                          </div>
+                        </td>
+                        <td style={{ padding: '14px 16px', color: '#475569', fontWeight: 500 }}>{s.product_type}</td>
+                        <td style={{ padding: '14px 16px', color: '#374151' }}>{s.contact_person ?? <span style={{ color: '#94a3b8' }}>—</span>}</td>
+                        <td style={{ padding: '14px 16px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            {s.email && <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#475569', fontSize: 12 }}><Ico.Mail />{s.email}</div>}
+                            {s.phone && <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#475569', fontSize: 12 }}><Ico.Phone />{s.phone}</div>}
+                            {!s.email && !s.phone && <span style={{ color: '#94a3b8' }}>—</span>}
+                          </div>
+                        </td>
+                        <td style={{ padding: '14px 16px' }}><RiskBadge tag={s.risk_tag} /></td>
+                        <td style={{ padding: '14px 16px', color: '#94a3b8', fontSize: 12, whiteSpace: 'nowrap' }}>
+                          {new Date(s.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </td>
+                        <td style={{ padding: '14px 16px' }}>
+                          <button onClick={() => softDelete(s.id, s.name)}
+                            title="Remove supplier"
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', cursor: 'pointer' }}>
+                            <Ico.Trash />
+                          </button>
+                        </td>
+                      </tr>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((s, idx) => (
-                    <tr key={s.id}
-                      style={{ borderBottom: idx < filtered.length - 1 ? '1px solid #f1f5f9' : 'none', transition: 'background 0.1s' }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f8faff'; }}
-                      onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = ''; }}>
-                      <td style={{ padding: '14px 16px' }}>
-                        <p style={{ fontWeight: 700, color: '#0f172a', margin: 0, fontSize: 13 }}>{s.name}</p>
-                        {s.notes && <p style={{ fontSize: 11, color: '#94a3b8', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>{s.notes}</p>}
-                      </td>
-                      <td style={{ padding: '14px 16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#475569' }}>
-                          <Ico.Globe /><span style={{ fontWeight: 500 }}>{s.country}</span>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile card list */}
+              <div id="nx-sup-mob-cards" style={{ display: 'none', flexDirection: 'column' }}>
+                {filtered.map((s, idx) => (
+                  <div key={s.id} style={{ padding: '14px 16px', borderBottom: idx < filtered.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ margin: '0 0 3px', fontSize: 14, fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#64748b', fontSize: 12 }}>
+                          <Ico.Globe /><span>{s.country}</span>
+                          <span style={{ color: '#cbd5e1' }}>·</span>
+                          <span>{s.product_type}</span>
                         </div>
-                      </td>
-                      <td style={{ padding: '14px 16px', color: '#475569', fontWeight: 500 }}>{s.product_type}</td>
-                      <td style={{ padding: '14px 16px', color: '#374151' }}>{s.contact_person ?? <span style={{ color: '#94a3b8' }}>—</span>}</td>
-                      <td style={{ padding: '14px 16px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                          {s.email && <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#475569', fontSize: 12 }}><Ico.Mail />{s.email}</div>}
-                          {s.phone && <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#475569', fontSize: 12 }}><Ico.Phone />{s.phone}</div>}
-                          {!s.email && !s.phone && <span style={{ color: '#94a3b8' }}>—</span>}
-                        </div>
-                      </td>
-                      <td style={{ padding: '14px 16px' }}><RiskBadge tag={s.risk_tag} /></td>
-                      <td style={{ padding: '14px 16px', color: '#94a3b8', fontSize: 12, whiteSpace: 'nowrap' }}>
-                        {new Date(s.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </td>
-                      <td style={{ padding: '14px 16px' }}>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
+                        <RiskBadge tag={s.risk_tag} />
                         <button onClick={() => softDelete(s.id, s.name)}
-                          title="Remove supplier"
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', cursor: 'pointer' }}>
+                          title="Remove"
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 7, background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', cursor: 'pointer', flexShrink: 0 }}>
                           <Ico.Trash />
                         </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12, color: '#475569' }}>
+                      {s.contact_person && <span style={{ fontWeight: 500 }}>{s.contact_person}</span>}
+                      {s.email && <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Ico.Mail />{s.email}</div>}
+                      {s.phone && <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Ico.Phone />{s.phone}</div>}
+                      {s.notes && <p style={{ margin: '4px 0 0', fontSize: 11, color: '#94a3b8', width: '100%', lineHeight: 1.4 }}>{s.notes}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -411,25 +446,38 @@ export default function SuppliersPage() {
       )}
 
       <style>{`
-        #nx-sup-header { flex-wrap: wrap; gap: 12px; }
+        @keyframes nx-spin { to { transform: rotate(360deg); } }
+        @keyframes nx-fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes nx-slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes nx-pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+        * { box-sizing: border-box; }
+
+        /* ≤1023px: tablet */
         @media (max-width: 1023px) {
-          #nx-sup-pad { padding: 16px 20px; }
-          #nx-suppliers-stats { grid-template-columns: repeat(3,1fr); }
+          #nx-sup-pad { padding: 16px 18px; }
+          #nx-suppliers-stats { grid-template-columns: repeat(3,1fr) !important; }
         }
+
+        /* ≤767px: mobile */
         @media (max-width: 767px) {
-          #nx-suppliers-page { padding: 0; }
-          #nx-suppliers-header { padding-bottom: 8px !important; }
-          #nx-sup-header { height: auto !important; min-height: 56px !important; padding: 12px 0 !important; }
-          #nx-sup-pad { padding: 14px 16px; }
-          #nx-suppliers-stats { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+          #nx-suppliers-header { padding: 0 14px !important; }
+          #nx-sup-header { height: auto !important; min-height: 58px !important; padding: 10px 0 !important; }
+          #nx-sup-subtitle { display: none !important; }
+          #nx-sup-pad { padding: 12px 14px !important; gap: 12px !important; }
+          #nx-suppliers-stats { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           #nx-suppliers-search { width: 100% !important; }
-          #nx-sup-modal { padding: 22px 18px; border-radius: 16px 16px 0 0; }
-          #nx-sup-form { grid-template-columns: 1fr; }
-          #nx-sup-form > div[style*="1 / -1"] { grid-column: 1 / -1 !important; }
+          #nx-sup-modal { padding: 20px 16px !important; border-radius: 18px 18px 0 0 !important; }
+          #nx-sup-form { grid-template-columns: 1fr !important; }
+          #nx-sup-desk-table { display: none !important; }
+          #nx-sup-mob-cards  { display: flex !important; }
+          #nx-sup-btn-label  { display: none !important; }
         }
+
+        /* ≤479px: small phone */
         @media (max-width: 479px) {
-          #nx-suppliers-stats { grid-template-columns: 1fr 1fr; }
-          #nx-sup-header h1 { font-size: 15px; }
+          #nx-suppliers-stats { grid-template-columns: 1fr 1fr !important; }
+          #nx-sup-header h1   { font-size: 14px !important; }
+          #nx-sup-modal > div:last-child { flex-direction: column !important; }
         }
       `}</style>
     </div>

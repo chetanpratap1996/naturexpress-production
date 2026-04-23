@@ -47,11 +47,15 @@ export default function TeamPage() {
   const load = useCallback(async () => {
     if (!user?.id) return;
     setFetching(true);
-    const { data } = await supabase
+    const { data, error: fetchErr } = await supabase
       .from('invitations')
       .select('id,email,role,status,created_at,expires_at')
       .eq('invited_by', user.id)
       .order('created_at', { ascending: false });
+    if (fetchErr) {
+      console.error(fetchErr);
+      setError('Unable to load invitations at this time. Please try again.');
+    }
     setInvitations(data ?? []);
     setFetching(false);
   }, [user?.id]);

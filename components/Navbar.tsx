@@ -124,7 +124,7 @@ export default function Navbar() {
         {/* Upload CTA */}
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${S.border}` }}>
           <button
-            onClick={() => { router.push('/shipments'); setOpen(false); }}
+            onClick={() => { router.push('/farmers/upload'); setOpen(false); }}
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 11px', borderRadius: 8, border: `1px dashed #2a4a8a`, background: 'rgba(59,130,246,0.08)', color: '#60a5fa', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
             onMouseEnter={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.15)'; el.style.borderStyle = 'solid'; }}
             onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.08)'; el.style.borderStyle = 'dashed'; }}

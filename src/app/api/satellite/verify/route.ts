@@ -9,7 +9,9 @@ export const dynamic = 'force-dynamic';
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error('Supabase env vars missing');
+  if (!url || !key || key.includes('YOUR_')) {
+    throw new Error('Supabase configuration missing or invalid. Please set SUPABASE_SERVICE_ROLE_KEY in .env.local');
+  }
   return createClient(url, key);
 }
 
@@ -164,7 +166,13 @@ export async function POST(request: Request) {
 
   console.log(`[satellite/verify] Starting check for ${farmerIds.length} farmers, user=${userId}`);
 
-  const supabase = getSupabaseAdmin();
+  let supabase;
+  try {
+    supabase = getSupabaseAdmin();
+  } catch (err) {
+    console.error('[satellite/verify] Config error:', err);
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+  }
 
   // Fetch farmer coordinates from DB (only fetch rows belonging to this user, prevents tampering)
   const { data: farmers, error: fetchErr } = await supabase
@@ -218,7 +226,7 @@ export async function POST(request: Request) {
 
       if (updateErr) {
         console.error(`[satellite/verify] DB update error for farmer ${farmer.id}:`, updateErr);
-        errors.push(farmer.id);
+        errors.push(`Farmer ${farmer.id}: ${updateErr.message}`);
       } else {
         processed++;
         console.log(`[satellite/verify] Farmer ${farmer.id} updated: ${result.satellite_status}`);
@@ -232,6 +240,13 @@ export async function POST(request: Request) {
   }
 
   console.log(`[satellite/verify] Done: ${processed}/${farmers.length} processed, ${errors.length} errors`);
+
+  if (errors.length > 0 && processed === 0) {
+    return NextResponse.json({ 
+      error: 'Failed to update satellite statuses. Database error or invalid permissions.', 
+      details: errors 
+    }, { status: 500 });
+  }
 
   return NextResponse.json({
     processed,

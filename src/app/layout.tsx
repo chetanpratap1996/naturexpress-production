@@ -2,15 +2,24 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Inter } from "next/font/google";
+import { Inter, Outfit } from "next/font/google";
 import Script from "next/script";
 
-// ─── Font ─────────────────────────────────────────────────────────────────────
-// Inter loaded once at layout level — no per-page font imports needed
+// ─── Fonts ────────────────────────────────────────────────────────────────────
+// next/font handles preloading, display:swap, and zero-FOUC automatically.
+// Both fonts are exposed as CSS variables for all components.
 const inter = Inter({
   subsets: ['latin'],
-  display: 'swap',           // show text immediately with fallback font
-  variable: '--font-inter',  // expose as CSS variable for component use
+  display: 'swap',
+  variable: '--font-inter',
+  preload: true,
+});
+
+const outfit = Outfit({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-outfit',
+  weight: ['400', '500', '600', '700', '800', '900'],
   preload: true,
 });
 
@@ -25,7 +34,7 @@ export const viewport: Viewport = {
   maximumScale: 5,           // allow pinch-zoom up to 5x (accessibility)
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#1a56db' },
-    { media: '(prefers-color-scheme: dark)',  color: '#0d2456' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d2456' },
   ],
   colorScheme: 'light',      // prevents flash of dark colours on light-mode pages
 };
@@ -35,7 +44,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
 
   title: {
-    default:  'NatureXpress EUDR — Coffee Export Compliance Platform for India',
+    default: 'NatureXpress EUDR — Coffee Export Compliance Platform for India',
     template: '%s | NatureXpress EUDR',
   },
   description:
@@ -52,61 +61,61 @@ export const metadata: Metadata = {
     'EUDR due diligence statement',
   ],
 
-  authors:   [{ name: 'NatureXpress', url: BASE_URL }],
-  creator:   'NatureXpress',
+  authors: [{ name: 'NatureXpress', url: BASE_URL }],
+  creator: 'NatureXpress',
   publisher: 'Pratwi Solutions Pvt Ltd',
 
   // ── Manifest (PWA / Add to Home Screen) ────────────────────────────────────
   manifest: '/manifest.json',
 
   robots: {
-    index:     true,
-    follow:    true,
+    index: true,
+    follow: true,
     googleBot: {
-      index:              true,
-      follow:             true,
+      index: true,
+      follow: true,
       'max-video-preview': -1,
       'max-image-preview': 'large',
-      'max-snippet':      -1,
+      'max-snippet': -1,
     },
   },
 
   // ── Open Graph ──────────────────────────────────────────────────────────────
   openGraph: {
-    type:        'website',
-    locale:      'en_IN',
-    url:         BASE_URL,
-    siteName:    'NatureXpress EUDR',
-    title:       'NatureXpress EUDR — Coffee Export Compliance Platform',
+    type: 'website',
+    locale: 'en_IN',
+    url: BASE_URL,
+    siteName: 'NatureXpress EUDR',
+    title: 'NatureXpress EUDR — Coffee Export Compliance Platform',
     description: 'Satellite-verified EUDR compliance for Indian coffee exporters. Generate DDS, run deforestation checks, stay EU-ready.',
     images: [{
-      url:    `${BASE_URL}/images/og-image.png`,
-      width:  1200,
+      url: `${BASE_URL}/images/og-image.png`,
+      width: 1200,
       height: 630,
-      alt:    'NatureXpress EUDR — EUDR Compliance Platform for Indian Exporters',
+      alt: 'NatureXpress EUDR — EUDR Compliance Platform for Indian Exporters',
     }],
   },
 
   // ── Twitter / X card ────────────────────────────────────────────────────────
   twitter: {
-    card:        'summary_large_image',
-    title:       'NatureXpress EUDR — Coffee Export Compliance',
+    card: 'summary_large_image',
+    title: 'NatureXpress EUDR — Coffee Export Compliance',
     description: 'Satellite-verified EUDR compliance for Indian coffee exporters. Generate DDS in minutes.',
-    images:      [`${BASE_URL}/images/og-image.png`],
-    creator:     '@naturexpress',
+    images: [`${BASE_URL}/images/og-image.png`],
+    creator: '@naturexpress',
   },
 
   // No global canonical — each page sets its own via alternates.canonical
   // in its own metadata export to prevent layout-level canonical bleed.
 
   icons: {
-    icon:  [
-      { url: '/favicon.ico',              sizes: 'any' },
-      { url: '/favicon-16x16.png',        sizes: '16x16',  type: 'image/png' },
-      { url: '/favicon-32x32.png',        sizes: '32x32',  type: 'image/png' },
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
     ],
-    apple: '/apple-touch-icon.png',
+    // apple: '/apple-touch-icon.png',
     other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#1a56db' }],
   },
 };
@@ -114,24 +123,24 @@ export const metadata: Metadata = {
 // ─── JSON-LD Structured Data ──────────────────────────────────────────────────
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type':    'SoftwareApplication',
-  name:       'NatureXpress EUDR',
+  '@type': 'SoftwareApplication',
+  name: 'NatureXpress EUDR',
   applicationCategory: 'BusinessApplication',
-  operatingSystem:     'Web',
-  url:         BASE_URL,
+  operatingSystem: 'Web',
+  url: BASE_URL,
   description: 'EUDR compliance platform for Indian coffee, cocoa, and soy exporters. Features satellite deforestation verification, automated DDS generation, and EU TRACES NT integration.',
   offers: {
-    '@type':       'Offer',
-    price:         '0',
+    '@type': 'Offer',
+    price: '0',
     priceCurrency: 'INR',
-    description:   'Free plan — up to 3 shipments, 50 farmers total',
+    description: 'Free plan — up to 3 shipments, 50 farmers total',
   },
   provider: {
     '@type': 'Organization',
-    name:    'Pratwi Solutions Pvt Ltd',
-    url:     BASE_URL,
+    name: 'Pratwi Solutions Pvt Ltd',
+    url: BASE_URL,
     address: {
-      '@type':        'PostalAddress',
+      '@type': 'PostalAddress',
       addressCountry: 'IN',
     },
   },
@@ -143,9 +152,9 @@ const jsonLd = {
     'Compliance score tracking',
     'Supplier portal with magic links',
   ],
-  screenshot:             `${BASE_URL}/images/og-image.png`,
+  screenshot: `${BASE_URL}/images/og-image.png`,
   applicationSubCategory: 'Compliance Software',
-  keywords:               'EUDR, coffee export, deforestation, DDS, compliance, India, EU regulation',
+  keywords: 'EUDR, coffee export, deforestation, DDS, compliance, India, EU regulation',
 };
 
 // ─── Root layout ──────────────────────────────────────────────────────────────
@@ -153,7 +162,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
       <head>
         {/* JSON-LD Structured Data for SEO */}
         <script
@@ -161,11 +170,14 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
 
-        {/* Preconnect to external services — reduces DNS + TLS handshake time */}
+        {/*
+          Preconnect to external services.
+          Google Fonts is NOT here because next/font handles it directly
+          (no client-side @import = no FOUC, fonts preloaded in <head>).
+        */}
         <link rel="preconnect" href="https://mhiadudtfazbximiereu.supabase.co" />
         <link rel="preconnect" href="https://checkout.razorpay.com" />
         <link rel="preconnect" href="https://api.razorpay.com" />
-        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
       </head>
 
       <body
@@ -173,10 +185,9 @@ export default function RootLayout({
           margin: 0,
           padding: 0,
           background: '#f5f8ff',
-          fontFamily: 'var(--font-inter), Inter, "DM Sans", system-ui, -apple-system, sans-serif',
+          fontFamily: 'var(--font-inter, Inter), "DM Sans", system-ui, -apple-system, sans-serif',
           WebkitFontSmoothing: 'antialiased',
           MozOsxFontSmoothing: 'grayscale',
-          // Prevent text size adjustment on mobile orientation change
           WebkitTextSizeAdjust: '100%',
           textSizeAdjust: '100%',
         }}

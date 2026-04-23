@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { Shipment } from '@/types';
 import OnboardingWizard from '@/components/OnboardingWizard';
 import AnimatedNumber from '@/components/AnimatedNumber';
+import { driver } from 'driver.js';
+import 'driver.js/dist/driver.css';
 
 interface Stats {
   totalShipments: number; totalFarmers: number; compliantFarmers: number;
@@ -16,42 +18,42 @@ interface Stats {
 
 // ─── Icon components (named color props — avoids TS errors) ──────────────────
 const CheckIcon = ({ color = '#fff' }: { color?: string }) => (
-  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
 );
 const ShipIcon = ({ color = '#1a56db' }: { color?: string }) => (
-  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20M6 20l1-8h10l1 8M8 12V7h8v5M12 7V4M10 4h4"/></svg>
+  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20M6 20l1-8h10l1 8M8 12V7h8v5M12 7V4M10 4h4" /></svg>
 );
 const LeafIcon = ({ color = '#059669' }: { color?: string }) => (
-  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" /><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /></svg>
 );
 const GlobeIcon = ({ color = '#7c3aed' }: { color?: string }) => (
-  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg>
 );
 const TrendIcon = ({ color = '#16a34a' }: { color?: string }) => (
-  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></svg>
 );
 const ArrowIcon = ({ color = '#94a3b8' }: { color?: string }) => (
-  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
 );
 const PlusIcon = () => (
-  <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
 );
 const RefreshIcon = () => (
-  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>
 );
 const ClockIcon = () => (
-  <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+  <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
 );
 const WarnIcon = () => (
-  <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
 );
-const UploadFarmersIcon = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
-const GenerateDDSIcon  = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>;
-const SatCheckIcon     = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg>;
-const SupplierIcon     = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
-const UpgradeIcon  = () => <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="18 15 12 9 6 15"/></svg>;
-const SettingsIcon = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>;
-const LogoutIcon   = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>;
+const UploadFarmersIcon = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>;
+const GenerateDDSIcon = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>;
+const SatCheckIcon = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="3" /><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4" /></svg>;
+const SupplierIcon = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
+const UpgradeIcon = () => <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="18 15 12 9 6 15" /></svg>;
+const SettingsIcon = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>;
+const LogoutIcon = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>;
 
 // ─── Donut Chart ──────────────────────────────────────────────────────────────
 function DonutChart({ compliant, risk, pending, failed, total }: { compliant: number; risk: number; pending: number; failed: number; total: number }) {
@@ -69,8 +71,8 @@ function DonutChart({ compliant, risk, pending, failed, total }: { compliant: nu
   return (
     <div style={{ position: 'relative', width: 120, height: 120, flexShrink: 0 }}>
       <svg width="120" height="120" viewBox="0 0 100 100" style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx="50" cy="50" r="38" fill="none" stroke="#f1f5f9" strokeWidth="11"/>
-        {segs.map((s, i) => { const len = (s.val / total) * circ; const el = <circle key={i} cx="50" cy="50" r="38" fill="none" stroke={s.color} strokeWidth="11" strokeDasharray={`${len} ${circ - len}`} strokeDashoffset={-off} strokeLinecap="butt"/>; off += len; return el; })}
+        <circle cx="50" cy="50" r="38" fill="none" stroke="#f1f5f9" strokeWidth="11" />
+        {segs.map((s, i) => { const len = (s.val / total) * circ; const el = <circle key={i} cx="50" cy="50" r="38" fill="none" stroke={s.color} strokeWidth="11" strokeDasharray={`${len} ${circ - len}`} strokeDashoffset={-off} strokeLinecap="butt" />; off += len; return el; })}
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <span style={{ fontSize: 19, fontWeight: 800, color: scoreColor, lineHeight: 1 }}>{score}%</span>
@@ -84,7 +86,7 @@ function DonutChart({ compliant, risk, pending, failed, total }: { compliant: nu
 function Sparkline({ values, color }: { values: number[]; color: string }) {
   if (!values.some(v => v > 0)) return (
     <div style={{ height: 36, display: 'flex', alignItems: 'center', marginTop: 4 }}>
-      <svg width="100%" height="2"><line x1="0" y1="1" x2="100%" y2="1" stroke="#e2e8f0" strokeWidth="1.5" strokeDasharray="4 3"/></svg>
+      <svg width="100%" height="2"><line x1="0" y1="1" x2="100%" y2="1" stroke="#e2e8f0" strokeWidth="1.5" strokeDasharray="4 3" /></svg>
     </div>
   );
   const max = Math.max(...values, 1);
@@ -92,9 +94,9 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   const id = `sp${color.replace('#', '')}`;
   return (
     <svg width="100%" height="36" viewBox="0 0 100 36" preserveAspectRatio="none" style={{ display: 'block', marginTop: 4 }}>
-      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.2"/><stop offset="100%" stopColor={color} stopOpacity="0"/></linearGradient></defs>
-      <polyline points={`0,36 ${pts} 100,36`} fill={`url(#${id})`} stroke="none"/>
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.2" /><stop offset="100%" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+      <polyline points={`0,36 ${pts} 100,36`} fill={`url(#${id})`} stroke="none" />
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -106,7 +108,7 @@ function BarChart({ data }: { data: { label: string; value: number }[] }) {
   const total = data.reduce((s, d) => s + d.value, 0);
   if (total === 0) return (
     <div style={{ height: 80, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-      <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>{[12,20,8,26,14,18].map((h,i) => <div key={i} style={{ width: 14, height: h, borderRadius: '3px 3px 0 0', background: '#f1f5f9' }} />)}</div>
+      <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>{[12, 20, 8, 26, 14, 18].map((h, i) => <div key={i} style={{ width: 14, height: h, borderRadius: '3px 3px 0 0', background: '#f1f5f9' }} />)}</div>
       <span style={{ fontSize: 11, color: '#94a3b8' }}>No shipments yet</span>
     </div>
   );
@@ -119,7 +121,7 @@ function BarChart({ data }: { data: { label: string; value: number }[] }) {
           <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, height: '100%', justifyContent: 'flex-end', position: 'relative', cursor: 'default' }}
             onMouseEnter={() => setHov(i)} onMouseLeave={() => setHov(null)}>
             {isHov && d.value > 0 && <div style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 4, background: '#0f172a', color: '#fff', fontSize: 10, fontWeight: 600, padding: '3px 7px', borderRadius: 6, whiteSpace: 'nowrap', zIndex: 10 }}>{d.value} shipment{d.value !== 1 ? 's' : ''}</div>}
-            <div style={{ width: '100%', borderRadius: '4px 4px 0 0', background: d.value > 0 ? (isHov ? 'linear-gradient(180deg,#1e40af,#1a56db)' : 'linear-gradient(180deg,#1a56db,#60a5fa)') : '#f1f5f9', height: `${h}px`, transition: 'all 0.15s' }}/>
+            <div style={{ width: '100%', borderRadius: '4px 4px 0 0', background: d.value > 0 ? (isHov ? 'linear-gradient(180deg,#1e40af,#1a56db)' : 'linear-gradient(180deg,#1a56db,#60a5fa)') : '#f1f5f9', height: `${h}px`, transition: 'all 0.15s' }} />
             <span style={{ fontSize: 9, color: isHov ? '#1a56db' : '#94a3b8', fontWeight: isHov ? 700 : 400 }}>{d.label}</span>
           </div>
         );
@@ -133,7 +135,7 @@ const Skel = ({ h = 14, w = '100%', r = 6 }: { h?: number; w?: string | number; 
 );
 
 const Pill = ({ s }: { s: string }) => {
-  const M: Record<string, [string, string]> = { draft: ['#f1f5f9','#475569'], processing: ['#dbeafe','#1d4ed8'], completed: ['#dcfce7','#15803d'], paid: ['#ede9fe','#7c3aed'] };
+  const M: Record<string, [string, string]> = { draft: ['#f1f5f9', '#475569'], processing: ['#dbeafe', '#1d4ed8'], completed: ['#dcfce7', '#15803d'], paid: ['#ede9fe', '#7c3aed'] };
   const [bg, col] = M[s] ?? M.draft;
   return <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 700, background: bg, color: col, letterSpacing: '0.03em', whiteSpace: 'nowrap', textTransform: 'capitalize' }}>{s}</span>;
 };
@@ -150,11 +152,11 @@ function UserMenu({ companyName, email, plan, planBg, planFg, onLogout, router }
         onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#bfdbfe'; }}
         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; }}>
         <div style={{ width: 26, height: 26, borderRadius: 7, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 11, fontWeight: 700 }}>{initial}</div>
-        <div style={{ textAlign: 'left' }}>
-          <p id="nx-user-company-name" style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#0f172a', maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{companyName || 'My Company'}</p>
-          <span style={{ fontSize: 9, fontWeight: 700, background: planBg, color: planFg, padding: '1px 5px', borderRadius: 5 }}>{plan}</span>
+        <div style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <p id="nx-user-company-name" style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#0f172a', maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{companyName || 'My Company'}</p>
+          <span style={{ fontSize: 9, fontWeight: 700, background: planBg, color: planFg, padding: '2px 6px', borderRadius: 5, lineHeight: 1, letterSpacing: '0.02em' }}>{plan}</span>
         </div>
-        <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
+        <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="2"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
       {open && (
         <>
@@ -220,9 +222,9 @@ export default function DashboardPage() {
         totalShipments: shipments.length,
         totalFarmers: f.length,
         compliantFarmers: f.filter(x => x.satellite_status === 'compliant').length,
-        pendingFarmers:   f.filter(x => x.satellite_status === 'pending').length,
-        riskFarmers:      f.filter(x => x.satellite_status === 'risk').length,
-        failedFarmers:    f.filter(x => x.satellite_status === 'failed').length,
+        pendingFarmers: f.filter(x => x.satellite_status === 'pending').length,
+        riskFarmers: f.filter(x => x.satellite_status === 'risk').length,
+        failedFarmers: f.filter(x => x.satellite_status === 'failed').length,
         totalDDS: dRes.count ?? 0,
         totalLandHa: Math.round(f.reduce((s, x) => s + (Number(x.land_area_hectares) || 0), 0) * 10) / 10,
       });
@@ -231,7 +233,7 @@ export default function DashboardPage() {
       const now = Date.now();
       (allS.data ?? []).forEach(s => { const d = Math.floor((now - new Date(s.created_at).getTime()) / 86400000); if (d < 7) trend[6 - d]++; });
       setWeekTrend(trend);
-      const ML = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const ML = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const cm = new Date().getMonth();
       const m: Record<string, number> = {};
       for (let i = 5; i >= 0; i--) m[ML[(cm - i + 12) % 12]] = 0;
@@ -254,6 +256,26 @@ export default function DashboardPage() {
   const eudrActive = deadlinePassed;
   const urgent = !deadlinePassed && daysToDeadline < 90;
   const needsAction = useMemo(() => recent.filter(s => s.status === 'draft').length, [recent]);
+  const isZeroState = !busy && stats.totalFarmers === 0 && stats.totalShipments === 0;
+
+  useEffect(() => {
+    if (!loading && user && isZeroState && !busy && !localStorage.getItem('nx_tour_done')) {
+      const driverObj = driver({
+        showProgress: true,
+        steps: [
+          { element: '#nx-dashboard-header', popover: { title: 'Welcome to NatureXpress!', description: 'Let’s get your coffee exports EUDR compliant.', side: 'bottom', align: 'start' } },
+          { element: '#nx-upload-btn', popover: { title: '1. Upload Farmers', description: 'Start by uploading your farmer list and their GPS polygons using our CSV template.', side: 'bottom', align: 'end' } },
+          { element: '#nx-tour-supplier-btn', popover: { title: 'Invite Field Staff', description: 'Need your local team to collect GPS data? Invite them to the Supplier Portal.', side: 'right', align: 'start' } },
+          { element: '#nx-tour-demo-vid', popover: { title: 'Watch the Demo', description: 'See how you can generate your first TRACES NT statement in under 60 seconds.', side: 'top', align: 'start' } },
+        ],
+        onDestroyStarted: () => {
+          localStorage.setItem('nx_tour_done', 'true');
+          driverObj.destroy();
+        }
+      });
+      setTimeout(() => driverObj.drive(), 500);
+    }
+  }, [loading, user, isZeroState, busy]);
 
   if (!loading && user && user.onboarded === false) return <OnboardingWizard />;
   if (loading || !user) return (
@@ -266,7 +288,7 @@ export default function DashboardPage() {
   );
 
   const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 4px 14px rgba(15,23,42,0.03)', transition: 'all 0.3s ease' };
-  const planBadge: Record<string, [string, string]> = { Free: ['#f1f5f9','#64748b'], Basic: ['#dbeafe','#1d4ed8'], Pro: ['#ede9fe','#7c3aed'], Enterprise: ['#fef3c7','#b45309'] };
+  const planBadge: Record<string, [string, string]> = { Free: ['#f1f5f9', '#64748b'], Basic: ['#dbeafe', '#1d4ed8'], Pro: ['#ede9fe', '#7c3aed'], Enterprise: ['#fef3c7', '#b45309'] };
   const [planBg, planFg] = planBadge[user.plan] ?? planBadge.Free;
   const plan = user.plan ?? 'Free';
 
@@ -283,7 +305,7 @@ export default function DashboardPage() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <h1 id="nx-db-title" style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#0f172a' }}>Dashboard</h1>
-              <span style={{ fontSize: 10, fontWeight: 700, background: planBg, color: planFg, padding: '2px 8px', borderRadius: 10 }}>{plan}</span>
+              <span style={{ fontSize: 9, fontWeight: 700, background: planBg, color: planFg, padding: '2px 6px', borderRadius: 5, lineHeight: 1, letterSpacing: '0.02em' }}>{plan}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 1 }}>
               <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{user.companyName}</p>
@@ -296,7 +318,7 @@ export default function DashboardPage() {
             style={{ background: '#f8fafc', border: '1px solid #e4eaf4', borderRadius: 8, padding: '7px 12px', fontSize: 12, color: '#64748b', cursor: busy ? 'not-allowed' : 'pointer', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit' }}>
             <RefreshIcon /><span className="nx-btn-label">Refresh</span>
           </button>
-          <button id="nx-upload-btn" onClick={() => router.push('/shipments')}
+          <button id="nx-upload-btn" onClick={() => router.push('/farmers/upload')}
             style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7, boxShadow: '0 2px 10px rgba(26,86,219,0.28)', fontFamily: 'inherit' }}>
             <PlusIcon /><span className="nx-btn-label">Upload Farmers</span>
           </button>
@@ -306,7 +328,27 @@ export default function DashboardPage() {
 
       <div id="nx-main-pad" style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-        {/* ══ 1. HERO BANNER ════════════════════════════════════════ */}
+        {isZeroState ? (
+          <div style={{ ...animBase, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', borderRadius: 16, border: '1px solid #e4eaf4', padding: '60px 20px', textAlign: 'center', minHeight: '60vh', boxShadow: '0 4px 14px rgba(15,23,42,0.03)' }}>
+            <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+              <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#1a56db" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+            </div>
+            <h2 style={{ margin: '0 0 10px', fontSize: 24, fontWeight: 800, color: '#0f172a' }}>Welcome to NatureXpress!</h2>
+            <p style={{ margin: '0 0 30px', fontSize: 14, color: '#64748b', maxWidth: 460, lineHeight: 1.6 }}>To start generating your EUDR-compliant Due Diligence Statements, upload your first list of farmers and their GPS polygons.</p>
+            
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button onClick={() => router.push('/farmers/upload')} style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 14px rgba(26,86,219,0.3)', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'inherit' }}>
+                <PlusIcon /> Upload your first CSV
+              </button>
+              <button id="nx-tour-demo-vid" onClick={() => window.open('https://youtube.com', '_blank')} style={{ background: '#fff', color: '#0f172a', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'inherit' }}>
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3" /></svg>
+                Watch 1-minute Demo
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* ══ 1. HERO BANNER ════════════════════════════════════════ */}
         <div style={{ ...animBase, animationDelay: '0.05s', background: 'linear-gradient(110deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%)', borderRadius: 16, padding: '24px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap', boxShadow: '0 8px 32px rgba(29,78,216,0.18)', position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', right: 260, top: -50, width: 160, height: 160, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.05)', pointerEvents: 'none' }} />
           <div style={{ position: 'absolute', right: 210, top: -80, width: 240, height: 240, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
@@ -345,10 +387,10 @@ export default function DashboardPage() {
         <div style={{ ...C, ...animBase, animationDelay: '0.1s', padding: '22px 36px', overflowX: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', minWidth: 380 }}>
             {[
-              { label: 'Farmers',   sub: `${stats.totalFarmers} registered`,  done: stats.totalFarmers > 0,    href: '/farmers' },
+              { label: 'Farmers', sub: `${stats.totalFarmers} registered`, done: stats.totalFarmers > 0, href: '/farmers' },
               { label: 'Satellite', sub: `${stats.compliantFarmers} verified`, done: stats.compliantFarmers > 0, href: '/farmers' },
-              { label: 'Shipments', sub: `${stats.totalShipments} active`,      done: stats.totalShipments > 0,  href: '/shipments/list' },
-              { label: 'DDS Filed', sub: `${stats.totalDDS} submitted`,         done: stats.totalDDS > 0,        href: '/dds' },
+              { label: 'Shipments', sub: `${stats.totalShipments} active`, done: stats.totalShipments > 0, href: '/shipments/list' },
+              { label: 'DDS Filed', sub: `${stats.totalDDS} submitted`, done: stats.totalDDS > 0, href: '/dds' },
             ].map((step, i, arr) => (
               <div key={step.label} style={{ display: 'flex', alignItems: 'center', flex: i < arr.length - 1 ? 1 : 'none' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7, flexShrink: 0, cursor: 'pointer' }} onClick={() => router.push(step.href)}>
@@ -369,9 +411,9 @@ export default function DashboardPage() {
         {/* ══ 3. KPI CARDS ═════════════════════════════════════════ */}
         <div id="nx-kpi-grid" style={{ ...animBase, animationDelay: '0.15s', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
           {[
-            { label: 'Total Shipments', numVal: stats.totalShipments, sub: 'Active exports',                    IconEl: <ShipIcon />,                                   accent: '#eff6ff', trend: weekTrend, trendColor: '#1a56db', href: '/shipments/list' },
-            { label: 'Farmers',         numVal: stats.totalFarmers,   sub: `${stats.totalLandHa} ha land area`, IconEl: <LeafIcon />,                                   accent: '#f0fdf4', trend: [],        trendColor: '#16a34a', href: '/farmers' },
-            { label: 'DDS Submitted',   numVal: stats.totalDDS,       sub: 'EU filings',                        IconEl: <GlobeIcon />,                                  accent: '#faf5ff', trend: [],        trendColor: '#7c3aed', href: '/dds' },
+            { label: 'Total Shipments', numVal: stats.totalShipments, sub: 'Active exports', IconEl: <ShipIcon />, accent: '#eff6ff', trend: weekTrend, trendColor: '#1a56db', href: '/shipments/list' },
+            { label: 'Farmers', numVal: stats.totalFarmers, sub: `${stats.totalLandHa} ha land area`, IconEl: <LeafIcon />, accent: '#f0fdf4', trend: [], trendColor: '#16a34a', href: '/farmers' },
+            { label: 'DDS Submitted', numVal: stats.totalDDS, sub: 'EU filings', IconEl: <GlobeIcon />, accent: '#faf5ff', trend: [], trendColor: '#7c3aed', href: '/dds' },
             { label: 'Compliance Rate', numVal: compliancePct, suffix: '%', noAnimate: stats.totalFarmers === 0, sub: stats.riskFarmers > 0 ? `${stats.riskFarmers} plots at risk` : '✓ All verified', IconEl: <TrendIcon color={compliancePct >= 80 ? '#16a34a' : '#dc2626'} />, accent: compliancePct >= 80 ? '#f0fdf4' : '#fef2f2', trend: [], trendColor: '#16a34a', href: undefined },
           ].map(card => (
             <div key={card.label}
@@ -384,7 +426,7 @@ export default function DashboardPage() {
                 {card.href && <ArrowIcon color="#c7d7fd" />}
               </div>
               {busy
-                ? <><Skel h={28} w="55%" r={6}/><div style={{marginTop:6}}><Skel h={11} w="80%" r={4}/></div></>
+                ? <><Skel h={28} w="55%" r={6} /><div style={{ marginTop: 6 }}><Skel h={11} w="80%" r={4} /></div></>
                 : <>
                   <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 800, color: '#0f172a', lineHeight: 1, letterSpacing: '-0.02em' }}>
                     {card.noAnimate ? '—' : <AnimatedNumber value={card.numVal} suffix={card.suffix} />}
@@ -407,16 +449,16 @@ export default function DashboardPage() {
               <span style={{ background: '#f0f4ff', color: '#1a56db', borderRadius: 8, padding: '2px 8px', fontSize: 10, fontWeight: 700 }}>{stats.totalFarmers} farms</span>
             </div>
             {busy ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}><Skel h={120} w={120} r={60}/><div style={{ flex:1, display:'flex', flexDirection:'column', gap:10 }}>{[1,2,3,4].map(i=><Skel key={i} h={12} r={4}/>)}</div></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}><Skel h={120} w={120} r={60} /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>{[1, 2, 3, 4].map(i => <Skel key={i} h={12} r={4} />)}</div></div>
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                 <DonutChart compliant={stats.compliantFarmers} risk={stats.riskFarmers} pending={stats.pendingFarmers} failed={stats.failedFarmers} total={stats.totalFarmers} />
                 <div style={{ flex: 1, minWidth: 80, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {[
                     { l: 'Compliant', v: stats.compliantFarmers, dot: '#22c55e', bg: '#dcfce7', tc: '#15803d' },
-                    { l: 'At risk',   v: stats.riskFarmers,      dot: '#f97316', bg: '#ffedd5', tc: '#9a3412' },
-                    { l: 'Pending',   v: stats.pendingFarmers,   dot: '#94a3b8', bg: '#f1f5f9', tc: '#475569' },
-                    { l: 'Failed',    v: stats.failedFarmers,    dot: '#ef4444', bg: '#fee2e2', tc: '#991b1b' },
+                    { l: 'At risk', v: stats.riskFarmers, dot: '#f97316', bg: '#ffedd5', tc: '#9a3412' },
+                    { l: 'Pending', v: stats.pendingFarmers, dot: '#94a3b8', bg: '#f1f5f9', tc: '#475569' },
+                    { l: 'Failed', v: stats.failedFarmers, dot: '#ef4444', bg: '#fee2e2', tc: '#991b1b' },
                   ].map(r => (
                     <div key={r.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -449,10 +491,10 @@ export default function DashboardPage() {
             <p style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Smart Actions</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
-                { Icon: UploadFarmersIcon, label: 'Upload Farmers',  sub: 'Bulk CSV import', href: '/shipments', primary: true },
-                { Icon: GenerateDDSIcon,  label: 'Generate DDS',    sub: recent.length > 0 ? `${recent.length} shipment${recent.length > 1 ? 's' : ''} ready` : 'EU TRACES NT', href: '/dds/new', primary: false },
-                { Icon: SatCheckIcon,     label: 'Satellite Check', sub: stats.pendingFarmers > 0 ? `${stats.pendingFarmers} pending` : 'Verify plots', href: '/farmers', primary: false },
-                { Icon: SupplierIcon,     label: 'Add Supplier',    sub: 'Supply chain', href: '/suppliers', primary: false },
+                { Icon: UploadFarmersIcon, label: 'Upload Farmers', sub: 'Bulk CSV import', href: '/farmers/upload', primary: true },
+                { Icon: GenerateDDSIcon, label: 'Generate DDS', sub: recent.length > 0 ? `${recent.length} shipment${recent.length > 1 ? 's' : ''} ready` : 'EU TRACES NT', href: '/dds/new', primary: false },
+                { Icon: SatCheckIcon, label: 'Satellite Check', sub: stats.pendingFarmers > 0 ? `${stats.pendingFarmers} pending` : 'Verify plots', href: '/farmers', primary: false },
+                { Icon: SupplierIcon, label: 'Add Supplier', sub: 'Supply chain', href: '/suppliers', primary: false },
               ].map(a => (
                 <button key={a.href} onClick={() => router.push(a.href)}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 9, cursor: 'pointer', border: a.primary ? 'none' : '1px solid #e4eaf4', background: a.primary ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : '#f8fafc', transition: 'all 0.13s', textAlign: 'left', boxShadow: a.primary ? '0 2px 10px rgba(26,86,219,0.22)' : 'none', fontFamily: 'inherit' }}
@@ -479,7 +521,7 @@ export default function DashboardPage() {
               <button onClick={() => router.push('/shipments/list')} style={{ fontSize: 11, color: '#1a56db', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>View all</button>
             </div>
             {busy ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>{[1,2,3].map(i=><div key={i}><Skel h={12} r={4}/><div style={{marginTop:6}}><Skel h={5} r={99}/></div></div>)}</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>{[1, 2, 3].map(i => <div key={i}><Skel h={12} r={4} /><div style={{ marginTop: 6 }}><Skel h={5} r={99} /></div></div>)}</div>
             ) : recent.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '20px 0', color: '#94a3b8', fontSize: 12 }}>No shipments yet</div>
             ) : (
@@ -518,20 +560,20 @@ export default function DashboardPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 420 }}>
                 <thead>
                   <tr style={{ background: '#fafbfd', borderBottom: '1px solid #f0f4ff' }}>
-                    {['Shipment','Destination','Farmers','Compliance','Status'].map(h => (
+                    {['Shipment', 'Destination', 'Farmers', 'Compliance', 'Status'].map(h => (
                       <th key={h} style={{ padding: '8px 14px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {busy ? (
-                    <tr><td colSpan={5} style={{ padding: '14px 18px' }}><div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{[1,2,3].map(i => <Skel key={i} h={32} r={7}/>)}</div></td></tr>
+                    <tr><td colSpan={5} style={{ padding: '14px 18px' }}><div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{[1, 2, 3].map(i => <Skel key={i} h={32} r={7} />)}</div></td></tr>
                   ) : recent.length === 0 ? (
                     <tr><td colSpan={5} style={{ padding: '36px 18px', textAlign: 'center' }}>
                       <div style={{ fontSize: 36, marginBottom: 8 }}>📦</div>
                       <p style={{ fontSize: 13, fontWeight: 600, color: '#374151', margin: '0 0 4px' }}>No shipments yet</p>
                       <p style={{ fontSize: 11, color: '#94a3b8', margin: '0 0 14px' }}>Upload your first CSV to begin</p>
-                      <button onClick={() => router.push('/shipments')} style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Upload farmers →</button>
+                      <button onClick={() => router.push('/farmers/upload')} style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Upload farmers →</button>
                     </td></tr>
                   ) : recent.map(s => {
                     const sc = s.compliance_score;
@@ -585,15 +627,15 @@ export default function DashboardPage() {
           </div>
           <div id="nx-usage-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)' }}>
             {[
-              { label: 'Shipments',        used: stats.totalShipments, max: lim.ms   },
-              { label: 'Farmers',          used: stats.totalFarmers,   max: lim.mf   },
-              { label: 'Satellite checks', used: satChecksUsed,        max: lim.msat },
-              { label: 'DDS submitted',    used: stats.totalDDS,       max: lim.mdds },
+              { label: 'Shipments', used: stats.totalShipments, max: lim.ms },
+              { label: 'Farmers', used: stats.totalFarmers, max: lim.mf },
+              { label: 'Satellite checks', used: satChecksUsed, max: lim.msat },
+              { label: 'DDS submitted', used: stats.totalDDS, max: lim.mdds },
             ].map((m, i) => {
-              const pct  = m.max > 0 ? Math.min(Math.round((m.used / m.max) * 100), 100) : 0;
+              const pct = m.max > 0 ? Math.min(Math.round((m.used / m.max) * 100), 100) : 0;
               const near = pct >= 80 && pct < 100;
-              const at   = m.used >= m.max;
-              const col  = at ? '#ef4444' : near ? '#f59e0b' : '#1a56db';
+              const at = m.used >= m.max;
+              const col = at ? '#ef4444' : near ? '#f59e0b' : '#1a56db';
               return (
                 <div key={m.label} style={{ padding: '14px 20px', borderRight: i < 3 ? '1px solid #f1f5f9' : 'none' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -601,9 +643,9 @@ export default function DashboardPage() {
                     <span style={{ fontSize: 12, fontWeight: 800, color: col }}>{busy ? '…' : m.used}<span style={{ fontWeight: 400, color: '#94a3b8' }}>/{m.max}</span></span>
                   </div>
                   <div style={{ height: 6, background: '#f1f5f9', borderRadius: 99, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: busy ? '0%' : `${pct}%`, background: at ? '#ef4444' : near ? '#f59e0b' : 'linear-gradient(90deg,#1a56db,#3b82f6)', borderRadius: 99, transition: 'width 0.85s cubic-bezier(0.25,1,0.5,1)' }}/>
+                    <div style={{ height: '100%', width: busy ? '0%' : `${pct}%`, background: at ? '#ef4444' : near ? '#f59e0b' : 'linear-gradient(90deg,#1a56db,#3b82f6)', borderRadius: 99, transition: 'width 0.85s cubic-bezier(0.25,1,0.5,1)' }} />
                   </div>
-                  {at   && <p style={{ margin: '4px 0 0', fontSize: 10, color: '#ef4444', fontWeight: 700 }}>Limit reached</p>}
+                  {at && <p style={{ margin: '4px 0 0', fontSize: 10, color: '#ef4444', fontWeight: 700 }}>Limit reached</p>}
                   {near && !at && <p style={{ margin: '4px 0 0', fontSize: 10, color: '#d97706', fontWeight: 600 }}>{m.max - m.used} remaining</p>}
                 </div>
               );
@@ -645,6 +687,8 @@ export default function DashboardPage() {
           )}
         </div>
 
+          </>
+        )}
       </div>
 
       {/* ══ ENTERPRISE RESPONSIVE CSS — 5 breakpoints ═══════════ */}

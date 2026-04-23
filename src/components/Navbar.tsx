@@ -6,41 +6,41 @@ import { useApp } from '@/lib/AppContext';
 
 // ─── All icons white on dark bg, sized 18px, Heroicon style ──────────────────
 const Icon = {
-  Dashboard: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>,
-  Ship:      () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20M6 20l1-7h10l1 7M3 9l9-5 9 5M12 4v8"/><path d="M8 13v-2m8 2v-2"/></svg>,
-  Farmer:    () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="7" r="3"/><path d="M5.5 21v-2a6.5 6.5 0 0 1 13 0v2"/><path d="M17 9l2 1.5M7 9l-2 1.5"/></svg>,
-  Document:  () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
-  Handshake: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>,
-  Team:      () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
-  Gear:      () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
-  Upload:    () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
-  Rocket:    () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2"/><path d="M12 8L9.5 10.5c-.83.83-.83 2.17 0 3l1 1c.83.83 2.17.83 3 0L16 12"/><path d="M14 3s3 2 5 5c-2 3-5 5-8 6L8 11c1-3 3-6 6-8z"/><circle cx="11" cy="13" r="1" fill="currentColor"/></svg>,
-  Out:       () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
-  Menu:      () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>,
-  X:         () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
-  Chevron:   () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>,
+  Dashboard: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>,
+  Ship: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20M6 20l1-7h10l1 7M3 9l9-5 9 5M12 4v8" /><path d="M8 13v-2m8 2v-2" /></svg>,
+  Farmer: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="7" r="3" /><path d="M5.5 21v-2a6.5 6.5 0 0 1 13 0v2" /><path d="M17 9l2 1.5M7 9l-2 1.5" /></svg>,
+  Document: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>,
+  Handshake: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>,
+  Team: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
+  Gear: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>,
+  Upload: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>,
+  Rocket: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2" /><path d="M12 8L9.5 10.5c-.83.83-.83 2.17 0 3l1 1c.83.83 2.17.83 3 0L16 12" /><path d="M14 3s3 2 5 5c-2 3-5 5-8 6L8 11c1-3 3-6 6-8z" /><circle cx="11" cy="13" r="1" fill="currentColor" /></svg>,
+  Out: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>,
+  Menu: () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" /></svg>,
+  X: () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>,
+  Chevron: () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>,
 };
 
 const NAV = [
-  { href: '/dashboard',      label: 'Dashboard',  Icon: Icon.Dashboard },
-  { href: '/shipments/list', label: 'Shipments',  Icon: Icon.Ship      },
-  { href: '/farmers',        label: 'Farmers',    Icon: Icon.Farmer    },
-  { href: '/dds',            label: 'DDS',         Icon: Icon.Document  },
-  { href: '/suppliers',      label: 'Suppliers',  Icon: Icon.Handshake },
-  { href: '/team',           label: 'Team',        Icon: Icon.Team      },
-  { href: '/settings',       label: 'Settings',   Icon: Icon.Gear      },
+  { href: '/dashboard', label: 'Dashboard', Icon: Icon.Dashboard },
+  { href: '/shipments/list', label: 'Shipments', Icon: Icon.Ship },
+  { href: '/farmers', label: 'Farmers', Icon: Icon.Farmer },
+  { href: '/dds', label: 'DDS', Icon: Icon.Document },
+  { href: '/suppliers', label: 'Suppliers', Icon: Icon.Handshake },
+  { href: '/team', label: 'Team', Icon: Icon.Team },
+  { href: '/settings', label: 'Settings', Icon: Icon.Gear },
 ];
 
 // Navy blue palette — matches landing page blue brand
 const S = {
-  bg:       '#0f1e3d',   // deep navy
-  hover:    '#162548',   // navy hover
-  active:   '#1a56db',   // brand blue
+  bg: '#0f1e3d',   // deep navy
+  hover: '#162548',   // navy hover
+  active: '#1a56db',   // brand blue
   activeSh: 'rgba(26,86,219,0.35)',
-  border:   '#1e3055',
-  text:     '#c8d8f5',   // light blue-white
-  muted:    '#6b83b0',
-  logo:     '#60a5fa',
+  border: '#1e3055',
+  text: '#c8d8f5',   // light blue-white
+  muted: '#6b83b0',
+  logo: '#60a5fa',
 };
 
 export default function Navbar() {
@@ -54,9 +54,9 @@ export default function Navbar() {
   const active = (href: string) => href === '/dashboard' ? pathname === href : pathname.startsWith(href);
 
   const planChip: Record<string, [string, string]> = {
-    Free:       ['#1e3a5f', '#93c5fd'],
-    Basic:      ['#1e3a5f', '#60a5fa'],
-    Pro:        ['#3b0764', '#d8b4fe'],
+    Free: ['#1e3a5f', '#93c5fd'],
+    Basic: ['#1e3a5f', '#60a5fa'],
+    Pro: ['#3b0764', '#d8b4fe'],
     Enterprise: ['#78350f', '#fcd34d'],
   };
   const [chipBg, chipText] = planChip[user.plan] ?? planChip.Free;
@@ -80,16 +80,16 @@ export default function Navbar() {
 
         {/* User chip */}
         <div style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 10, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 8, transition: 'all 0.2s', cursor: 'pointer' }}
-             onMouseEnter={e => { e.currentTarget.style.background = '#1e3055'; e.currentTarget.style.borderColor = '#2a4a8a'; }}
-             onMouseLeave={e => { e.currentTarget.style.background = S.hover; e.currentTarget.style.borderColor = S.border; }}>
+          onMouseEnter={e => { e.currentTarget.style.background = '#1e3055'; e.currentTarget.style.borderColor = '#2a4a8a'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = S.hover; e.currentTarget.style.borderColor = S.border; }}>
           <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'linear-gradient(135deg, #1a56db, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
             {(user.companyName || user.email || 'U').charAt(0).toUpperCase()}
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 11, fontWeight: 600, color: '#e2ebff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <p style={{ fontSize: 11, fontWeight: 600, color: '#e2ebff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 90 }}>
               {user.companyName || user.email}
             </p>
-            <span style={{ fontSize: 9, fontWeight: 700, background: chipBg, color: chipText, padding: '1px 7px', borderRadius: 8 }}>
+            <span style={{ fontSize: 9, fontWeight: 700, background: chipBg, color: chipText, padding: '2px 6px', borderRadius: 5, lineHeight: 1, letterSpacing: '0.02em' }}>
               {user.plan}
             </span>
           </div>
@@ -128,13 +128,24 @@ export default function Navbar() {
         {/* Upload CTA */}
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${S.border}` }}>
           <button
-            onClick={() => { router.push('/shipments'); setOpen(false); }}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, border: `1px dashed #2a4a8a`, background: 'rgba(59,130,246,0.08)', color: '#60a5fa', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
+            onClick={() => { router.push('/farmers/upload'); setOpen(false); }}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, border: `1px dashed #2a4a8a`, background: 'rgba(59,130,246,0.08)', color: '#60a5fa', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s', marginBottom: 6 }}
             onMouseEnter={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.15)'; el.style.borderStyle = 'solid'; }}
             onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.08)'; el.style.borderStyle = 'dashed'; }}
           >
             <span style={{ color: '#60a5fa' }}><Icon.Upload /></span>
             Upload farmers
+          </button>
+          
+          <button
+            id="nx-tour-supplier-btn"
+            onClick={() => { router.push('/suppliers'); setOpen(false); }}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, border: `1px solid ${S.border}`, background: 'transparent', color: '#a8c0e8', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
+            onMouseEnter={e => { const el = e.currentTarget; el.style.background = S.hover; el.style.color = '#ffffff'; }}
+            onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'transparent'; el.style.color = '#a8c0e8'; }}
+          >
+            <span style={{ color: '#a8c0e8' }}><Icon.Team /></span>
+            Invite Field Staff
           </button>
         </div>
       </nav>
