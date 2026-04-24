@@ -195,7 +195,7 @@ export default function SettingsPage() {
               <p style={{ fontSize: 10, fontWeight: 700, color: planData.color, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 4px' }}>Current Plan</p>
               <p style={{ fontSize: 14, fontWeight: 800, color: planData.color, margin: 0 }}>{plan}</p>
               {planData.upgradeAvailable && (
-                <button onClick={() => router.push('/upgrade')}
+                <button onClick={() => router.push('/plans')}
                   style={{ marginTop: 8, width: '100%', padding: '6px', background: planData.color, color: '#fff', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
                   Upgrade →
                 </button>
@@ -314,7 +314,7 @@ export default function SettingsPage() {
                       )}
                     </div>
                     {planData.upgradeAvailable && (
-                      <button onClick={() => router.push('/upgrade')}
+                      <button onClick={() => router.push('/plans')}
                         style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '11px 22px', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', border: 'none', borderRadius: 11, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px rgba(124,58,237,0.35)' }}>
                         <IcoUp /> Upgrade to Pro →
                       </button>
@@ -378,7 +378,7 @@ export default function SettingsPage() {
                         Pro gives you 200 shipments, 5,000 farmers, AI advisor, and unlimited DDS — starting ₹4,999/month.
                       </p>
                     </div>
-                    <button onClick={() => router.push('/upgrade')}
+                    <button onClick={() => router.push('/plans')}
                       style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '12px 24px', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', border: 'none', borderRadius: 11, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px rgba(124,58,237,0.4)', whiteSpace: 'nowrap' }}>
                       View Pro plan →
                     </button>

@@ -188,7 +188,7 @@ export default function NewShipmentPage() {
                 You have used all {gate.max} shipments on the {planName} plan. Upgrade to add more.
               </p>
             </div>
-            <button onClick={() => router.push('/upgrade')}
+            <button onClick={() => router.push('/plans')}
               style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 9, padding: '9px 18px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}>
               Upgrade →
             </button>
@@ -201,7 +201,7 @@ export default function NewShipmentPage() {
             <IcoInfo />
             <p style={{ margin: 0, fontSize: 13, color: '#92400e' }}>
               <strong>{gate.used} of {gate.max} shipments used</strong> on {planName} plan — {gate.max - gate.used} remaining.{' '}
-              <span style={{ color: '#1a56db', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }} onClick={() => router.push('/upgrade')}>Upgrade for more</span>
+              <span style={{ color: '#1a56db', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }} onClick={() => router.push('/plans')}>Upgrade for more</span>
             </p>
           </div>
         )}

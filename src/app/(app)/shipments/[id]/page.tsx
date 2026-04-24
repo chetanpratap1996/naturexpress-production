@@ -98,11 +98,7 @@ export default function ShipmentDetailPage({
   const [farmBusy,   setFarmBusy]   = useState(true);
   const [notFound,   setNotFound]   = useState(false);
 
-  const [showImportModal, setShowImportModal] = useState(false);
   const [showAddFarmer,   setShowAddFarmer]   = useState(false);
-  const [importBusy,      setImportBusy]      = useState(false);
-  const [importError,     setImportError]     = useState('');
-  const [importSuccess,   setImportSuccess]   = useState('');
 
   const hasFetched = useRef(false);
 
@@ -135,6 +131,27 @@ export default function ShipmentDetailPage({
           if (uid) setNotFound(true);
         } else {
           setShipment(data as Shipment);
+          // Auto-heal missing compliance score if farmers exist
+          if (data.compliance_score === null && data.farmer_count > 0) {
+            supabase.auth.getSession().then(({ data: { session } }) => {
+              if (session?.access_token) {
+                fetch(`/api/shipments/${shipmentId}/analyze`, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + session.access_token
+                  }
+                })
+                  .then(r => r.ok ? r.json() : null)
+                  .then(json => {
+                    if (json && json.compliance_score !== undefined) {
+                      setShipment(prev => prev ? { ...prev, compliance_score: json.compliance_score, risk_level: json.risk_level } : null);
+                    }
+                  })
+                  .catch(console.error);
+              }
+            });
+          }
         }
         setShipBusy(false);
       });
@@ -145,7 +162,7 @@ export default function ShipmentDetailPage({
     setFarmBusy(true);
     const { data } = await supabase
       .from('shipment_farmers')
-      .select('id,farmer_name,village,land_area_hectares,gps_latitude,gps_longitude,satellite_status,risk_level,created_at')
+      .select('id,farmer_name,village,land_area_hectares,gps_latitude,gps_longitude,satellite_status,created_at')
       .eq('shipment_id', shipmentId)
       .is('deleted_at', null)
       .order('farmer_name', { ascending: true });
@@ -183,61 +200,23 @@ export default function ShipmentDetailPage({
         return;
       }
       const res = await fetch(
-        process.env.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/ai-compliance-advisor',
+        `/api/shipments/${shipmentId}/analyze`,
         {
           method: 'POST',
           headers: {
             Authorization: 'Bearer ' + session.access_token,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ shipment_id: shipmentId }),
         }
       );
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
       const json = await res.json();
       setAiResult(json as AIResult);
+      setShipment(prev => prev ? { ...prev, compliance_score: json.compliance_score, risk_level: json.risk_level } : null);
     } catch (e: unknown) {
       setAiError(e instanceof Error ? e.message : 'AI analysis failed. Please try again.');
     } finally {
       setAiRunning(false);
-    }
-  }
-
-  // ── Bulk import farmers ─────────────────────────────────────────────────────
-  async function handleImport(csvText: string) {
-    setImportBusy(true);
-    setImportError('');
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        setImportError('Session expired. Please refresh.');
-        return;
-      }
-      const res = await fetch(
-        process.env.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/bulk-import-farmers',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + session.access_token,
-          },
-          body: JSON.stringify({ shipment_id: shipmentId, csv: csvText }),
-        }
-      );
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        setImportError(json.error ?? `Import failed (${res.status})`);
-        return;
-      }
-      setShowImportModal(false);
-      await loadFarmers();
-      await loadShipment();
-      setImportSuccess(`${json.inserted ?? 'Farmers'} imported successfully.`);
-      setTimeout(() => setImportSuccess(''), 5000);
-    } catch (e: unknown) {
-      setImportError(e instanceof Error ? e.message : 'Import failed. Please try again.');
-    } finally {
-      setImportBusy(false);
     }
   }
 
@@ -372,7 +351,7 @@ export default function ShipmentDetailPage({
                   No farmers added yet. Upload a CSV or add manually.
                 </p>
                 <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button onClick={() => setShowImportModal(true)}
+                  <button onClick={() => router.push(`/shipments/import?shipment=${shipmentId}`)}
                     style={{ background: '#1a56db', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 20px', cursor: 'pointer', fontSize: 14, fontWeight: 500, fontFamily: 'inherit' }}>
                     Upload CSV
                   </button>
@@ -568,7 +547,7 @@ export default function ShipmentDetailPage({
                 <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 24px', maxWidth: 360, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.6 }}>
                   Upgrade to Pro to unlock AI-powered EUDR compliance analysis, risk summaries, and actionable recommendations for each shipment.
                 </p>
-                <button onClick={() => router.push('/upgrade')}
+                <button onClick={() => router.push('/plans')}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 28px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 14px rgba(26,86,219,0.35)' }}>
                   Upgrade to Pro →
                 </button>
@@ -593,24 +572,6 @@ export default function ShipmentDetailPage({
 
       </div>
 
-      {/* ── Success toast ─────────────────────────────────────────────────────── */}
-      {importSuccess && (
-        <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: '#dcfce7', border: '1px solid #bbf7d0', color: '#15803d', fontSize: 13, fontWeight: 600, padding: '12px 24px', borderRadius: 10, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', zIndex: 100, fontFamily: 'inherit' }}>
-          {importSuccess}
-        </div>
-      )}
-
-      {/* ── Import CSV modal ──────────────────────────────────────────────────── */}
-      {showImportModal && (
-        <ImportModal
-          onClose={() => { setShowImportModal(false); setImportError(''); }}
-          onImport={handleImport}
-          busy={importBusy}
-          error={importError}
-        />
-      )}
-
-      {/* ── Responsive CSS ────────────────────────────────────────────────────── */}
       <style>{`
         @keyframes nx-spin    { to { transform: rotate(360deg); } }
         @keyframes nx-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
@@ -647,60 +608,5 @@ export default function ShipmentDetailPage({
 function AiSpinner() {
   return (
     <div style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', flexShrink: 0 }} />
-  );
-}
-
-function ImportModal({
-  onClose, onImport, busy, error,
-}: {
-  onClose: () => void;
-  onImport: (csv: string) => void;
-  busy: boolean;
-  error: string;
-}) {
-  const [csvText, setCsvText] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => setCsvText((ev.target?.result as string) ?? '');
-    reader.readAsText(file);
-  }
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 20 }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: '28px 28px 24px', width: '100%', maxWidth: 480, boxShadow: '0 20px 60px rgba(15,23,42,0.18)', fontFamily: "'Inter',system-ui,sans-serif" }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0 }}>Import Farmers from CSV</h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: '#94a3b8', lineHeight: 1 }}>×</button>
-        </div>
-        <p style={{ fontSize: 12, color: '#64748b', margin: '0 0 16px', lineHeight: 1.6 }}>
-          CSV must include a header row with columns: <strong>farmer_name</strong>, village, land_area_hectares, gps_latitude, gps_longitude.
-        </p>
-        <div style={{ border: '2px dashed #e2e8f0', borderRadius: 10, padding: '20px', textAlign: 'center', marginBottom: 14, cursor: 'pointer' }}
-          onClick={() => fileRef.current?.click()}>
-          <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={handleFile} />
-          <p style={{ fontSize: 13, color: '#475569', margin: 0 }}>
-            {csvText ? '✓ File loaded — ready to import' : 'Click to select a CSV file'}
-          </p>
-        </div>
-        {error && (
-          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#b91c1c', marginBottom: 14 }}>
-            {error}
-          </div>
-        )}
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button onClick={onClose} style={{ padding: '9px 18px', background: '#f1f5f9', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#475569', cursor: 'pointer', fontFamily: 'inherit' }}>
-            Cancel
-          </button>
-          <button onClick={() => csvText && onImport(csvText)} disabled={!csvText || busy}
-            style={{ padding: '9px 18px', background: !csvText || busy ? '#94a3b8' : '#1a56db', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#fff', cursor: !csvText || busy ? 'not-allowed' : 'pointer', fontFamily: 'inherit', minWidth: 90 }}>
-            {busy ? 'Importing…' : 'Import'}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

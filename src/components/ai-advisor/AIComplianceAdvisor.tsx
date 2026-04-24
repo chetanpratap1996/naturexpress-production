@@ -55,14 +55,13 @@ export default function AIComplianceAdvisor({ shipmentId }: { shipmentId: string
       if (!session) throw new Error('Not authenticated')
 
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/ai-compliance-advisor`,
+        `/api/shipments/${shipmentId}/analyze`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${session.access_token}`,
           },
-          body: JSON.stringify({ shipment_id: shipmentId }),
         }
       )
 

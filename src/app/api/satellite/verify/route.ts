@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { analyzeAndScoreShipment } from '@/lib/shipmentScorer';
 
 // Allow up to 5 minutes for batch satellite checks
 export const maxDuration = 300;
@@ -177,7 +178,7 @@ export async function POST(request: Request) {
   // Fetch farmer coordinates from DB (only fetch rows belonging to this user, prevents tampering)
   const { data: farmers, error: fetchErr } = await supabase
     .from('shipment_farmers')
-    .select('id, gps_latitude, gps_longitude')
+    .select('id, shipment_id, gps_latitude, gps_longitude')
     .eq('user_id', userId)
     .in('id', farmerIds)
     .is('deleted_at', null);
@@ -246,6 +247,17 @@ export async function POST(request: Request) {
       error: 'Failed to update satellite statuses. Database error or invalid permissions.', 
       details: errors 
     }, { status: 500 });
+  }
+
+  // Re-score affected shipments
+  const uniqueShipmentIds = Array.from(new Set(farmers.map((f: any) => f.shipment_id).filter(Boolean)));
+  for (const shipmentId of uniqueShipmentIds) {
+    try {
+      await analyzeAndScoreShipment(shipmentId, userId);
+      console.log(`[satellite/verify] Re-scored shipment ${shipmentId}`);
+    } catch (scoreErr) {
+      console.error(`[satellite/verify] Failed to re-score shipment ${shipmentId}:`, scoreErr);
+    }
   }
 
   return NextResponse.json({

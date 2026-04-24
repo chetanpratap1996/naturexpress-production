@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
-import PlanGate from '@/components/PlanGate';
 import * as XLSX from 'xlsx';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -22,9 +21,9 @@ const DB_COLS = [
   { key: 'village',           label: 'Village',           required: false },
   { key: 'district',          label: 'District',          required: false },
   { key: 'state',             label: 'State',             required: false },
-  { key: 'gps_latitude',      label: 'GPS Latitude',      required: false },
-  { key: 'gps_longitude',     label: 'GPS Longitude',     required: false },
-  { key: 'land_area_hectares',label: 'Land Area (ha)',    required: false },
+  { key: 'gps_latitude',      label: 'GPS Latitude',      required: true  },
+  { key: 'gps_longitude',     label: 'GPS Longitude',     required: true  },
+  { key: 'land_area_hectares',label: 'Land Area (ha)',    required: true  },
   { key: 'crop_type',         label: 'Crop Type',         required: false },
   { key: 'certification',     label: 'Certification',     required: false },
 ] as const;
@@ -85,10 +84,15 @@ function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
   if (!get('farmer_name')) errors.push('Farmer name required');
   const lat = get('gps_latitude');
   const lon = get('gps_longitude');
-  if (lat && (isNaN(Number(lat)) || Number(lat) < -90 || Number(lat) > 90)) errors.push('Invalid latitude');
-  if (lon && (isNaN(Number(lon)) || Number(lon) < -180 || Number(lon) > 180)) errors.push('Invalid longitude');
+  if (!lat) errors.push('Latitude required');
+  else if (isNaN(Number(lat)) || Number(lat) < -90 || Number(lat) > 90) errors.push('Invalid latitude');
+  
+  if (!lon) errors.push('Longitude required');
+  else if (isNaN(Number(lon)) || Number(lon) < -180 || Number(lon) > 180) errors.push('Invalid longitude');
+  
   const area = get('land_area_hectares');
-  if (area && isNaN(Number(area))) errors.push('Area must be a number');
+  if (!area) errors.push('Land area required');
+  else if (isNaN(Number(area))) errors.push('Area must be a number');
   return {
     farmer_name: get('farmer_name'), village: get('village'), district: get('district'),
     state: get('state'), gps_latitude: get('gps_latitude'), gps_longitude: get('gps_longitude'),
@@ -102,6 +106,14 @@ function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
 const STEPS = ['Upload Excel', 'Map Columns', 'Preview & Validate', 'Import'];
 
 export default function ImportFarmersPage() {
+  return (
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /></div>}>
+      <ImportFarmersContent />
+    </Suspense>
+  );
+}
+
+function ImportFarmersContent() {
   const router = useRouter();
   const { user, loading } = useApp();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -127,6 +139,9 @@ export default function ImportFarmersPage() {
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
 
+  const searchParams = useSearchParams();
+  const defaultShipment = searchParams.get('shipment');
+
   // Check plan allows bulk import
   useEffect(() => {
     if (!user?.id) return;
@@ -138,10 +153,16 @@ export default function ImportFarmersPage() {
       // Load user's shipments
       const { data: sh } = await supabase.from('shipments').select('id,shipment_name').eq('user_id', uid).is('deleted_at', null).order('created_at', { ascending: false });
       setShipments(sh ?? []);
-      if (sh && sh.length > 0) setShipmentId(sh[0].id);
+      if (sh && sh.length > 0) {
+        if (defaultShipment && sh.find(s => s.id === defaultShipment)) {
+          setShipmentId(defaultShipment);
+        } else {
+          setShipmentId(sh[0].id);
+        }
+      }
       setCheckingPlan(false);
     })();
-  }, [user?.id, user?.plan]);
+  }, [user?.id, user?.plan, defaultShipment]);
 
   function processFile(file: File) {
     if (!file.name.endsWith('.xlsx')) { alert('Please upload a .xlsx file.'); return; }
@@ -197,6 +218,20 @@ export default function ImportFarmersPage() {
     if (valid.length === 0) { setImportError('No valid rows to import.'); setImporting(false); return; }
 
     try {
+      // ── Limit Check ─────────────────────────────────────────────────────────
+      const [{ count: currentFarmers }, { data: limits }] = await Promise.all([
+        supabase.from('shipment_farmers').select('id', { count: 'exact', head: true }).eq('user_id', uid).is('deleted_at', null),
+        supabase.from('plan_limits').select('max_farmers_total').eq('plan', user.plan ?? 'Free').single()
+      ]);
+
+      const maxFarmers = limits?.max_farmers_total ?? 50;
+      const current = currentFarmers ?? 0;
+
+      if (current + valid.length > maxFarmers) {
+        const remaining = Math.max(0, maxFarmers - current);
+        throw new Error(`Plan limit reached! Your plan allows up to ${maxFarmers.toLocaleString()} farmers total. You currently have ${current} farmers, so you can only import ${remaining} more. Please upgrade your plan for higher limits.`);
+      }
+
       const BATCH = 50;
       let imported = 0;
       const insertedIds: string[] = [];
@@ -226,6 +261,14 @@ export default function ImportFarmersPage() {
         (inserted ?? []).forEach((row: { id: string }) => insertedIds.push(row.id));
         imported += chunk.length;
         setProgress(Math.round((imported / valid.length) * 100));
+      }
+
+      // Update the shipment's farmer count and total land area
+      const { data: sf } = await supabase.from('shipment_farmers').select('id,land_area_hectares').eq('shipment_id', shipmentId).is('deleted_at', null);
+      if (sf) {
+         const newCount = sf.length;
+         const totalArea = sf.reduce((sum, f) => sum + (Number(f.land_area_hectares) || 0), 0);
+         await supabase.from('shipments').update({ farmer_count: newCount, total_land_area: totalArea }).eq('id', shipmentId);
       }
 
       await supabase.from('audit_log').insert({
@@ -305,7 +348,7 @@ export default function ImportFarmersPage() {
             <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Checking plan access…</p>
           </div>
         ) : (
-          <PlanGate allowed={planAllows} feature="Bulk Excel Import" description="Import hundreds of farmers at once with GPS coordinates and plot data." requiredPlan="Basic">
+          <>
 
             {/* ── Step 0: Upload ───────────────────────────────────── */}
             {step === 0 && (
@@ -490,7 +533,7 @@ export default function ImportFarmersPage() {
               </div>
             )}
 
-          </PlanGate>
+          </>
         )}
       </div>
 

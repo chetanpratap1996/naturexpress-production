@@ -154,7 +154,7 @@ export default function Navbar() {
       <div style={{ padding: '16px 12px', borderTop: `1px solid ${S.border}` }}>
         {user.plan === 'Free' && (
           <button
-            onClick={() => { router.push('/upgrade'); setOpen(false); }}
+            onClick={() => { router.push('/plans'); setOpen(false); }}
             style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'linear-gradient(135deg, #1a56db, #3b82f6)', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', marginBottom: 6, boxShadow: '0 2px 10px rgba(26,86,219,0.35)' }}
           >
             <Icon.Rocket /> Upgrade plan

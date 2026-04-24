@@ -236,7 +236,7 @@ export default function UploadFarmersPage() {
             {[
               { tip: 'GPS coordinates', detail: 'Include GPS latitude/longitude for satellite deforestation checks. Without them, plots cannot be verified.' },
               { tip: 'Template format', detail: 'Download our template to ensure column names match exactly. Smart mapping handles common variations.' },
-              { tip: 'Batch size', detail: 'Import up to 5,000 farmers per upload (Pro plan). Free plan supports 50 farmers total.' },
+              { tip: 'Batch size', detail: 'Import bulk farmers at once. Your maximum batch size and total farmers depend on your current plan limits.' },
             ].map((t, i) => (
               <div key={i} style={{ display: 'flex', gap: 10 }}>
                 <div style={{ width: 22, height: 22, borderRadius: '50%', background: 'rgba(26,86,219,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>

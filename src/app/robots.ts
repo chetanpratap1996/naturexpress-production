@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
           '/api/',
           '/auth/',
           '/supplier-portal',
-          '/upgrade',
+          '/plans',
           '/plans',
           '/satellite',
           '/documents',

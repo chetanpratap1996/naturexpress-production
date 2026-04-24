@@ -135,7 +135,7 @@ export default function TeamPage() {
             <div>
               <p style={{ fontSize: 14, fontWeight: 700, color: '#92400e', margin: '0 0 4px' }}>Team access requires Pro plan</p>
               <p style={{ fontSize: 13, color: '#b45309', margin: '0 0 12px', lineHeight: 1.5 }}>Upgrade to Pro to invite team members and collaborate on shipments.</p>
-              <button onClick={() => router.push('/upgrade')}
+              <button onClick={() => router.push('/plans')}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: 'linear-gradient(135deg,#d97706,#f59e0b)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(217,119,6,0.3)' }}>
                 Upgrade to Pro →
               </button>

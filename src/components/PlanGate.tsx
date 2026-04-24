@@ -32,7 +32,7 @@ const RocketIcon = () => (
 
 /**
  * Wraps a feature section. If `allowed` is false, renders a blurred preview
- * with a lock overlay that routes to /upgrade.
+ * with a lock overlay that routes to /plans.
  */
 export default function PlanGate({ allowed, feature, description, requiredPlan = 'Pro', children }: Props) {
   const router = useRouter();
@@ -66,12 +66,12 @@ export default function PlanGate({ allowed, feature, description, requiredPlan =
         </p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button
-            onClick={() => router.push('/upgrade')}
+            onClick={() => router.push('/plans')}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 22px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 3px 14px rgba(26,86,219,0.4)' }}>
             <RocketIcon /> Upgrade to {requiredPlan} →
           </button>
           <button
-            onClick={() => router.push('/upgrade')}
+            onClick={() => router.push('/plans')}
             style={{ padding: '10px 18px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#1a56db', cursor: 'pointer', fontFamily: 'inherit' }}>
             View all plans
           </button>

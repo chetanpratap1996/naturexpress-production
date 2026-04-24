@@ -259,14 +259,13 @@ export default function DashboardPage() {
   const isZeroState = !busy && stats.totalFarmers === 0 && stats.totalShipments === 0;
 
   useEffect(() => {
-    if (!loading && user && isZeroState && !busy && !localStorage.getItem('nx_tour_done')) {
+    if (!loading && user && !busy && !localStorage.getItem('nx_tour_done')) {
       const driverObj = driver({
         showProgress: true,
         steps: [
           { element: '#nx-dashboard-header', popover: { title: 'Welcome to NatureXpress!', description: 'Let’s get your coffee exports EUDR compliant.', side: 'bottom', align: 'start' } },
           { element: '#nx-upload-btn', popover: { title: '1. Upload Farmers', description: 'Start by uploading your farmer list and their GPS polygons using our CSV template.', side: 'bottom', align: 'end' } },
           { element: '#nx-tour-supplier-btn', popover: { title: 'Invite Field Staff', description: 'Need your local team to collect GPS data? Invite them to the Supplier Portal.', side: 'right', align: 'start' } },
-          { element: '#nx-tour-demo-vid', popover: { title: 'Watch the Demo', description: 'See how you can generate your first TRACES NT statement in under 60 seconds.', side: 'top', align: 'start' } },
         ],
         onDestroyStarted: () => {
           localStorage.setItem('nx_tour_done', 'true');
@@ -275,7 +274,7 @@ export default function DashboardPage() {
       });
       setTimeout(() => driverObj.drive(), 500);
     }
-  }, [loading, user, isZeroState, busy]);
+  }, [loading, user, busy]);
 
   if (!loading && user && user.onboarded === false) return <OnboardingWizard />;
   if (loading || !user) return (
@@ -328,26 +327,7 @@ export default function DashboardPage() {
 
       <div id="nx-main-pad" style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-        {isZeroState ? (
-          <div style={{ ...animBase, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', borderRadius: 16, border: '1px solid #e4eaf4', padding: '60px 20px', textAlign: 'center', minHeight: '60vh', boxShadow: '0 4px 14px rgba(15,23,42,0.03)' }}>
-            <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-              <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#1a56db" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-            </div>
-            <h2 style={{ margin: '0 0 10px', fontSize: 24, fontWeight: 800, color: '#0f172a' }}>Welcome to NatureXpress!</h2>
-            <p style={{ margin: '0 0 30px', fontSize: 14, color: '#64748b', maxWidth: 460, lineHeight: 1.6 }}>To start generating your EUDR-compliant Due Diligence Statements, upload your first list of farmers and their GPS polygons.</p>
-            
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button onClick={() => router.push('/farmers/upload')} style={{ background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 14px rgba(26,86,219,0.3)', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'inherit' }}>
-                <PlusIcon /> Upload your first CSV
-              </button>
-              <button id="nx-tour-demo-vid" onClick={() => window.open('https://youtube.com', '_blank')} style={{ background: '#fff', color: '#0f172a', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'inherit' }}>
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3" /></svg>
-                Watch 1-minute Demo
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
+        <>
             {/* ══ 1. HERO BANNER ════════════════════════════════════════ */}
         <div style={{ ...animBase, animationDelay: '0.05s', background: 'linear-gradient(110deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%)', borderRadius: 16, padding: '24px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap', boxShadow: '0 8px 32px rgba(29,78,216,0.18)', position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', right: 260, top: -50, width: 160, height: 160, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.05)', pointerEvents: 'none' }} />
@@ -688,7 +668,6 @@ export default function DashboardPage() {
         </div>
 
           </>
-        )}
       </div>
 
       {/* ══ ENTERPRISE RESPONSIVE CSS — 5 breakpoints ═══════════ */}
