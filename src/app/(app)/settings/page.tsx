@@ -67,6 +67,7 @@ export default function SettingsPage() {
     company_state:   '',
     company_pincode: '',
     company_gstin:   '',
+    company_eori:    '',
   });
 
   useEffect(() => {
@@ -78,7 +79,7 @@ export default function SettingsPage() {
     const uid = user.id;
     const { data } = await supabase
       .from('users')
-      .select('company_name,contact_person,company_phone,company_city,company_state,company_pincode,company_gstin,logo_url')
+      .select('company_name,contact_person,company_phone,company_city,company_state,company_pincode,company_gstin,company_eori,logo_url')
       .eq('id', uid)
       .single();
     if (data) {
@@ -90,6 +91,7 @@ export default function SettingsPage() {
         company_state:   data.company_state   ?? '',
         company_pincode: data.company_pincode ?? '',
         company_gstin:   data.company_gstin   ?? '',
+        company_eori:    data.company_eori    ?? '',
       });
       if (data.logo_url) setLogoPreview(data.logo_url);
     }
@@ -280,6 +282,19 @@ export default function SettingsPage() {
                         onChange={e => setForm(p => ({ ...p, company_gstin: e.target.value.toUpperCase() }))}
                         onFocus={focusIn} onBlur={focusOut} />
                     </div>
+                  </div>
+
+                  {/* EORI Number — required for EU TRACES NT */}
+                  <div style={{ background: '#eff6ff', border: '1.5px solid #bfdbfe', borderRadius: 12, padding: '16px 18px' }}>
+                    <label style={{ ...lbl, color: '#1d4ed8' }}>EORI Number <span style={{ color: '#ef4444' }}>*</span> <span style={{ fontSize: 10, fontWeight: 500, color: '#3b82f6', textTransform: 'none', letterSpacing: 0 }}>Required for EU TRACES NT</span></label>
+                    <input style={{ ...inp, fontFamily: 'monospace', background: '#fff', borderColor: '#bfdbfe' }} placeholder="IN1234567890123"
+                      value={form.company_eori}
+                      onChange={e => setForm(p => ({ ...p, company_eori: e.target.value.toUpperCase() }))}
+                      onFocus={focusIn} onBlur={focusOut} />
+                    <p style={{ fontSize: 11, color: '#3b82f6', margin: '6px 0 0', lineHeight: 1.5 }}>
+                      Economic Operators Registration and Identification number. Required by the EU to submit Due Diligence Statements on the TRACES NT portal.
+                      <a href="https://taxation-customs.ec.europa.eu/customs-4/customs-procedures-import-and-export-0/customs-procedures/economic-operators-registration-and-identification-number-eori_en" target="_blank" rel="noopener" style={{ color: '#1a56db', fontWeight: 600, marginLeft: 4 }}>Learn more →</a>
+                    </p>
                   </div>
 
                   <div>

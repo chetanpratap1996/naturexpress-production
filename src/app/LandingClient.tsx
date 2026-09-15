@@ -585,7 +585,7 @@ export default function LandingClient() {
       <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
 
       {/* FULL-PAGE HERO VIDEO BACKGROUND */}
-      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '115vh', zIndex: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0, overflow: 'hidden', pointerEvents: 'none' }}>
         <video
           autoPlay
           loop
@@ -700,7 +700,7 @@ export default function LandingClient() {
       {/* ══════════════════════════════════════════════════════
           HERO — full viewport, dark bg, motion animations
       ══════════════════════════════════════════════════════ */}
-      <section className="relative w-full flex items-center justify-center overflow-hidden" style={{ minHeight: '100vh', marginTop: -104, paddingTop: 48 }}>
+      <section className="relative w-full flex items-center justify-center" style={{ minHeight: '100vh', marginTop: -104, paddingTop: 104, paddingBottom: 48, position: 'relative' }}>
 
         {/* Floating Micro Tags on Hero */}
         <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden hidden md:block">
@@ -727,10 +727,10 @@ export default function LandingClient() {
         </div>
 
         {/* Content Container */}
-        <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row gap-12 py-16 items-center pointer-events-none">
+        <div className="relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row gap-12 py-16 items-center">
 
           {/* ── Left side: Text Content ── */}
-          <div className="nx-hero-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', pointerEvents: 'auto', flex: 1, width: '100%', position: 'relative', minWidth: 0 }}>
+          <div className="nx-hero-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, width: '100%', position: 'relative', minWidth: 0 }}>
 
             {/* H1 Headline & Badge */}
             <h1 className="nx-hero-h1" style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(2.4rem,4vw,4.2rem)', maxWidth: 600, lineHeight: 1.05, fontWeight: 900, letterSpacing: '-0.025em', margin: '0 0 24px 0', color: '#fff', textShadow: '0 25px 50px rgba(0,0,0,0.25)' }}>

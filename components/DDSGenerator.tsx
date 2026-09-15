@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { DDSRequestData, ExporterFormData } from '@/types';
-import { generateTracesXML } from '@/lib/geminiService';
+import { generateTracesXML } from '@/lib/tracesXMLGenerator';
 import { Bot, FileCode, CheckCircle, ArrowRight, Loader2, Download, Copy, ArrowLeft } from 'lucide-react';
 
 interface Props {
@@ -45,13 +45,28 @@ const DDSGenerator: React.FC<Props> = ({ formData, companyName, onBack }) => {
     setIsGenerating(true);
     
     try {
-      const xml = await generateTracesXML(formData, requestData, companyName);
+      const xml = generateTracesXML({
+        companyName: formData?.companyName || companyName,
+        companyAddress: formData?.exportCountry || 'India',
+        productType: formData?.productType || 'Relevant commodity',
+        hsCode: requestData.hsCode,
+        netMass: requestData.netMassKg,
+        originCountry: formData?.exportCountry || 'IN',
+        dateOfProduction: new Date().toISOString().split('T')[0],
+        referenceNumber: generateRefNumber(),
+        invoiceNumber: requestData.invoiceNumber || undefined,
+        buyerName: requestData.buyerName,
+        buyerAddress: requestData.buyerAddress || undefined,
+        buyerCountry: requestData.buyerCountry || undefined,
+        operatorEORI: requestData.buyerEORI || undefined,
+        farmers: [],
+      });
       setXmlOutput(xml);
       setTracesRef(generateRefNumber());
       setStep(2);
     } catch (error) {
       console.error('Error generating TRACES XML:', error);
-      alert('Failed to generate XML. Please check your API configuration.');
+      alert('Failed to generate XML. Please try again.');
     } finally {
       setIsGenerating(false);
     }
