@@ -13,7 +13,7 @@ import 'driver.js/dist/driver.css';
 interface Stats {
   totalShipments: number; totalFarmers: number; compliantFarmers: number;
   pendingFarmers: number; riskFarmers: number; failedFarmers: number;
-  totalDDS: number; totalLandHa: number;
+  totalDDS: number; submittedDDS: number; totalLandHa: number;
 }
 
 // ─── Icon components (named color props — avoids TS errors) ──────────────────
@@ -198,7 +198,7 @@ function UserMenu({ companyName, email, plan, planBg, planFg, onLogout, router }
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading, shipments, logout } = useApp();
-  const [stats, setStats] = useState<Stats>({ totalShipments: 0, totalFarmers: 0, compliantFarmers: 0, pendingFarmers: 0, riskFarmers: 0, failedFarmers: 0, totalDDS: 0, totalLandHa: 0 });
+  const [stats, setStats] = useState<Stats>({ totalShipments: 0, totalFarmers: 0, compliantFarmers: 0, pendingFarmers: 0, riskFarmers: 0, failedFarmers: 0, totalDDS: 0, submittedDDS: 0, totalLandHa: 0 });
   const [recent, setRecent] = useState<Shipment[]>([]);
   const [weekTrend, setWeekTrend] = useState<number[]>(Array(7).fill(0));
   const [monthly, setMonthly] = useState<{ label: string; value: number }[]>([]);
@@ -212,12 +212,14 @@ export default function DashboardPage() {
     try {
       const [fRes, dRes, sRes, allS, limRes] = await Promise.all([
         supabase.from('shipment_farmers').select('satellite_status,land_area_hectares').eq('user_id', user.id).is('deleted_at', null),
-        supabase.from('dds_submissions').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('deleted_at', null),
+        supabase.from('dds_submissions').select('id,status').eq('user_id', user.id).is('deleted_at', null),
         supabase.from('shipments').select('*').eq('user_id', user.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(6),
         supabase.from('shipments').select('created_at').eq('user_id', user.id).is('deleted_at', null),
         supabase.from('plan_limits').select('max_shipments,max_farmers_total,max_satellite_checks,max_dds').eq('plan', user.plan ?? 'Free').single(),
       ]);
       const f = fRes.data ?? [];
+      const ddsRows = dRes.data ?? [];
+      const submittedDDS = ddsRows.filter(d => d.status === 'submitted' || d.status === 'approved').length;
       setStats({
         totalShipments: shipments.length,
         totalFarmers: f.length,
@@ -225,7 +227,8 @@ export default function DashboardPage() {
         pendingFarmers: f.filter(x => x.satellite_status === 'pending').length,
         riskFarmers: f.filter(x => x.satellite_status === 'risk').length,
         failedFarmers: f.filter(x => x.satellite_status === 'failed').length,
-        totalDDS: dRes.count ?? 0,
+        totalDDS: ddsRows.length,
+        submittedDDS,
         totalLandHa: Math.round(f.reduce((s, x) => s + (Number(x.land_area_hectares) || 0), 0) * 10) / 10,
       });
       setRecent((sRes.data ?? []) as Shipment[]);
@@ -234,10 +237,13 @@ export default function DashboardPage() {
       (allS.data ?? []).forEach(s => { const d = Math.floor((now - new Date(s.created_at).getTime()) / 86400000); if (d < 7) trend[6 - d]++; });
       setWeekTrend(trend);
       const ML = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const cm = new Date().getMonth();
+      const shipDates = (allS.data ?? []).map(s => new Date(s.created_at)).sort((a, b) => b.getTime() - a.getTime());
+      const anchor = shipDates.length > 0 && (Date.now() - shipDates[0].getTime()) > 150 * 86400000 ? shipDates[0] : new Date();
+      const cm = anchor.getMonth();
+      const cy = anchor.getFullYear();
       const m: Record<string, number> = {};
       for (let i = 5; i >= 0; i--) m[ML[(cm - i + 12) % 12]] = 0;
-      (allS.data ?? []).forEach(s => { const d = new Date(s.created_at); const diff = (new Date().getFullYear() - d.getFullYear()) * 12 + new Date().getMonth() - d.getMonth(); if (diff >= 0 && diff < 6) { const lbl = ML[d.getMonth()]; if (lbl in m) m[lbl]++; } });
+      shipDates.forEach(d => { const diff = (cy - d.getFullYear()) * 12 + cm - d.getMonth(); if (diff >= 0 && diff < 6) { const lbl = ML[d.getMonth()]; if (lbl in m) m[lbl]++; } });
       setMonthly(Object.entries(m).map(([label, value]) => ({ label, value })));
       if (limRes.data) {
         setLim({ ms: limRes.data.max_shipments, mf: limRes.data.max_farmers_total, msat: limRes.data.max_satellite_checks, mdds: limRes.data.max_dds });
@@ -251,11 +257,12 @@ export default function DashboardPage() {
   useEffect(() => { load(); }, [load]);
 
   const compliancePct = useMemo(() => stats.totalFarmers > 0 ? Math.round((stats.compliantFarmers / stats.totalFarmers) * 100) : 0, [stats.totalFarmers, stats.compliantFarmers]);
-  const daysToDeadline = useMemo(() => Math.ceil((new Date('2025-12-30').getTime() - Date.now()) / 86400000), []);
+  const daysToDeadline = useMemo(() => Math.ceil((new Date('2026-12-30').getTime() - Date.now()) / 86400000), []);
   const deadlinePassed = daysToDeadline <= 0;
   const eudrActive = deadlinePassed;
   const urgent = !deadlinePassed && daysToDeadline < 90;
   const needsAction = useMemo(() => recent.filter(s => s.status === 'draft').length, [recent]);
+  const shipmentsReady = useMemo(() => recent.length > 0 && recent.every(s => (s.compliance_score ?? 0) >= 80), [recent]);
   const isZeroState = !busy && stats.totalFarmers === 0 && stats.totalShipments === 0;
 
   useEffect(() => {
@@ -328,63 +335,36 @@ export default function DashboardPage() {
       <div id="nx-main-pad" style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
 
         <>
-            {/* ══ 1. HERO BANNER ════════════════════════════════════════ */}
-        <div style={{ ...animBase, animationDelay: '0.05s', background: 'linear-gradient(110deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%)', borderRadius: 16, padding: '24px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap', boxShadow: '0 8px 32px rgba(29,78,216,0.18)', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', right: 260, top: -50, width: 160, height: 160, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.05)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', right: 210, top: -80, width: 240, height: 240, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
-          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-            <p style={{ margin: '0 0 3px', fontSize: 11, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>
-              {compliancePct === 100 && stats.totalFarmers > 0 ? '✓ Fully Compliant' : needsAction > 0 ? `${needsAction} shipment${needsAction > 1 ? 's' : ''} need DDS filing` : 'Welcome'}
-            </p>
-            <h2 id="nx-hero-h" style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>
-              {compliancePct === 100 && stats.totalFarmers > 0 ? 'Ready for EU filing' : stats.totalFarmers === 0 ? 'Add farmers to begin compliance tracking' : `${stats.compliantFarmers} of ${stats.totalFarmers} farmers satellite-verified`}
-            </h2>
-            <p style={{ margin: 0, fontSize: 13, color: '#93c5fd' }}>
-              {eudrActive ? 'EUDR enforcement is now active — all EU shipments require a valid DDS' : urgent ? `⚠️ ${daysToDeadline} days to enforcement — act now` : `EUDR enforcement: Dec 30, 2025 · ${daysToDeadline} days remaining`}
-            </p>
+            {/* ══ 1. ENTERPRISE STATUS BAR ═══════════════════════════════ */}
+        <div style={{ ...C, ...animBase, animationDelay: '0.05s', padding: '16px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+            <span style={{
+              width: 10, height: 10, borderRadius: '50%', flexShrink: 0,
+              background: compliancePct === 100 && shipmentsReady ? '#22c55e' : '#f59e0b',
+              boxShadow: compliancePct === 100 && shipmentsReady ? '0 0 0 4px #dcfce7' : '0 0 0 4px #fef3c7',
+            }} />
+            <div>
+              <h2 id="nx-hero-h" style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
+                {compliancePct === 100 && stats.totalFarmers > 0 && shipmentsReady
+                  ? 'All shipments verified and ready for EU customs'
+                  : stats.totalFarmers === 0
+                    ? 'Import farm plots to start automated verification'
+                    : `${stats.compliantFarmers}/${stats.totalFarmers} farms verified · ${needsAction} draft shipment${needsAction !== 1 ? 's' : ''} need review`}
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12, color: '#64748b' }}>
+                EU enforcement deadline: Dec 30, 2026 ({daysToDeadline > 0 ? `${daysToDeadline} days left` : 'Active'})
+              </p>
+            </div>
           </div>
-          <div id="nx-hero-tiles" style={{ display: 'flex', gap: 10, position: 'relative', flexShrink: 0 }}>
-            {[
-              { label: 'EUDR Status', val: eudrActive ? 'Active' : `${daysToDeadline}d`, color: eudrActive ? '#4ade80' : urgent ? '#fbbf24' : '#4ade80', border: eudrActive ? 'rgba(74,222,128,0.4)' : urgent ? 'rgba(251,191,36,0.35)' : 'rgba(74,222,128,0.25)', sub: eudrActive ? 'Enforcement live' : 'to deadline' },
-              { label: 'Compliance', val: `${compliancePct}%`, color: compliancePct === 100 ? '#4ade80' : compliancePct >= 70 ? '#fbbf24' : '#f87171', border: compliancePct === 100 ? 'rgba(74,222,128,0.3)' : 'rgba(255,255,255,0.15)', sub: `${stats.totalFarmers} farmers` },
-            ].map(tile => (
-              <div key={tile.label} style={{ background: 'rgba(255,255,255,0.08)', border: `1px solid ${tile.border}`, borderRadius: 12, padding: '12px 18px', textAlign: 'center', minWidth: 92, backdropFilter: 'blur(8px)' }}>
-                <p style={{ margin: '0 0 2px', fontSize: 10, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{tile.label}</p>
-                <p style={{ margin: '0 0 2px', fontSize: 22, fontWeight: 800, color: tile.color, lineHeight: 1 }}>{tile.val}</p>
-                <p style={{ margin: 0, fontSize: 9, color: '#93c5fd' }}>{tile.sub}</p>
-              </div>
-            ))}
-            <button onClick={() => router.push('/dds/new')}
-              style={{ background: '#fff', color: '#1a56db', border: 'none', borderRadius: 10, padding: '0 20px', fontWeight: 700, fontSize: 13, cursor: 'pointer', boxShadow: '0 2px 16px rgba(0,0,0,0.18)', minWidth: 110, transition: 'all 0.15s', fontFamily: 'inherit' }}
-              onMouseEnter={e => { (e.currentTarget).style.background = '#eff6ff'; }}
-              onMouseLeave={e => { (e.currentTarget).style.background = '#fff'; }}>
-              Generate DDS
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button onClick={() => router.push('/shipments/list')}
+              style={{ background: '#f8fafc', color: '#334155', border: '1px solid #e2e8f0', borderRadius: 9, padding: '8px 14px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
+              Review Shipments
             </button>
-          </div>
-        </div>
-
-        {/* ══ 2. WORKFLOW STEPPER ═══════════════════════════════════ */}
-        <div style={{ ...C, ...animBase, animationDelay: '0.1s', padding: '22px 36px', overflowX: 'auto' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', minWidth: 380 }}>
-            {[
-              { label: 'Farmers', sub: `${stats.totalFarmers} registered`, done: stats.totalFarmers > 0, href: '/farmers' },
-              { label: 'Satellite', sub: `${stats.compliantFarmers} verified`, done: stats.compliantFarmers > 0, href: '/farmers' },
-              { label: 'Shipments', sub: `${stats.totalShipments} active`, done: stats.totalShipments > 0, href: '/shipments/list' },
-              { label: 'DDS Filed', sub: `${stats.totalDDS} submitted`, done: stats.totalDDS > 0, href: '/dds' },
-            ].map((step, i, arr) => (
-              <div key={step.label} style={{ display: 'flex', alignItems: 'center', flex: i < arr.length - 1 ? 1 : 'none' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7, flexShrink: 0, cursor: 'pointer' }} onClick={() => router.push(step.href)}>
-                  <div style={{ width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: step.done ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : '#f8fafc', border: step.done ? 'none' : '2px solid #e4eaf4', color: step.done ? '#fff' : '#94a3b8', boxShadow: step.done ? '0 2px 10px rgba(26,86,219,0.28)' : 'none', transition: 'all 0.3s' }}>
-                    {step.done ? <CheckIcon color="#fff" /> : <span style={{ fontSize: 12, fontWeight: 700 }}>{i + 1}</span>}
-                  </div>
-                  <div style={{ textAlign: 'center' }}>
-                    <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: step.done ? '#0f172a' : '#94a3b8' }}>{step.label}</p>
-                    <p style={{ margin: 0, fontSize: 10, color: step.done ? '#1a56db' : '#cbd5e1', fontWeight: step.done ? 600 : 400 }}>{step.sub}</p>
-                  </div>
-                </div>
-                {i < arr.length - 1 && <div style={{ flex: 1, height: 2, margin: '0 10px', marginBottom: 38, background: step.done ? 'linear-gradient(90deg,#3b82f6,#e4eaf4)' : '#e4eaf4', borderRadius: 1 }} />}
-              </div>
-            ))}
+            <button onClick={() => router.push('/dds/new')}
+              style={{ background: '#0f172a', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
+              New EU Filing →
+            </button>
           </div>
         </div>
 
@@ -392,9 +372,9 @@ export default function DashboardPage() {
         <div id="nx-kpi-grid" style={{ ...animBase, animationDelay: '0.15s', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
           {[
             { label: 'Total Shipments', numVal: stats.totalShipments, sub: 'Active exports', IconEl: <ShipIcon />, accent: '#eff6ff', trend: weekTrend, trendColor: '#1a56db', href: '/shipments/list' },
-            { label: 'Farmers', numVal: stats.totalFarmers, sub: `${stats.totalLandHa} ha land area`, IconEl: <LeafIcon />, accent: '#f0fdf4', trend: [], trendColor: '#16a34a', href: '/farmers' },
-            { label: 'DDS Submitted', numVal: stats.totalDDS, sub: 'EU filings', IconEl: <GlobeIcon />, accent: '#faf5ff', trend: [], trendColor: '#7c3aed', href: '/dds' },
-            { label: 'Compliance Rate', numVal: compliancePct, suffix: '%', noAnimate: stats.totalFarmers === 0, sub: stats.riskFarmers > 0 ? `${stats.riskFarmers} plots at risk` : '✓ All verified', IconEl: <TrendIcon color={compliancePct >= 80 ? '#16a34a' : '#dc2626'} />, accent: compliancePct >= 80 ? '#f0fdf4' : '#fef2f2', trend: [], trendColor: '#16a34a', href: undefined },
+            { label: 'Farm Plots', numVal: stats.totalFarmers, sub: `${stats.totalLandHa} ha tracked`, IconEl: <LeafIcon />, accent: '#f0fdf4', trend: [], trendColor: '#16a34a', href: '/farmers' },
+            { label: 'EU Filings', numVal: stats.submittedDDS, sub: `${stats.totalDDS} total (${stats.totalDDS - stats.submittedDDS} draft/pending)`, IconEl: <GlobeIcon />, accent: '#faf5ff', trend: [], trendColor: '#7c3aed', href: '/dds' },
+            { label: 'Forest Verified', numVal: compliancePct, suffix: '%', noAnimate: stats.totalFarmers === 0, sub: stats.riskFarmers > 0 ? `${stats.riskFarmers} plots flagged` : 'No deforestation', IconEl: <TrendIcon color={compliancePct >= 80 ? '#16a34a' : '#dc2626'} />, accent: compliancePct >= 80 ? '#f0fdf4' : '#fef2f2', trend: [], trendColor: '#16a34a', href: undefined },
           ].map(card => (
             <div key={card.label}
               onClick={() => card.href && router.push(card.href)}
@@ -425,7 +405,7 @@ export default function DashboardPage() {
           {/* Donut */}
           <div style={{ ...C, padding: '18px 20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Satellite Verification</p>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Forest Check</p>
               <span style={{ background: '#f0f4ff', color: '#1a56db', borderRadius: 8, padding: '2px 8px', fontSize: 10, fontWeight: 700 }}>{stats.totalFarmers} farms</span>
             </div>
             {busy ? (
@@ -468,13 +448,13 @@ export default function DashboardPage() {
 
           {/* Smart actions */}
           <div style={{ ...C, padding: '18px 20px' }}>
-            <p style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Smart Actions</p>
+            <p style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Quick Actions</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
-                { Icon: UploadFarmersIcon, label: 'Upload Farmers', sub: 'Bulk CSV import', href: '/farmers/upload', primary: true },
-                { Icon: GenerateDDSIcon, label: 'Generate DDS', sub: recent.length > 0 ? `${recent.length} shipment${recent.length > 1 ? 's' : ''} ready` : 'EU TRACES NT', href: '/dds/new', primary: false },
-                { Icon: SatCheckIcon, label: 'Satellite Check', sub: stats.pendingFarmers > 0 ? `${stats.pendingFarmers} pending` : 'Verify plots', href: '/farmers', primary: false },
-                { Icon: SupplierIcon, label: 'Add Supplier', sub: 'Supply chain', href: '/suppliers', primary: false },
+                { Icon: UploadFarmersIcon, label: 'Import Farms', sub: 'Excel, CSV, KML, GeoJSON', href: '/shipments/import', primary: true },
+                { Icon: GenerateDDSIcon, label: 'Create EU Filing', sub: recent.length > 0 ? `${recent.length} shipment${recent.length > 1 ? 's' : ''} available` : 'Export customs file', href: '/dds/new', primary: false },
+                { Icon: SatCheckIcon, label: 'Forest Check', sub: stats.pendingFarmers > 0 ? `${stats.pendingFarmers} pending` : 'View farm map', href: '/farmers', primary: false },
+                { Icon: SupplierIcon, label: 'Suppliers & Field', sub: 'WhatsApp GPS links', href: '/suppliers', primary: false },
               ].map(a => (
                 <button key={a.href} onClick={() => router.push(a.href)}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 9, cursor: 'pointer', border: a.primary ? 'none' : '1px solid #e4eaf4', background: a.primary ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : '#f8fafc', transition: 'all 0.13s', textAlign: 'left', boxShadow: a.primary ? '0 2px 10px rgba(26,86,219,0.22)' : 'none', fontFamily: 'inherit' }}
@@ -633,39 +613,19 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* ══ 7. EUDR STATUS STRIP ═════════════════════════════════ */}
-        <div style={{ ...animBase, animationDelay: '0.35s', display: 'grid', gridTemplateColumns: plan === 'Free' ? '1fr 1fr' : '1fr', gap: 16 }} id="nx-eudr-grid">
-          <div style={{ background: eudrActive ? 'linear-gradient(135deg,#fef2f2,#fee2e2)' : urgent ? 'linear-gradient(135deg,#fffbeb,#fef3c7)' : 'linear-gradient(135deg,#eff6ff,#dbeafe)', border: `1px solid ${eudrActive ? '#fecaca' : urgent ? '#fde68a' : '#bfdbfe'}`, borderRadius: 12, padding: '13px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {eudrActive ? <WarnIcon /> : <span style={{ fontSize: 18 }}>{urgent ? '⏰' : '🌍'}</span>}
-              <div>
-                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: deadlinePassed ? '#991b1b' : urgent ? '#92400e' : '#1e3a5f' }}>
-                  {eudrActive ? 'EUDR enforcement is active — DDS filings are now mandatory' : `EUDR enforcement begins December 30, 2025 — ${daysToDeadline} days remaining`}
-                </p>
-                <p style={{ margin: 0, fontSize: 11, color: eudrActive ? '#b91c1c' : urgent ? '#a16207' : '#1d4ed8' }}>
-                  All coffee, cocoa &amp; soy EU shipments require verified DDS with satellite-checked GPS
-                </p>
-              </div>
-            </div>
-            <button onClick={() => router.push('/dds/new')}
-              style={{ background: eudrActive ? '#dc2626' : urgent ? '#d97706' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', fontFamily: 'inherit' }}>
-              Generate DDS now →
-            </button>
-          </div>
-
+          {/* Enterprise upgrade strip (only for Free plan) */}
           {plan === 'Free' && (
-            <div style={{ background: 'linear-gradient(135deg,#0d1f4e,#162d75)', border: '1px solid rgba(59,130,246,0.3)', borderRadius: 12, padding: '13px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '13px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
               <div>
-                <p style={{ fontSize: 13, fontWeight: 700, color: '#fff', margin: '0 0 3px' }}>You are on the Free plan</p>
-                <p style={{ fontSize: 11, color: '#93c5fd', margin: 0 }}>Pro gives you 200 shipments, AI advisor, unlimited DDS &amp; more</p>
+                <p style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', margin: '0 0 2px' }}>Free Plan</p>
+                <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Upgrade to Pro for 200 shipments, 5,000 farms, and automated EU filings.</p>
               </div>
               <button onClick={() => router.push('/plans')}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(124,58,237,0.4)', flexShrink: 0 }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 9, fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit', flexShrink: 0 }}>
                 <UpgradeIcon /> Upgrade to Pro
               </button>
             </div>
           )}
-        </div>
 
           </>
       </div>

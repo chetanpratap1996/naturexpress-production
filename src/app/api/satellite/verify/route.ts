@@ -47,36 +47,73 @@ async function getSentinelToken(): Promise<string | null> {
   }
 }
 
-// ─── NDVI fetch for a single date ─────────────────────────────────────────────
-async function getNDVI(lat: number, lng: number, date: string, token: string): Promise<number | null> {
-  const bbox = [lng - 0.001, lat - 0.001, lng + 0.001, lat + 0.001];
+// ─── Cloud-masked NDVI via Sentinel Hub Statistical API (90-day composite) ─────
+async function getNDVIStats(
+  lat: number,
+  lng: number,
+  fromDate: string,
+  toDate: string,
+  token: string,
+  geometryGeojson?: { type: string; coordinates: unknown } | null
+): Promise<number | null> {
+  const bounds =
+    geometryGeojson && (geometryGeojson.type === 'Polygon' || geometryGeojson.type === 'MultiPolygon')
+      ? { geometry: geometryGeojson, properties: { crs: 'http://www.opengis.net/def/crs/EPSG/0/4326' } }
+      : { bbox: [lng - 0.001, lat - 0.001, lng + 0.001, lat + 0.001], properties: { crs: 'http://www.opengis.net/def/crs/EPSG/0/4326' } };
+
   const evalscript = `
     //VERSION=3
-    function setup() { return { input: ["B04","B08"], output: { bands: 1 } }; }
-    function evaluatePixel(s) { return [(s.B08 - s.B04) / (s.B08 + s.B04)]; }
+    function setup() {
+      return {
+        input: [{ bands: ["B04", "B08", "SCL", "dataMask"] }],
+        output: [
+          { id: "ndvi", bands: 1, sampleType: "FLOAT32" },
+          { id: "dataMask", bands: 1 }
+        ]
+      };
+    }
+    function evaluatePixel(s) {
+      // Mask clouds, cloud shadows, cirrus (SCL 3, 8, 9, 10)
+      const isCloud = s.SCL === 3 || s.SCL === 8 || s.SCL === 9 || s.SCL === 10;
+      const valid = s.dataMask === 1 && !isCloud && (s.B08 + s.B04) > 0;
+      const ndvi = valid ? (s.B08 - s.B04) / (s.B08 + s.B04) : 0;
+      return { ndvi: [ndvi], dataMask: [valid ? 1 : 0] };
+    }
   `;
+
   try {
-    const res = await fetch('https://services.sentinel-hub.com/api/v1/process', {
+    const res = await fetch('https://services.sentinel-hub.com/api/v1/statistics', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         input: {
-          bounds: { bbox, properties: { crs: 'http://www.opengis.net/def/crs/EPSG/0/4326' } },
-          data: [{ type: 'sentinel-2-l2a', dataFilter: { timeRange: { from: `${date}T00:00:00Z`, to: `${date}T23:59:59Z` } } }],
+          bounds,
+          data: [{
+            type: 'sentinel-2-l2a',
+            dataFilter: {
+              timeRange: { from: `${fromDate}T00:00:00Z`, to: `${toDate}T23:59:59Z` },
+              maxCloudCoverage: 40,
+            },
+          }],
         },
-        output: { width: 64, height: 64, responses: [{ identifier: 'default', format: { type: 'application/json' } }] },
-        evalscript,
+        aggregation: {
+          timeRange: { from: `${fromDate}T00:00:00Z`, to: `${toDate}T23:59:59Z` },
+          aggregationInterval: { of: 'P90D' },
+          evalscript,
+        },
+        calculations: { default: {} },
       }),
       signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) {
-      console.warn('[satellite/verify] NDVI request failed:', res.status);
+      console.warn('[satellite/verify] Statistical API failed:', res.status);
       return null;
     }
-    const data = await res.json();
-    return data.outputs?.[0]?.data?.[0] ?? null;
+    const json = await res.json();
+    const mean = json?.data?.[0]?.outputs?.ndvi?.bands?.B0?.stats?.mean;
+    return typeof mean === 'number' && !isNaN(mean) ? mean : null;
   } catch (err) {
-    console.warn('[satellite/verify] NDVI fetch error:', err);
+    console.warn('[satellite/verify] NDVI stats error:', err);
     return null;
   }
 }
@@ -97,58 +134,72 @@ async function checkFarmer(
   lat: number,
   lng: number,
   token: string | null,
+  geometryGeojson?: { type: string; coordinates: unknown } | null,
 ): Promise<{
   satellite_status: 'compliant' | 'risk' | 'failed';
   deforestation_detected: boolean;
   satellite_checked_at: string;
+  ndvi_2020?: number;
+  ndvi_current?: number;
+  satellite_provider?: string;
 }> {
   const now = new Date().toISOString();
+  const today = now.split('T')[0];
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 86400000).toISOString().split('T')[0];
 
   try {
     let deforestationDetected = false;
     let status: 'compliant' | 'risk' | 'failed' = 'compliant';
+    let ndvi2020: number | null = null;
+    let ndviCurrent: number | null = null;
 
     if (token) {
-      // Try real Sentinel-2 NDVI comparison
-      const [ndvi2020, ndvi2024] = await Promise.all([
-        getNDVI(lat, lng, '2020-12-31', token),
-        getNDVI(lat, lng, '2024-06-30', token),
+      // Cloud-masked 90-day composite: EUDR baseline (Q4 2020) vs latest 90 days
+      [ndvi2020, ndviCurrent] = await Promise.all([
+        getNDVIStats(lat, lng, '2020-10-01', '2020-12-31', token, geometryGeojson),
+        getNDVIStats(lat, lng, ninetyDaysAgo, today, token, geometryGeojson),
       ]);
 
-      if (ndvi2020 !== null && ndvi2024 !== null) {
-        const wasForest = ndvi2020 > 0.3;
-        const isForest  = ndvi2024 > 0.3;
-        if (wasForest && !isForest) {
+      if (ndvi2020 !== null && ndviCurrent !== null) {
+        // Shade-grown agroforestry aware threshold:
+        // Flag risk only if plot had forest/dense canopy in 2020 (>0.35) AND lost >28% canopy or dropped below 0.25
+        const wasForest = ndvi2020 > 0.35;
+        const dropRatio = (ndvi2020 - ndviCurrent) / Math.max(ndvi2020, 0.01);
+        if (wasForest && (ndviCurrent < 0.25 || dropRatio > 0.28)) {
           deforestationDetected = true;
           status = 'risk';
         } else {
           status = 'compliant';
         }
-        console.log(`[satellite/verify] Farmer ${farmerId}: NDVI 2020=${ndvi2020?.toFixed(3)}, 2024=${ndvi2024?.toFixed(3)}, status=${status}`);
+        console.log(`[satellite/verify] Farmer ${farmerId}: NDVI 2020=${ndvi2020.toFixed(3)}, current=${ndviCurrent.toFixed(3)}, status=${status}`);
       } else {
-        // API returned null — fall back to geographic check
-        console.warn(`[satellite/verify] Farmer ${farmerId}: NDVI null, using geographic fallback`);
+        console.warn(`[satellite/verify] Farmer ${farmerId}: NDVI null, deferring verification`);
         const highRisk = isHighRiskRegion(lat, lng);
         deforestationDetected = highRisk;
-        status = highRisk ? 'risk' : 'compliant';
+        status = highRisk ? 'risk' : 'failed';
       }
     } else {
-      // No token — geographic fallback
       const highRisk = isHighRiskRegion(lat, lng);
       deforestationDetected = highRisk;
-      status = highRisk ? 'risk' : 'compliant';
+      status = highRisk ? 'risk' : 'failed';
     }
 
-    return { satellite_status: status, deforestation_detected: deforestationDetected, satellite_checked_at: now };
+    return {
+      satellite_status: status,
+      deforestation_detected: deforestationDetected,
+      satellite_checked_at: now,
+      ...(ndvi2020 !== null ? { ndvi_2020: Math.round(ndvi2020 * 1000) / 1000 } : {}),
+      ...(ndviCurrent !== null ? { ndvi_current: Math.round(ndviCurrent * 1000) / 1000 } : {}),
+      satellite_provider: token ? 'sentinel-2-l2a-statistical' : 'unconfigured',
+    };
   } catch (err) {
     console.error(`[satellite/verify] Farmer ${farmerId} check error:`, err);
-    // Mark as failed so we know something went wrong
     return { satellite_status: 'failed', deforestation_detected: false, satellite_checked_at: now };
   }
 }
 
 // ─── POST /api/satellite/verify ───────────────────────────────────────────────
-// Body: { farmerIds: string[], userId: string }
+// Body: { farmerIds: string[], userId?: string }
 export async function POST(request: Request) {
   let body: { farmerIds?: string[]; userId?: string };
   try {
@@ -157,15 +208,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { farmerIds, userId } = body;
-  if (!Array.isArray(farmerIds) || farmerIds.length === 0) {
-    return NextResponse.json({ error: 'farmerIds must be a non-empty array' }, { status: 400 });
+  const authHeader = request.headers.get('authorization');
+  if (!authHeader?.startsWith('Bearer ')) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  if (!userId) {
-    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
-  }
-
-  console.log(`[satellite/verify] Starting check for ${farmerIds.length} farmers, user=${userId}`);
+  const bearerToken = authHeader.slice(7);
+  const isCron = Boolean(process.env.CRON_SECRET && bearerToken === process.env.CRON_SECRET);
 
   let supabase;
   try {
@@ -175,13 +223,46 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
 
+  let userId: string | undefined;
+  if (isCron) {
+    userId = body.userId;
+  } else {
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(bearerToken);
+    if (authErr || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    userId = user.id;
+  }
+
+  const { farmerIds } = body;
+  if (!Array.isArray(farmerIds) || farmerIds.length === 0) {
+    return NextResponse.json({ error: 'farmerIds must be a non-empty array' }, { status: 400 });
+  }
+  if (!userId) {
+    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+  }
+
+  console.log(`[satellite/verify] Starting check for ${farmerIds.length} farmers, user=${userId}`);
+
   // Fetch farmer coordinates from DB (only fetch rows belonging to this user, prevents tampering)
-  const { data: farmers, error: fetchErr } = await supabase
+  let { data: farmers, error: fetchErr } = await supabase
     .from('shipment_farmers')
-    .select('id, shipment_id, gps_latitude, gps_longitude')
+    .select('id, shipment_id, gps_latitude, gps_longitude, geometry_geojson')
     .eq('user_id', userId)
     .in('id', farmerIds)
     .is('deleted_at', null);
+
+  // Graceful fallback if geometry_geojson migration hasn't been applied yet
+  if (fetchErr && fetchErr.message?.includes('geometry_geojson')) {
+    const fallback = await supabase
+      .from('shipment_farmers')
+      .select('id, shipment_id, gps_latitude, gps_longitude')
+      .eq('user_id', userId)
+      .in('id', farmerIds)
+      .is('deleted_at', null);
+    farmers = (fallback.data ?? []).map(f => ({ ...f, geometry_geojson: null }));
+    fetchErr = fallback.error;
+  }
 
   if (fetchErr || !farmers) {
     console.error('[satellite/verify] Fetch error:', fetchErr);
@@ -207,23 +288,36 @@ export async function POST(request: Request) {
       const lat = Number(farmer.gps_latitude);
       const lng = Number(farmer.gps_longitude);
 
-      // Skip farmers without valid GPS
+      // Skip farmers without valid GPS — NEVER mark missing GPS as compliant under EUDR
       if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
-        console.warn(`[satellite/verify] Farmer ${farmer.id}: no valid GPS — marking compliant`);
+        console.warn(`[satellite/verify] Farmer ${farmer.id}: no valid GPS — marking failed`);
         await supabase
           .from('shipment_farmers')
-          .update({ satellite_status: 'compliant', deforestation_detected: false, satellite_checked_at: new Date().toISOString() })
+          .update({ satellite_status: 'failed', deforestation_detected: false, satellite_checked_at: new Date().toISOString() })
           .eq('id', farmer.id);
         processed++;
         return;
       }
 
-      const result = await checkFarmer(farmer.id, lat, lng, token);
+      const result = await checkFarmer(farmer.id, lat, lng, token, (farmer as { geometry_geojson?: { type: string; coordinates: unknown } | null }).geometry_geojson);
 
-      const { error: updateErr } = await supabase
+      let { error: updateErr } = await supabase
         .from('shipment_farmers')
         .update(result)
         .eq('id', farmer.id);
+
+      // Graceful fallback if new evidence columns aren't migrated yet
+      if (updateErr && (updateErr.message?.includes('ndvi_') || updateErr.message?.includes('satellite_provider'))) {
+        const retry = await supabase
+          .from('shipment_farmers')
+          .update({
+            satellite_status: result.satellite_status,
+            deforestation_detected: result.deforestation_detected,
+            satellite_checked_at: result.satellite_checked_at,
+          })
+          .eq('id', farmer.id);
+        updateErr = retry.error;
+      }
 
       if (updateErr) {
         console.error(`[satellite/verify] DB update error for farmer ${farmer.id}:`, updateErr);

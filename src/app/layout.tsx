@@ -32,10 +32,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,           // allow pinch-zoom up to 5x (accessibility)
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#1a56db' },
-    { media: '(prefers-color-scheme: dark)', color: '#0d2456' },
-  ],
+  themeColor: '#ffffff',
   colorScheme: 'light',      // prevents flash of dark colours on light-mode pages
 };
 
@@ -120,43 +117,6 @@ export const metadata: Metadata = {
   },
 };
 
-// ─── JSON-LD Structured Data ──────────────────────────────────────────────────
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  name: 'NatureXpress EUDR',
-  applicationCategory: 'BusinessApplication',
-  operatingSystem: 'Web',
-  url: BASE_URL,
-  description: 'EUDR compliance platform for Indian coffee, cocoa, and soy exporters. Features satellite deforestation verification, automated DDS generation, and EU TRACES NT integration.',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'INR',
-    description: 'Free plan — up to 3 shipments, 50 farmers total',
-  },
-  provider: {
-    '@type': 'Organization',
-    name: 'Pratwi Solutions Pvt Ltd',
-    url: BASE_URL,
-    address: {
-      '@type': 'PostalAddress',
-      addressCountry: 'IN',
-    },
-  },
-  featureList: [
-    'Satellite deforestation checks (Sentinel-2)',
-    'EUDR Due Diligence Statement (DDS) generation',
-    'EU TRACES NT XML export',
-    'Bulk farmer GPS upload via CSV',
-    'Compliance score tracking',
-    'Supplier portal with magic links',
-  ],
-  screenshot: `${BASE_URL}/images/og-image.png`,
-  applicationSubCategory: 'Compliance Software',
-  keywords: 'EUDR, coffee export, deforestation, DDS, compliance, India, EU regulation',
-};
-
 // ─── Root layout ──────────────────────────────────────────────────────────────
 export default function RootLayout({
   children,
@@ -164,12 +124,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
       <head>
-        {/* JSON-LD Structured Data for SEO */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-
         {/*
           Preconnect to external services.
           Google Fonts is NOT here because next/font handles it directly

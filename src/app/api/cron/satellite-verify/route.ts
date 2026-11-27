@@ -71,7 +71,10 @@ export async function GET(request: Request) {
     try {
       const res = await fetch(`${baseUrl}/api/satellite/verify`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${process.env.CRON_SECRET}`,
+        },
         body: JSON.stringify({ farmerIds, userId }),
         signal: AbortSignal.timeout(270_000), // 4.5 min — leave buffer before maxDuration
       });

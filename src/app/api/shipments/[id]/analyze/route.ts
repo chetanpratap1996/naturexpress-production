@@ -21,7 +21,7 @@ async function authenticate(request: Request) {
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } | Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const user = await authenticate(request);
@@ -29,8 +29,7 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const resolvedParams = params instanceof Promise ? await params : params;
-    const shipmentId = resolvedParams.id;
+    const { id: shipmentId } = await params;
 
     if (!shipmentId) {
       return NextResponse.json({ error: 'Shipment ID is required' }, { status: 400 });

@@ -135,9 +135,13 @@ export default function FarmersPage() {
         .map(f => f.id);
 
       if (pendingIds.length > 0) {
+        const { data: { session } } = await supabase.auth.getSession();
         const res = await fetch('/api/satellite/verify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+          },
           body: JSON.stringify({ farmerIds: pendingIds, userId: uid }),
         });
 
@@ -167,7 +171,7 @@ export default function FarmersPage() {
   const filtered = farmers.filter(f => {
     const ms = filterStatus === 'all' || f.satellite_status === filterStatus;
     const mq = !searchQuery ||
-      f.farmer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (f.farmer_name ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (f.village ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (f.district ?? '').toLowerCase().includes(searchQuery.toLowerCase());
     return ms && mq;
@@ -190,7 +194,7 @@ export default function FarmersPage() {
       <header id="nx-farmers-header" style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#0f172a', whiteSpace: 'nowrap' }}>Farmers &amp; Farm Map</h1>
+            <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#0f172a', whiteSpace: 'nowrap' }}>Farms &amp; Map</h1>
             {(pending > 0 || runningChecks) && (
               <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#1a56db', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 6, padding: '2px 7px', whiteSpace: 'nowrap' }}>
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#1a56db', display: 'inline-block', animation: 'nx-ping 1.5s infinite' }} />
@@ -303,10 +307,16 @@ export default function FarmersPage() {
                         <div>📍 {[selectedFarmer.village, selectedFarmer.district, selectedFarmer.state].filter(Boolean).join(', ') || '—'}</div>
                         <div>🌱 {selectedFarmer.land_area_hectares} ha · {selectedFarmer.crop_type || '—'}</div>
                       </div>
-                      <button onClick={() => router.push(`/shipments/${selectedFarmer.shipment_id}`)}
-                        style={{ background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 8, padding: '7px', fontSize: 11, fontWeight: 600, color: '#1a56db', cursor: 'pointer', fontFamily: 'inherit' }}>
-                        View shipment →
-                      </button>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button onClick={() => router.push(`/farmers/${selectedFarmer.id}`)}
+                          style={{ flex: 1, background: '#0f172a', border: 'none', borderRadius: 8, padding: '7px', fontSize: 11, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                          Plot &amp; Boundary →
+                        </button>
+                        <button onClick={() => router.push(`/shipments/${selectedFarmer.shipment_id}`)}
+                          style={{ flex: 1, background: '#f0f4ff', border: '1px solid #c7d7fd', borderRadius: 8, padding: '7px', fontSize: 11, fontWeight: 600, color: '#1a56db', cursor: 'pointer', fontFamily: 'inherit' }}>
+                          Shipment →
+                        </button>
+                      </div>
                     </div>
                   );
                 })()}
@@ -359,7 +369,7 @@ export default function FarmersPage() {
           {/* ── Desktop table ─────────────────────────────────────────── */}
           <div id="nx-desk-table">
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1.4fr 65px 90px 105px', padding: '8px 20px', background: '#fafbfd', borderBottom: '1px solid #f0f4ff', gap: 8 }}>
-              {['Farmer', 'Location', 'GPS', 'Area', 'Crop', 'Satellite'].map(h => (
+              {['Farmer', 'Location', 'GPS', 'Area', 'Crop', 'Forest Check'].map(h => (
                 <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
               ))}
             </div>
@@ -405,7 +415,12 @@ export default function FarmersPage() {
                   <span style={{ fontSize: 10, color: '#94a3b8', fontFamily: 'monospace' }}>
                     {Number(farmer.gps_latitude).toFixed(3)}, {Number(farmer.gps_longitude).toFixed(3)}
                   </span>
-                  <span style={{ fontSize: 12, color: '#475569' }}>{farmer.land_area_hectares} ha</span>
+                  <span style={{ fontSize: 12, color: '#475569' }}>
+                    {farmer.land_area_hectares} ha
+                    {Number(farmer.land_area_hectares || 0) > 4 && !(farmer as { geometry_geojson?: unknown }).geometry_geojson && (
+                      <span style={{ display: 'block', fontSize: 9, fontWeight: 700, color: '#d97706' }}>Needs boundary</span>
+                    )}
+                  </span>
                   <span style={{ fontSize: 11, color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{farmer.crop_type || '—'}</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     {isPending ? (

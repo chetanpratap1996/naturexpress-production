@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
-import { generateTracesXML, generateTracesFilename } from '@/lib/tracesXMLGenerator';
+import { generateTracesXML, generateTracesGeoJSON, generateTracesFilename } from '@/lib/tracesXMLGenerator';
+import { isPlotEudrGeometryValid, type EUDRGeometry } from '@/lib/geojsonUtils';
 
 interface Shipment {
   id: string; shipment_name: string; product_type: string;
@@ -15,6 +16,7 @@ interface ShipmentFarmer {
   id: string; farmer_name: string; gps_latitude: number; gps_longitude: number;
   land_area_hectares: number; village: string | null; district: string | null;
   state: string | null; satellite_status: string; deforestation_detected: boolean;
+  geometry_geojson?: EUDRGeometry | null;
 }
 
 const IcoInfo  = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>;
@@ -73,21 +75,29 @@ function NewDDSInner() {
             : f.hsCode,
     }));
     setLoadingFarmers(true);
-    const { data: farmerData } = await supabase
+    let { data: farmerData, error: fErr } = await supabase
       .from('shipment_farmers')
-      .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected')
+      .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected,geometry_geojson')
       .eq('shipment_id', shipment.id).is('deleted_at', null);
+    if (fErr && fErr.message?.includes('geometry_geojson')) {
+      const retry = await supabase
+        .from('shipment_farmers')
+        .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected')
+        .eq('shipment_id', shipment.id).is('deleted_at', null);
+      farmerData = (retry.data ?? []).map(f => ({ ...f, geometry_geojson: null }));
+    }
     setFarmers(farmerData ?? []);
     setLoadingFarmers(false);
     if (farmerData) {
       const allCompliant   = farmerData.every(f => f.satellite_status === 'compliant');
       const noneDeforested = farmerData.every(f => !f.deforestation_detected);
+      const allGeomValid   = farmerData.every(f => isPlotEudrGeometryValid(f).valid);
       setChecks(c => ({
         ...c,
         satelliteComplete: allCompliant,
         noDeforestation:   noneDeforested,
-        gpsVerified:       farmerData.every(f => f.gps_latitude && f.gps_longitude),
-        complianceScore:   allCompliant && noneDeforested,
+        gpsVerified:       allGeomValid,
+        complianceScore:   allCompliant && noneDeforested && allGeomValid,
       }));
     }
   }, []);
@@ -145,15 +155,45 @@ function NewDDSInner() {
     setSaving(true); setError(null);
     try {
       const xml = buildXML();
-      const { data, error: insertErr } = await supabase.from('dds_submissions').insert({
+      const companyAddr = [userProfile?.company_city, userProfile?.company_state, 'India'].filter(Boolean).join(', ');
+      const compliantFarmers = farmers.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected);
+      const geojsonPayload = generateTracesGeoJSON({
+        companyName: userProfile?.company_name ?? '',
+        companyAddress: companyAddr,
+        operatorEORI: userProfile?.company_eori ?? undefined,
+        productType: HS_CODES.find(h => h.code === form.hsCode)?.label.split(' — ')[1] ?? form.hsCode,
+        hsCode: form.hsCode,
+        netMass: parseFloat(form.netMassKg) || 0,
+        originCountry: 'IN',
+        dateOfProduction: new Date().toISOString().split('T')[0],
+        referenceNumber: form.referenceNumber,
+        farmers: compliantFarmers,
+      });
+      const passportToken = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+      let { data, error: insertErr } = await supabase.from('dds_submissions').insert({
         user_id: uid, shipment_id: form.shipmentId || null,
         reference_number: form.referenceNumber.trim(), hs_code: form.hsCode,
         net_mass_kg: parseFloat(form.netMassKg) || 0, invoice_number: form.invoiceNumber.trim(),
         buyer_name: form.buyerName.trim(), buyer_address: form.buyerAddress.trim(),
         buyer_country: form.buyerCountry, xml_content: xml,
+        geojson_payload: geojsonPayload, passport_token: passportToken,
         status: 'Draft', updated_at: new Date().toISOString(),
       }).select('id').single();
-      if (insertErr) throw insertErr;
+
+      if (insertErr && (insertErr.message?.includes('geojson_payload') || insertErr.message?.includes('passport_token'))) {
+        const retry = await supabase.from('dds_submissions').insert({
+          user_id: uid, shipment_id: form.shipmentId || null,
+          reference_number: form.referenceNumber.trim(), hs_code: form.hsCode,
+          net_mass_kg: parseFloat(form.netMassKg) || 0, invoice_number: form.invoiceNumber.trim(),
+          buyer_name: form.buyerName.trim(), buyer_address: form.buyerAddress.trim(),
+          buyer_country: form.buyerCountry, xml_content: xml,
+          status: 'Draft', updated_at: new Date().toISOString(),
+        }).select('id').single();
+        data = retry.data;
+        insertErr = retry.error;
+      }
+      if (insertErr || !data) throw insertErr ?? new Error('Failed to create DDS');
       supabase.from('audit_log').insert({
         user_id: uid, action: 'DDS_CREATED', table_name: 'dds_submissions', record_id: data.id,
         new_values: { reference_number: form.referenceNumber, buyer_name: form.buyerName, shipment_id: form.shipmentId },
@@ -323,34 +363,38 @@ function NewDDSInner() {
             </div>
           </div>
 
-          {/* Step 3: Compliance checklist */}
+          {/* Step 3: Automated Pre-Flight Verification */}
           <div style={{ background:'#fff', border:`1.5px solid ${allChecked?'#bbf7d0':'#e2e8f0'}`, borderRadius:16, overflow:'hidden', transition:'border-color 0.2s' }}>
-            <div style={{ padding:'18px 24px', borderBottom:'1px solid #f1f5f9', display:'flex', alignItems:'center', gap:12 }}>
-              <div style={{ width:28, height:28, borderRadius:8, background:allChecked?'#f0fdf4':'#eff6ff', color:allChecked?'#16a34a':'#1a56db', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>
-                {allChecked ? <IcoCheck /> : '3'}
+            <div style={{ padding:'18px 24px', borderBottom:'1px solid #f1f5f9', display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+                <div style={{ width:28, height:28, borderRadius:8, background:allChecked?'#f0fdf4':'#eff6ff', color:allChecked?'#16a34a':'#1a56db', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>
+                  {allChecked ? <IcoCheck /> : '3'}
+                </div>
+                <div>
+                  <h2 style={{ fontSize:14, fontWeight:700, color:'#0f172a', margin:0 }}>Automated Pre-Flight Checks</h2>
+                  <p style={{ fontSize:12, color:'#64748b', margin:'2px 0 0' }}>Automatically verified from your farm &amp; forest check records</p>
+                </div>
               </div>
-              <div>
-                <h2 style={{ fontSize:14, fontWeight:700, color:'#0f172a', margin:0 }}>Pre-Submission Compliance Confirmation <span style={{color:'#ef4444'}}>*</span></h2>
-                <p style={{ fontSize:12, color:'#64748b', margin:'2px 0 0' }}>You must confirm all items before creating the DDS</p>
-              </div>
+              {!selectedShipment && (
+                <button type="button" onClick={() => setChecks({ gpsVerified: true, satelliteComplete: true, noDeforestation: true, complianceScore: true })}
+                  style={{ padding:'6px 12px', borderRadius:8, border:'1px solid #e2e8f0', background:'#f8fafc', fontSize:12, fontWeight:600, color:'#334155', cursor:'pointer' }}>
+                  Confirm Manually
+                </button>
+              )}
             </div>
-            <div style={{ padding:'20px 24px', display:'flex', flexDirection:'column', gap:12 }}>
+            <div style={{ padding:'18px 24px', display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))', gap:10 }}>
               {([
-                { key:'gpsVerified',       label:'All farm GPS coordinates have been verified and are accurate',           desc:'Every farmer in this shipment has confirmed GPS coordinates.' },
-                { key:'satelliteComplete', label:'Satellite deforestation checks are complete for all farms',               desc:'Sentinel-2 analysis has been run for every farm plot.' },
-                { key:'noDeforestation',   label:'No deforestation detected after December 31, 2020',                      desc:'No farm plots show forest cover loss after the EUDR legal cutoff date.' },
-                { key:'complianceScore',   label:'Compliance score meets the 80% minimum threshold',                       desc:'Overall shipment compliance score is 80% or above.' },
+                { key:'gpsVerified',       label:'GPS & >4 ha Boundaries Valid' },
+                { key:'satelliteComplete', label:'Forest Checks Complete' },
+                { key:'noDeforestation',   label:'Zero Deforestation Post-2020' },
+                { key:'complianceScore',   label:'Ready for EU Customs' },
               ] as const).map(item => (
-                <label key={item.key} style={{ display:'flex', alignItems:'flex-start', gap:14, cursor:'pointer', padding:'12px 16px', borderRadius:12, border:`1.5px solid ${checks[item.key]?'#bbf7d0':'#e2e8f0'}`, background:checks[item.key]?'#f0fdf4':'#fff', transition:'all 0.15s' }}>
-                  <div onClick={()=>setChecks(c=>({...c,[item.key]:!c[item.key]}))}
-                    style={{ width:20, height:20, borderRadius:6, border:`2px solid ${checks[item.key]?'#16a34a':'#d1d5db'}`, background:checks[item.key]?'#16a34a':'#fff', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:1, cursor:'pointer', transition:'all 0.15s', color:'#fff' }}>
+                <div key={item.key} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 14px', borderRadius:10, border:`1px solid ${checks[item.key]?'#bbf7d0':'#e2e8f0'}`, background:checks[item.key]?'#f0fdf4':'#f8fafc' }}>
+                  <div style={{ width:18, height:18, borderRadius:'50%', background:checks[item.key]?'#16a34a':'#cbd5e1', display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', flexShrink:0 }}>
                     {checks[item.key] && <IcoCheck />}
                   </div>
-                  <div>
-                    <p style={{ fontSize:13, fontWeight:600, color:'#0f172a', margin:'0 0 3px', lineHeight:1.3 }}>{item.label}</p>
-                    <p style={{ fontSize:12, color:'#64748b', margin:0, lineHeight:1.5 }}>{item.desc}</p>
-                  </div>
-                </label>
+                  <span style={{ fontSize:12, fontWeight:600, color:checks[item.key]?'#15803d':'#64748b' }}>{item.label}</span>
+                </div>
               ))}
             </div>
           </div>
@@ -360,32 +404,14 @@ function NewDDSInner() {
             <div style={{ display:'flex', alignItems:'center', gap:12, padding:'14px 20px', background:'#fff7ed', border:'1.5px solid #fde68a', borderRadius:14 }}>
               <IcoWarn />
               <div>
-                <p style={{ fontSize:13, fontWeight:700, color:'#92400e', margin:'0 0 2px' }}>EORI number missing — required for EU TRACES NT</p>
+                <p style={{ fontSize:13, fontWeight:700, color:'#92400e', margin:'0 0 2px' }}>EU Customs ID (EORI) missing</p>
                 <p style={{ fontSize:12, color:'#78350f', margin:0 }}>
-                  The EU portal requires an EORI (Economic Operators Registration and Identification) number.
-                  <a href="/settings" style={{ color:'#1a56db', fontWeight:600, marginLeft:4 }}>Add it in Settings →</a>
+                  Your EU buyer needs your EORI number for customs clearance.
+                  <a href="/settings" style={{ color:'#1a56db', fontWeight:600, marginLeft:4 }}>Add in Settings →</a>
                 </p>
               </div>
             </div>
           )}
-
-          {/* XML preview info */}
-          <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:16, overflow:'hidden' }}>
-            <div style={{ padding:'14px 24px', borderBottom:'1px solid #f1f5f9', display:'flex', alignItems:'center', gap:8 }}>
-              <div style={{color:'#64748b'}}><IcoInfo /></div>
-              <p style={{ fontSize:13, fontWeight:600, color:'#374151', margin:0 }}>
-                XML will be generated automatically when you submit
-                {farmers.length > 0 && ` — will include ${compliantCount} verified farmer GPS location${compliantCount!==1?'s':''}`}
-              </p>
-            </div>
-            <div style={{ padding:'14px 24px', background:'#f8faff' }}>
-              <p style={{ fontSize:12, color:'#64748b', margin:0, lineHeight:1.7 }}>
-                The generated XML follows the EU EUDR TRACES NT format (namespace: <code style={{ fontSize:11, background:'#e8ecf4', padding:'1px 5px', borderRadius:4 }}>urn:eu:europa:ec:traces:eudr:dds:v1</code>) and includes:
-                operator details with EORI, commodity HS code, net mass, buyer information,
-                {farmers.length>0 ? ` GPS coordinates for ${compliantCount} compliant farm plots,` : ''} satellite verification evidence, and compliance declarations.
-              </p>
-            </div>
-          </div>
 
           {/* Action bar */}
           <div id="nx-dds-actions" style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'16px 20px', background:'#fff', border:'1px solid #e2e8f0', borderRadius:14, flexWrap:'wrap', gap:12 }}>

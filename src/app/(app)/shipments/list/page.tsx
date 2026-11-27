@@ -75,7 +75,10 @@ export default function ShipmentsListPage() {
   useEffect(() => { loadShipments(); }, [loadShipments]);
 
   const filtered = shipments.filter(s => {
-    const matchSearch = !search || s.shipment_name.toLowerCase().includes(search.toLowerCase()) || s.destination_country.toLowerCase().includes(search.toLowerCase()) || s.product_type.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = !search ||
+      (s.shipment_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (s.destination_country ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (s.product_type ?? '').toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'all' || s.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -102,7 +105,7 @@ export default function ShipmentsListPage() {
             </div>
             <div>
               <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>Shipments</h1>
-              <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Manage and track your EUDR export shipments</p>
+              <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Export batches and EU readiness</p>
             </div>
           </div>
           <div id="nx-list-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -230,10 +233,17 @@ export default function ShipmentsListPage() {
                         </td>
                         <td style={{ padding: '14px 16px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
-                            <button onClick={e => { e.stopPropagation(); router.push(`/dds/new?shipment_id=${s.id}`); }} title="Generate DDS"
-                              style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 7, fontSize: 11, fontWeight: 700, color: '#1a56db', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
-                              <IcoFile /> DDS
-                            </button>
+                            {s.farmer_count === 0 ? (
+                              <button onClick={e => { e.stopPropagation(); router.push(`/shipments/import?shipment=${s.id}`); }}
+                                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 11, fontWeight: 600, color: '#475569', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+                                + Add Farms
+                              </button>
+                            ) : (
+                              <button onClick={e => { e.stopPropagation(); router.push(`/dds/new?shipment_id=${s.id}`); }} title="Create EU Filing"
+                                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 7, fontSize: 11, fontWeight: 700, color: '#1a56db', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+                                <IcoFile /> EU Filing
+                              </button>
+                            )}
                             <div style={{ color: '#94a3b8' }}><IcoChev /></div>
                           </div>
                         </td>

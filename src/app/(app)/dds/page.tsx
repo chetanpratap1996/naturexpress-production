@@ -103,9 +103,9 @@ export default function DDSListPage() {
 
   const filtered = submissions.filter(s => {
     const matchSearch = !search ||
-      s.reference_number.toLowerCase().includes(search.toLowerCase()) ||
-      s.buyer_name.toLowerCase().includes(search.toLowerCase()) ||
-      s.hs_code.toLowerCase().includes(search.toLowerCase()) ||
+      (s.reference_number ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (s.buyer_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (s.hs_code ?? '').toLowerCase().includes(search.toLowerCase()) ||
       (s.invoice_number ?? '').toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'all' || s.status === statusFilter;
     return matchSearch && matchStatus;
@@ -138,8 +138,8 @@ export default function DDSListPage() {
               <IcoDoc />
             </div>
             <div>
-              <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>DDS Submissions</h1>
-              <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Due Diligence Statements for EUDR TRACES NT filing</p>
+              <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>EU Export Filings (DDS)</h1>
+              <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Customs-ready files and EU buyer verification passports</p>
             </div>
           </div>
           <button onClick={() => router.push('/dds/new')}
@@ -295,37 +295,6 @@ export default function DDSListPage() {
           )}
         </div>
 
-        {/* ── TRACES NT CTA banner ─────────────────────────────────────────── */}
-        {xmlCount > 0 && (
-          <div id="nx-traces-banner" style={{ background: 'linear-gradient(135deg,#1e3a5f,#1a56db)', borderRadius: 16, padding: '20px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
-                <IcoGlobe />
-              </div>
-              <div>
-                <p style={{ fontSize: 14, fontWeight: 700, color: '#fff', margin: '0 0 4px' }}>
-                  Ready to submit to EU TRACES NT?
-                </p>
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', margin: 0, lineHeight: 1.5 }}>
-                  You have {xmlCount} XML file{xmlCount !== 1 ? 's' : ''} ready for TRACES NT upload.
-                  Log in to the EU TRACES NT portal and submit your Due Diligence Statements.
-                </p>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 10, flexShrink: 0, flexWrap: 'wrap' }}>
-              <div style={{ padding: '9px 18px', background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#fff', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <IcoCheck /><span>TRACES NT Ready</span>
-              </div>
-              <a
-                href="https://webgate.ec.europa.eu/tracesnt"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#fff', color: '#1a56db', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                Open TRACES NT (EU Login required) <IcoExtLink />
-              </a>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ── Enterprise responsive CSS — 5 breakpoints ─────────────────────── */}

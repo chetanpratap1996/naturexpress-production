@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
       from: 'NatureXpress Contact <noreply@eudr.naturexpress.in>',
       to: 'support@naturexpress.in',
       replyTo: email,
-      subject: `[Contact Form] ${category.toUpperCase()}: ${subject || 'New Message'}`,
+      subject: `[Contact Form] ${(category ? String(category) : 'GENERAL').toUpperCase()}: ${subject || 'New Message'}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <div style="background: #1d4ed8; color: white; padding: 24px;">

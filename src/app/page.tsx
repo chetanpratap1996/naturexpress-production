@@ -1,14 +1,21 @@
 import type { Metadata } from 'next';
-import LandingClient from './LandingClient';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SSR Metadata — Google reads this even before JS loads
-// ─────────────────────────────────────────────────────────────────────────────
+import LandingNavbar from '@/components/landing/LandingNavbar';
+import HeroSection from '@/components/landing/HeroSection';
+import CommoditiesStrip from '@/components/landing/CommoditiesStrip';
+import WorkflowTabs from '@/components/landing/WorkflowTabs';
+import ComparisonSection from '@/components/landing/ComparisonSection';
+import AuditPackageSection from '@/components/landing/AuditPackageSection';
+import FeaturesGrid from '@/components/landing/FeaturesGrid';
+import PricingSection from '@/components/landing/PricingSection';
+import FAQSection from '@/components/landing/FAQSection';
+import { LANDING_FAQS } from '@/components/landing/faqData';
+import FinalCTA from '@/components/landing/FinalCTA';
+import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
-  title: 'EUDR Compliance Platform for Indian Coffee Exporters | NatureXpress',
+  title: 'EUDR Compliance & TRACES NT Filing for Indian Exporters | NatureXpress',
   description:
-    "India's EUDR compliance platform for coffee, cocoa & timber exporters. Satellite-verified due diligence, auto-generate DDS statements, TRACES NT XML export. Keep your EU market access.",
+    'Validate smallholder GPS coordinates and estate polygons, run ESA Sentinel-2 deforestation checks against the Dec 31, 2020 baseline, and export TRACES NT XML for Indian coffee, cocoa, soy, and timber exports.',
   keywords: [
     'EUDR compliance India',
     'coffee exporter EUDR',
@@ -28,16 +35,16 @@ export const metadata: Metadata = {
     canonical: 'https://eudr.naturexpress.in',
   },
   openGraph: {
-    title: 'NatureXpress EUDR — Compliance Made Simple for Indian Coffee Exporters',
+    title: 'NatureXpress EUDR — Due Diligence & TRACES NT Filing for Indian Exporters',
     description:
-      "Don't lose your EU buyers. Satellite-verified EUDR compliance. Auto-generate Due Diligence Statements and TRACES NT XML in minutes.",
+      'Satellite-verified EUDR compliance. Validate farmer polygons, run Dec 2020 Sentinel-2 checks, and export TRACES NT XML.',
     url: 'https://eudr.naturexpress.in',
     siteName: 'NatureXpress EUDR',
     locale: 'en_IN',
     type: 'website',
     images: [
       {
-        url: 'https://naturexpress.in/wp-content/uploads/2025/07/Untitled-design-12-1.png',
+        url: 'https://eudr.naturexpress.in/images/og-image.png',
         width: 1200,
         height: 630,
         alt: 'NatureXpress EUDR Compliance Platform',
@@ -46,10 +53,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'NatureXpress EUDR — Compliance for Indian Coffee Exporters',
+    title: 'NatureXpress EUDR — Compliance for Indian Exporters',
     description:
-      'Satellite-verified due diligence. Auto DDS + TRACES NT XML. Built for Indian exporters.',
-    images: ['https://naturexpress.in/wp-content/uploads/2025/07/Untitled-design-12-1.png'],
+      'Satellite-verified due diligence, GeoJSON polygon validation, and TRACES NT XML export.',
+    images: ['https://eudr.naturexpress.in/images/og-image.png'],
   },
   robots: {
     index: true,
@@ -64,11 +71,7 @@ export const metadata: Metadata = {
   },
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// JSON-LD structured data — helps Google show rich results
-// ─────────────────────────────────────────────────────────────────────────────
-
-const jsonLd = {
+const softwareJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'NatureXpress EUDR Compliance Platform',
@@ -76,17 +79,17 @@ const jsonLd = {
   operatingSystem: 'Web',
   url: 'https://eudr.naturexpress.in',
   description:
-    "India's EUDR compliance platform. Satellite-verified due diligence for coffee, cocoa & timber exporters. Auto-generate DDS and TRACES NT XML.",
+    'EUDR compliance platform for Indian coffee, cocoa, soy, and timber exporters. Satellite-verified due diligence, Article 9 polygon validation, and TRACES NT XML export.',
   offers: {
     '@type': 'Offer',
     price: '0',
     priceCurrency: 'INR',
-    description: 'Free to start',
+    description: 'Free for up to 3 shipments and 50 farmers',
   },
   publisher: {
     '@type': 'Organization',
     name: 'Pratwi Solutions Private Limited (NatureXpress)',
-    url: 'https://naturexpress.in',
+    url: 'https://eudr.naturexpress.in',
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Indore',
@@ -96,31 +99,50 @@ const jsonLd = {
     contactPoint: {
       '@type': 'ContactPoint',
       email: 'support@naturexpress.in',
+      telephone: '+91-80771-70715',
       contactType: 'customer support',
     },
   },
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Page — Server Component (no 'use client' here — this is what Google reads)
-// ─────────────────────────────────────────────────────────────────────────────
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: LANDING_FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  })),
+};
 
 export default function Page() {
   return (
-    <>
-      {/* JSON-LD injected into <head> for Google rich results */}
+    <div className="min-h-screen bg-white text-slate-900">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      {/*
-        LandingClient contains all the interactive parts:
-        nav, hero, AuthCard, stats, features, how-it-works, CTA, footer.
-        It uses 'use client' internally so all your useState/useEffect/router
-        logic works exactly as before.
-      */}
-      <LandingClient />
-    </>
+      <LandingNavbar />
+      <main>
+        <HeroSection />
+        <CommoditiesStrip />
+        <WorkflowTabs />
+        <ComparisonSection />
+        <AuditPackageSection />
+        <FeaturesGrid />
+        <PricingSection />
+        <FAQSection />
+        <FinalCTA />
+      </main>
+      <Footer />
+    </div>
   );
 }

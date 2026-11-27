@@ -1,8 +1,8 @@
-// lib/tracesXMLGenerator.ts — Deterministic EU TRACES NT XML generator
+// lib/tracesXMLGenerator.ts — Deterministic EU TRACES NT XML, SOAP & GeoJSON generator
+
+import { buildEudrGeoJSON, isPlotEudrGeometryValid, type EUDRGeometry } from './geojsonUtils';
 
 // ─── TRACES NT XML Data Interface ─────────────────────────────────────────────
-// All fields needed to produce a valid EU TRACES NT Due Diligence Statement XML.
-// This is the single source of truth — no inline buildXML() anywhere else.
 export interface TracesXMLData {
   // Operator (exporter)
   companyName: string;
@@ -27,6 +27,7 @@ export interface TracesXMLData {
 
   // Farmer geolocation data
   farmers: {
+    farmer_name?: string;
     gps_latitude: number;
     gps_longitude: number;
     land_area_hectares: number;
@@ -35,10 +36,50 @@ export interface TracesXMLData {
     satellite_status: string;
     satellite_checked_at?: string;
     deforestation_detected?: boolean;
+    geometry_geojson?: EUDRGeometry | null;
+    village?: string | null;
+    district?: string | null;
+    state?: string | null;
   }[];
 }
 
-// ─── Main Generator ───────────────────────────────────────────────────────────
+export interface TracesValidationResult {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+/** Validate EUDR Article 9 & TRACES NT readiness before generating DDS */
+export function validateTracesReadiness(data: TracesXMLData): TracesValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (!data.companyName?.trim()) errors.push('Operator company name is required.');
+  if (!data.operatorEORI?.trim()) warnings.push('Operator EORI number is missing (mandatory for EU customs clearance).');
+  if (!data.hsCode?.trim()) errors.push('Commodity HS code is required.');
+  if (!data.netMass || data.netMass <= 0) warnings.push('Net mass (kg) should be greater than 0.');
+  if (!data.farmers || data.farmers.length === 0) errors.push('At least one verified farm plot is required.');
+
+  data.farmers.forEach((f, idx) => {
+    const label = f.farmer_name || `Plot #${idx + 1}`;
+    const geomCheck = isPlotEudrGeometryValid(f);
+    if (!geomCheck.valid) {
+      errors.push(`${label}: ${geomCheck.reason}`);
+    }
+    if (f.satellite_status !== 'compliant' || f.deforestation_detected) {
+      errors.push(`${label}: Not satellite-verified as deforestation-free.`);
+    }
+  });
+
+  return { valid: errors.length === 0, errors, warnings };
+}
+
+/** Generate RFC 7946 GeoJSON FeatureCollection for EU TRACES NT */
+export function generateTracesGeoJSON(data: TracesXMLData) {
+  return buildEudrGeoJSON(data.farmers, data.originCountry || 'IN');
+}
+
+// ─── Main XML Generator ───────────────────────────────────────────────────────
 export function generateTracesXML(data: TracesXMLData): string {
   const {
     companyName,
@@ -58,26 +99,37 @@ export function generateTracesXML(data: TracesXMLData): string {
   } = data;
 
   const now = new Date().toISOString();
-
-  // Calculate total production area
   const totalArea = farmers.reduce((sum, f) => sum + (f.land_area_hectares || 0), 0);
   const compliantCount = farmers.filter(f => f.satellite_status === 'compliant').length;
   const riskCount = farmers.filter(f => f.satellite_status === 'risk').length;
 
-  // Generate geolocation entries for each farmer plot
-  const geolocationEntries = farmers.map((farmer, index) => `
+  const geojson = generateTracesGeoJSON(data);
+  const geojsonBase64 = typeof Buffer !== 'undefined'
+    ? Buffer.from(JSON.stringify(geojson), 'utf-8').toString('base64')
+    : btoa(unescape(encodeURIComponent(JSON.stringify(geojson))));
+
+  const geolocationEntries = farmers.map((farmer, index) => {
+    const geom = farmer.geometry_geojson;
+    const isPoly = geom && (geom.type === 'Polygon' || geom.type === 'MultiPolygon');
+    const polyCoords = isPoly && geom.type === 'Polygon'
+      ? geom.coordinates[0].map(([lng, lat]) => `${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`).join(' ')
+      : '';
+
+    return `
     <Geolocation>
       <GeolocationId>${index + 1}</GeolocationId>
+      <GeometryType>${isPoly ? 'Polygon' : 'Point'}</GeometryType>
       <Latitude>${Number(farmer.gps_latitude).toFixed(6)}</Latitude>
-      <Longitude>${Number(farmer.gps_longitude).toFixed(6)}</Longitude>
+      <Longitude>${Number(farmer.gps_longitude).toFixed(6)}</Longitude>${isPoly ? `
+      <PolygonCoordinates>${polyCoords}</PolygonCoordinates>` : ''}
       <PlotArea unit="hectares">${farmer.land_area_hectares}</PlotArea>
-      <CadastralReference>${farmer.survey_number || farmer.plot_number || 'N/A'}</CadastralReference>
-      <Country>${originCountry}</Country>
+      <CadastralReference>${esc(farmer.survey_number || farmer.plot_number || 'N/A')}</CadastralReference>
+      <Country>${esc(originCountry)}</Country>
       <DeforestationFree>${farmer.satellite_status === 'compliant' && !farmer.deforestation_detected ? 'true' : 'false'}</DeforestationFree>
       <VerificationDate>${farmer.satellite_checked_at || now}</VerificationDate>
-    </Geolocation>`).join('');
+    </Geolocation>`;
+  }).join('');
 
-  // Buyer section — only included if buyer details are provided
   const buyerSection = buyerName ? `
   <Buyer>
     <Name>${esc(buyerName)}</Name>${buyerAddress ? `
@@ -85,14 +137,13 @@ export function generateTracesXML(data: TracesXMLData): string {
     <Country>${esc(buyerCountry)}</Country>` : ''}
   </Buyer>` : '';
 
-  // Generate complete TRACES NT XML
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <DueDiligenceStatement xmlns="urn:eu:europa:ec:traces:eudr:dds:v1">
   <Header>
     <DocumentId>${esc(referenceNumber)}</DocumentId>
     <CreationDate>${now}</CreationDate>
     <Regulation>EU 2023/1115</Regulation>
-    <Version>1.0</Version>
+    <Version>1.1</Version>
   </Header>
 
   <Operator>
@@ -114,12 +165,13 @@ export function generateTracesXML(data: TracesXMLData): string {
   <RiskAssessment>
     <RiskLevel>${calculateRiskLevel(farmers)}</RiskLevel>
     <AssessmentDate>${now}</AssessmentDate>
-    <MitigationMeasures>Satellite imagery verification conducted for all production plots</MitigationMeasures>
+    <MitigationMeasures>Cloud-masked Copernicus Sentinel-2 satellite imagery &amp; polygon verification conducted for all production plots</MitigationMeasures>
   </RiskAssessment>
 
   <Geolocations>
     <TotalPlots>${farmers.length}</TotalPlots>
-    <TotalArea unit="hectares">${totalArea.toFixed(2)}</TotalArea>${geolocationEntries}
+    <TotalArea unit="hectares">${totalArea.toFixed(2)}</TotalArea>
+    <GeoJSONBase64>${geojsonBase64}</GeoJSONBase64>${geolocationEntries}
   </Geolocations>
 
   <Traceability>
@@ -145,15 +197,50 @@ export function generateTracesXML(data: TracesXMLData): string {
     <SignatureDate>${now}</SignatureDate>
   </Signature>
 </DueDiligenceStatement>`;
-
-  return xml;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+/** Generate EU TRACES NT SOAP Envelope for EUDRSubmissionServiceV1 M2M API */
+export function generateTracesSOAPEnvelope(data: TracesXMLData): string {
+  const geojson = generateTracesGeoJSON(data);
+  const geojsonBase64 = typeof Buffer !== 'undefined'
+    ? Buffer.from(JSON.stringify(geojson), 'utf-8').toString('base64')
+    : btoa(unescape(encodeURIComponent(JSON.stringify(geojson))));
 
-/** Escape XML special characters */
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:eudr="http://ec.europa.eu/sanco/tracesnt/eudr/submission/v1">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <eudr:SubmitDdsRequest>
+      <eudr:operator>
+        <eudr:name>${esc(data.companyName)}</eudr:name>
+        ${data.operatorEORI ? `<eudr:identifierType>EORI</eudr:identifierType><eudr:identifierValue>${esc(data.operatorEORI)}</eudr:identifierValue>` : ''}
+        <eudr:country>${esc(data.originCountry || 'IN')}</eudr:country>
+      </eudr:operator>
+      <eudr:statement>
+        <eudr:internalReferenceNumber>${esc(data.referenceNumber)}</eudr:internalReferenceNumber>
+        <eudr:activityType>EXPORT</eudr:activityType>
+        <eudr:commodities>
+          <eudr:descriptors>
+            <eudr:descriptionOfGoods>${esc(data.productType)}</eudr:descriptionOfGoods>
+            <eudr:hsHeading>${esc(data.hsCode.replace('.', '').slice(0, 6))}</eudr:hsHeading>
+            <eudr:goodsMeasure>
+              <eudr:netWeight>${data.netMass}</eudr:netWeight>
+            </eudr:goodsMeasure>
+          </eudr:descriptors>
+          <eudr:producers>
+            <eudr:country>${esc(data.originCountry || 'IN')}</eudr:country>
+            <eudr:geometryGeojson>${geojsonBase64}</eudr:geometryGeojson>
+          </eudr:producers>
+        </eudr:commodities>
+      </eudr:statement>
+    </eudr:SubmitDdsRequest>
+  </soapenv:Body>
+</soapenv:Envelope>`;
+}
+
 function esc(text: string): string {
-  return text
+  return String(text || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -161,10 +248,7 @@ function esc(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
-/** Calculate overall risk level based on farmer satellite statuses */
-function calculateRiskLevel(
-  farmers: { satellite_status: string }[]
-): string {
+function calculateRiskLevel(farmers: { satellite_status: string }[]): string {
   if (farmers.length === 0) return 'NEGLIGIBLE';
   const riskCount = farmers.filter(f => f.satellite_status === 'risk').length;
   const riskPct = (riskCount / farmers.length) * 100;
@@ -174,9 +258,8 @@ function calculateRiskLevel(
   return 'HIGH';
 }
 
-/** Generate standardised filename for XML download */
-export function generateTracesFilename(refNumber: string): string {
+export function generateTracesFilename(refNumber: string, ext: 'xml' | 'geojson' = 'xml'): string {
   const date = new Date().toISOString().split('T')[0];
   const safeRef = refNumber.replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 20);
-  return `EUDR_DDS_${safeRef}_${date}.xml`;
+  return `EUDR_DDS_${safeRef}_${date}.${ext}`;
 }

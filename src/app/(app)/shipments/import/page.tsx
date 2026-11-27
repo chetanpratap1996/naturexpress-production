@@ -4,14 +4,16 @@ import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import { parseGeoJSONText, parseKMLText, type EUDRGeometry } from '@/lib/geojsonUtils';
 import * as XLSX from 'xlsx';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-interface Row { [key: string]: string }
+interface Row { [key: string]: string | undefined; _geometry?: string }
 interface MappedRow {
   farmer_name: string; village: string; district: string; state: string;
   gps_latitude: string; gps_longitude: string; land_area_hectares: string;
   crop_type: string; certification: string;
+  geometry_geojson?: EUDRGeometry | null;
   _valid: boolean; _errors: string[];
 }
 
@@ -90,14 +92,24 @@ function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
   if (!lon) errors.push('Longitude required');
   else if (isNaN(Number(lon)) || Number(lon) < -180 || Number(lon) > 180) errors.push('Invalid longitude');
   
-  const area = get('land_area_hectares');
-  if (!area) errors.push('Land area required');
-  else if (isNaN(Number(area))) errors.push('Area must be a number');
+  const areaRaw = get('land_area_hectares');
+  const areaColHeader = (mapping['land_area_hectares'] || '').toLowerCase();
+  const isAcres = areaColHeader.includes('acre');
+  const areaVal = areaRaw && !isNaN(Number(areaRaw))
+    ? (isAcres ? (Number(areaRaw) * 0.404686).toFixed(2) : areaRaw)
+    : areaRaw;
+  if (!areaRaw) errors.push('Land area required');
+  else if (isNaN(Number(areaRaw))) errors.push('Area must be a number');
+  let geom: EUDRGeometry | null = null;
+  if (row._geometry) {
+    try { geom = JSON.parse(row._geometry) as EUDRGeometry; } catch { /* ignore */ }
+  }
   return {
     farmer_name: get('farmer_name'), village: get('village'), district: get('district'),
     state: get('state'), gps_latitude: get('gps_latitude'), gps_longitude: get('gps_longitude'),
-    land_area_hectares: get('land_area_hectares'), crop_type: get('crop_type'),
+    land_area_hectares: areaVal, crop_type: get('crop_type'),
     certification: get('certification'),
+    geometry_geojson: geom,
     _valid: errors.length === 0, _errors: errors,
   };
 }
@@ -165,9 +177,57 @@ function ImportFarmersContent() {
   }, [user?.id, user?.plan, defaultShipment]);
 
   function processFile(file: File) {
-    if (!file.name.endsWith('.xlsx')) { alert('Please upload a .xlsx file.'); return; }
+    const name = file.name.toLowerCase();
+    if (!name.endsWith('.xlsx') && !name.endsWith('.csv') && !name.endsWith('.geojson') && !name.endsWith('.json') && !name.endsWith('.kml')) {
+      alert('Please upload a .xlsx, .csv, .geojson, or .kml file.');
+      return;
+    }
     setFileName(file.name);
     const reader = new FileReader();
+
+    if (name.endsWith('.geojson') || name.endsWith('.json') || name.endsWith('.kml')) {
+      reader.onload = e => {
+        try {
+          const text = String(e.target?.result || '');
+          const features = name.endsWith('.kml') ? parseKMLText(text) : parseGeoJSONText(text);
+          if (features.length === 0) {
+            alert('No valid farm polygons or points found in the spatial file.');
+            return;
+          }
+          const h = ['farmer_name', 'gps_latitude', 'gps_longitude', 'land_area_hectares', 'crop_type'];
+          const rows: Row[] = features.map(f => ({
+            farmer_name: f.name,
+            gps_latitude: String(f.lat),
+            gps_longitude: String(f.lng),
+            land_area_hectares: String(f.areaHa),
+            crop_type: 'Coffee',
+            _geometry: JSON.stringify(f.geometry),
+          }));
+          setHeaders(h);
+          setRawRows(rows);
+          setMapping(autoDetect(h));
+          setStep(1);
+        } catch {
+          alert('Failed to parse spatial file. Ensure valid GeoJSON or KML format.');
+        }
+      };
+      reader.readAsText(file);
+      return;
+    }
+
+    if (name.endsWith('.csv')) {
+      reader.onload = e => {
+        const text = String(e.target?.result || '');
+        const { headers: h, rows } = parseCsv(text);
+        setHeaders(h);
+        setRawRows(rows);
+        setMapping(autoDetect(h));
+        setStep(1);
+      };
+      reader.readAsText(file);
+      return;
+    }
+
     reader.onload = e => {
       try {
         const data = e.target?.result;
@@ -180,7 +240,7 @@ function ImportFarmersContent() {
         setRawRows(rows);
         setMapping(autoDetect(h));
         setStep(1);
-      } catch (err) {
+      } catch {
         alert('Failed to parse the Excel file. Please ensure it is a valid .xlsx format.');
       }
     };
@@ -218,6 +278,39 @@ function ImportFarmersContent() {
     if (valid.length === 0) { setImportError('No valid rows to import.'); setImporting(false); return; }
 
     try {
+      // ── Deduplicate against existing farmers in this shipment & in-file ─────
+      const { data: existingFarmers } = await supabase
+        .from('shipment_farmers')
+        .select('farmer_name,gps_latitude,gps_longitude')
+        .eq('user_id', uid)
+        .eq('shipment_id', shipmentId)
+        .is('deleted_at', null);
+
+      const seenKeys = new Set<string>(
+        (existingFarmers ?? []).map((f: { farmer_name: string; gps_latitude: number | null; gps_longitude: number | null }) =>
+          `${(f.farmer_name || '').trim().toLowerCase()}|${Number(f.gps_latitude ?? 0).toFixed(4)}|${Number(f.gps_longitude ?? 0).toFixed(4)}`
+        )
+      );
+
+      const deduped: MappedRow[] = [];
+      let duplicateCount = 0;
+      for (const r of valid) {
+        const key = `${r.farmer_name.trim().toLowerCase()}|${Number(r.gps_latitude || 0).toFixed(4)}|${Number(r.gps_longitude || 0).toFixed(4)}`;
+        if (seenKeys.has(key)) {
+          duplicateCount++;
+          continue;
+        }
+        seenKeys.add(key);
+        deduped.push(r);
+      }
+
+      if (deduped.length === 0) {
+        setResult({ imported: 0, skipped: preview.length - valid.length + duplicateCount, errors: [] });
+        setStep(3);
+        setImporting(false);
+        return;
+      }
+
       // ── Limit Check ─────────────────────────────────────────────────────────
       const [{ count: currentFarmers }, { data: limits }] = await Promise.all([
         supabase.from('shipment_farmers').select('id', { count: 'exact', head: true }).eq('user_id', uid).is('deleted_at', null),
@@ -227,7 +320,7 @@ function ImportFarmersContent() {
       const maxFarmers = limits?.max_farmers_total ?? 50;
       const current = currentFarmers ?? 0;
 
-      if (current + valid.length > maxFarmers) {
+      if (current + deduped.length > maxFarmers) {
         const remaining = Math.max(0, maxFarmers - current);
         throw new Error(`Plan limit reached! Your plan allows up to ${maxFarmers.toLocaleString()} farmers total. You currently have ${current} farmers, so you can only import ${remaining} more. Please upgrade your plan for higher limits.`);
       }
@@ -236,8 +329,8 @@ function ImportFarmersContent() {
       let imported = 0;
       const insertedIds: string[] = [];
 
-      for (let i = 0; i < valid.length; i += BATCH) {
-        const chunk = valid.slice(i, i + BATCH).map(r => ({
+      for (let i = 0; i < deduped.length; i += BATCH) {
+        const chunk = deduped.slice(i, i + BATCH).map(r => ({
           user_id:            uid,
           shipment_id:        shipmentId,
           farmer_name:        r.farmer_name,
@@ -252,15 +345,22 @@ function ImportFarmersContent() {
           satellite_status:   'pending',
           deforestation_detected: false,
           gps_verified:       !!(r.gps_latitude && r.gps_longitude),
+          ...(r.geometry_geojson ? { geometry_geojson: r.geometry_geojson, geometry_type: r.geometry_geojson.type } : {}),
         }));
-        const { data: inserted, error: e } = await supabase
+        let { data: inserted, error: e } = await supabase
           .from('shipment_farmers')
           .insert(chunk)
           .select('id');
+        if (e && e.message?.includes('geometry_geojson')) {
+          const fallbackChunk = chunk.map(({ geometry_geojson: _g, geometry_type: _t, ...rest }) => rest);
+          const retry = await supabase.from('shipment_farmers').insert(fallbackChunk).select('id');
+          inserted = retry.data;
+          e = retry.error;
+        }
         if (e) throw new Error(e.message);
         (inserted ?? []).forEach((row: { id: string }) => insertedIds.push(row.id));
         imported += chunk.length;
-        setProgress(Math.round((imported / valid.length) * 100));
+        setProgress(Math.round((imported / deduped.length) * 100));
       }
 
       // Update the shipment's farmer count and total land area
@@ -274,21 +374,28 @@ function ImportFarmersContent() {
       await supabase.from('audit_log').insert({
         user_id: uid,
         action: 'farmers_bulk_imported',
-        details: { count: imported, shipment_id: shipmentId, file: fileName },
+        details: { count: imported, skipped_duplicates: duplicateCount, shipment_id: shipmentId, file: fileName },
       });
 
       // ── Trigger satellite verification in the background ──────────────────
       // Fire-and-forget: don't block the success screen. The cron will also
       // catch any farmers that fail here within 15 minutes.
       if (insertedIds.length > 0) {
+        const { data: { session } } = await supabase.auth.getSession();
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        };
         fetch('/api/satellite/verify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ farmerIds: insertedIds, userId: uid }),
-        }).catch((err) => console.warn('[import] Satellite verify request failed:', err));
+        })
+          .then(() => fetch(`/api/shipments/${shipmentId}/autopilot`, { method: 'POST', headers }))
+          .catch((err) => console.warn('[import] Satellite/autopilot request failed:', err));
       }
 
-      setResult({ imported, skipped: preview.length - valid.length, errors: [] });
+      setResult({ imported, skipped: (preview.length - valid.length) + duplicateCount, errors: [] });
       setStep(3);
     } catch (e: any) {
       setImportError(e.message ?? 'Import failed');
@@ -318,8 +425,8 @@ function ImportFarmersContent() {
             <Ico.Back /> Back
           </button>
           <div>
-            <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>Import Farmers via Excel</h1>
-            <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Bulk-upload farmer GPS and plot data for EUDR verification</p>
+            <h1 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>Import Farm Plots</h1>
+            <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Excel, CSV, KML, or GeoJSON · Acres are automatically converted to hectares</p>
           </div>
         </div>
       </div>
@@ -361,10 +468,10 @@ function ImportFarmersContent() {
                   onClick={() => fileRef.current?.click()}
                   style={{ border: `2.5px dashed ${dragging ? '#1a56db' : '#cbd5e1'}`, borderRadius: 16, padding: '52px 32px', textAlign: 'center', cursor: 'pointer', background: dragging ? '#eff6ff' : '#fff', transition: 'all 0.2s', animation: dragging ? 'nx-pulse 1s ease infinite' : 'none' }}>
                   <div style={{ color: dragging ? '#1a56db' : '#94a3b8', marginBottom: 14, display: 'flex', justifyContent: 'center' }}><Ico.Upload /></div>
-                  <p style={{ fontSize: 16, fontWeight: 700, color: dragging ? '#1a56db' : '#374151', margin: '0 0 6px' }}>{dragging ? 'Drop it here!' : 'Drag & drop your Excel file'}</p>
-                  <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 18px' }}>Upload Excel File (.xlsx only)</p>
-                  <span style={{ display: 'inline-block', padding: '8px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 9, fontSize: 13, fontWeight: 700, boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>Choose .xlsx file</span>
-                  <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) processFile(f); }} />
+                  <p style={{ fontSize: 16, fontWeight: 700, color: dragging ? '#1a56db' : '#374151', margin: '0 0 6px' }}>{dragging ? 'Drop it here!' : 'Drag & drop your Excel, CSV, GeoJSON, or KML file'}</p>
+                  <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 18px' }}>Supports .xlsx, .csv, .geojson (RFC 7946), and .kml (Google Earth / India Coffee App)</p>
+                  <span style={{ display: 'inline-block', padding: '8px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 9, fontSize: 13, fontWeight: 700, boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>Choose file</span>
+                  <input ref={fileRef} type="file" accept=".xlsx,.csv,.geojson,.json,.kml" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) processFile(f); }} />
                 </div>
 
                 {/* Format guide */}

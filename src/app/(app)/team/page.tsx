@@ -47,16 +47,22 @@ export default function TeamPage() {
   const load = useCallback(async () => {
     if (!user?.id) return;
     setFetching(true);
-    const { data, error: fetchErr } = await supabase
-      .from('invitations')
-      .select('id,email,role,status,created_at,expires_at')
-      .eq('invited_by', user.id)
-      .order('created_at', { ascending: false });
-    if (fetchErr) {
-      console.error(fetchErr);
+    setError(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/team/invitations', {
+        headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || 'Unable to load invitations at this time. Please try again.');
+        setInvitations([]);
+      } else {
+        setInvitations(json.invitations ?? []);
+      }
+    } catch {
       setError('Unable to load invitations at this time. Please try again.');
     }
-    setInvitations(data ?? []);
     setFetching(false);
   }, [user?.id]);
 
@@ -70,18 +76,19 @@ export default function TeamPage() {
     }
     if (!isPaidPlan) { setError('Team invitations require Pro plan or above'); return; }
     if (!user?.id) return;
-    const uid = user.id;
     setInviting(true); setError(null);
     try {
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      const { error: e } = await supabase.from('invitations').insert({
-        invited_by: uid,
-        email:      inviteEmail.trim().toLowerCase(),
-        role:       inviteRole,
-        status:     'pending',
-        expires_at: expiresAt,
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/team/invitations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ email: inviteEmail.trim().toLowerCase(), role: inviteRole }),
       });
-      if (e) throw e;
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to send invitation');
       setSuccess(`Invitation sent to ${inviteEmail}`);
       setInviteEmail('');
       setTimeout(() => setSuccess(null), 4000);
@@ -92,7 +99,15 @@ export default function TeamPage() {
   }
 
   async function cancelInvite(id: string) {
-    await supabase.from('invitations').update({ status: 'cancelled' }).eq('id', id);
+    const { data: { session } } = await supabase.auth.getSession();
+    await fetch('/api/team/invitations', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+      },
+      body: JSON.stringify({ id, status: 'cancelled' }),
+    });
     load();
   }
 

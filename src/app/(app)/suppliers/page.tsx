@@ -118,7 +118,11 @@ export default function SuppliersPage() {
 
   const filtered = suppliers.filter(s => {
     const q = search.toLowerCase();
-    const matchSearch = !q || s.name.toLowerCase().includes(q) || s.country.toLowerCase().includes(q) || s.product_type.toLowerCase().includes(q) || (s.contact_person ?? '').toLowerCase().includes(q);
+    const matchSearch = !q ||
+      (s.name ?? '').toLowerCase().includes(q) ||
+      (s.country ?? '').toLowerCase().includes(q) ||
+      (s.product_type ?? '').toLowerCase().includes(q) ||
+      (s.contact_person ?? '').toLowerCase().includes(q);
     const matchRisk = riskFilter === 'all' || s.risk_tag === riskFilter;
     return matchSearch && matchRisk;
   });
@@ -187,10 +191,20 @@ export default function SuppliersPage() {
               <p id="nx-sup-subtitle" style={{ fontSize: 11, color: '#64748b', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Manage your supply chain partners</p>
             </div>
           </div>
-          <button onClick={openModal}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            <Ico.Plus /> <span id="nx-sup-btn-label">New Supplier</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Hi! Please submit your EUDR farm GPS & polygon boundary using our NatureXpress Field Collector: ${typeof window !== 'undefined' ? window.location.origin : 'https://eudr.naturexpress.in'}/supplier-portal`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', background: '#16a34a', color: '#fff', borderRadius: 10, fontSize: 13, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
+            >
+              WhatsApp Field Link
+            </a>
+            <button onClick={openModal}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <Ico.Plus /> <span id="nx-sup-btn-label">New Supplier</span>
+            </button>
+          </div>
         </div>
       </div>
 

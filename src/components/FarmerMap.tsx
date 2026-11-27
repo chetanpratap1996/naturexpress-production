@@ -21,6 +21,7 @@ export interface FarmerPin {
   crop_type?: string | null;
   shipment_id?: string;
   satellite_checked_at?: string | null;
+  geometry_geojson?: { type: string; coordinates: unknown } | null;
 }
 
 interface Props {
@@ -43,6 +44,7 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef       = useRef<Leaflet.Map | null>(null);
   const markersRef   = useRef<Map<string, Leaflet.Marker>>(new Map());
+  const polygonsRef  = useRef<Leaflet.Polygon[]>([]);
 
   // Latest-value refs so closure-captured effects never go stale
   const farmersRef  = useRef(farmers);
@@ -59,13 +61,35 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
 
     markersRef.current.forEach(m => m.remove());
     markersRef.current.clear();
+    polygonsRef.current.forEach(p => p.remove());
+    polygonsRef.current = [];
 
     const valid = farmersRef.current.filter(f => f.gps_latitude && f.gps_longitude);
+    const boundLayers: Leaflet.Layer[] = [];
 
     valid.forEach(farmer => {
       const cfg   = PIN[farmer.satellite_status] ?? PIN.pending;
       const isSel = farmer.id === selectedRef.current;
       const sz    = isSel ? 22 : 15;
+
+      // Render EUDR Polygon boundary if present
+      const geom = farmer.geometry_geojson;
+      if (geom && geom.type === 'Polygon' && Array.isArray(geom.coordinates)) {
+        const ring = (geom.coordinates as number[][][])[0];
+        if (Array.isArray(ring) && ring.length >= 3) {
+          const latLngs = ring.map(([lng, lat]) => [lat, lng] as [number, number]);
+          const poly = L.polygon(latLngs, {
+            color: cfg.stroke,
+            fillColor: cfg.pin,
+            fillOpacity: isSel ? 0.35 : 0.22,
+            weight: isSel ? 3 : 2,
+          })
+            .addTo(map)
+            .on('click', () => { clickRef.current(farmer); });
+          polygonsRef.current.push(poly);
+          boundLayers.push(poly);
+        }
+      }
 
       const icon = L.divIcon({
         className: '',
@@ -107,12 +131,13 @@ export default function FarmerMap({ farmers, height, selectedFarmerId, onFarmerC
         .on('click', () => { clickRef.current(farmer); });
 
       markersRef.current.set(farmer.id, marker);
+      boundLayers.push(marker);
     });
 
-    // Auto-fit bounds when multiple markers exist
-    if (valid.length > 1) {
-      const group = L.featureGroup(Array.from(markersRef.current.values()));
-      try { if (group.getBounds().isValid()) map.fitBounds(group.getBounds().pad(0.15)); }
+    // Auto-fit bounds when multiple markers or polygons exist
+    if (boundLayers.length > 1 || polygonsRef.current.length > 0) {
+      const group = L.featureGroup(boundLayers);
+      try { if (group.getBounds().isValid()) map.fitBounds(group.getBounds().pad(0.18)); }
       catch { /* invalid bounds — skip */ }
     } else if (valid.length === 1) {
       map.setView([valid[0].gps_latitude, valid[0].gps_longitude], map.getZoom());

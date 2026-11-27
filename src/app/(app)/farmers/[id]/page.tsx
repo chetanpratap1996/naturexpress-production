@@ -28,9 +28,15 @@ interface FarmerDetail {
   crop_type: string | null;
   certification: string | null;
   notes: string | null;
+  geometry_geojson?: { type: string; coordinates: unknown } | null;
+  geometry_type?: string | null;
+  ndvi_2020?: number | null;
+  ndvi_current?: number | null;
   created_at: string;
   updated_at: string;
 }
+
+const PolygonDrawer = dynamic(() => import('@/components/PolygonDrawer'), { ssr: false });
 
 interface LinkedShipment {
   id: string;
@@ -106,6 +112,7 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
   const [error,    setError]    = useState<string | null>(null);
   const [running,  setRunning]  = useState(false);
   const [satMsg,   setSatMsg]   = useState<string | null>(null);
+  const [drawMode, setDrawMode] = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
@@ -153,9 +160,13 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
     const uid = user.id;
     setRunning(true); setSatMsg(null);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/satellite/verify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
         body: JSON.stringify({ farmerIds: [farmer.id], userId: uid }),
       });
       if (!res.ok) {
@@ -209,7 +220,34 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
     state: farmer.state,
     crop_type: farmer.crop_type,
     shipment_id: farmer.shipment_id,
+    geometry_geojson: farmer.geometry_geojson ?? null,
   }];
+
+  const needsPolygon = Number(farmer.land_area_hectares || 0) > 4;
+  const hasPolygon = Boolean(farmer.geometry_geojson && farmer.geometry_geojson.type === 'Polygon');
+
+  async function handleSavePolygon(poly: { type: 'Polygon'; coordinates: number[][][] }, centroid: { lat: number; lng: number }, areaHa: number) {
+    if (!farmer) return;
+    const { error: upErr } = await supabase
+      .from('shipment_farmers')
+      .update({
+        geometry_geojson: poly,
+        geometry_type: 'Polygon',
+        gps_latitude: centroid.lat,
+        gps_longitude: centroid.lng,
+        land_area_hectares: areaHa > 0 ? areaHa : farmer.land_area_hectares,
+        gps_verified: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', farmer.id);
+    if (upErr) {
+      setSatMsg(`Polygon save failed (run add_eudr_polygons_and_evidence.sql in Supabase if column missing): ${upErr.message}`);
+    } else {
+      setFarmer(prev => prev ? { ...prev, geometry_geojson: poly, geometry_type: 'Polygon', gps_latitude: centroid.lat, gps_longitude: centroid.lng, land_area_hectares: areaHa > 0 ? areaHa : prev.land_area_hectares, gps_verified: true } : prev);
+      setDrawMode(false);
+      setSatMsg('Farm polygon saved! Re-running satellite check is recommended.');
+    }
+  }
 
   const locationStr = [farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ') || '—';
 
@@ -263,19 +301,51 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
           {/* LEFT column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
+            {/* EUDR >4ha Polygon Mandate Banner */}
+            {needsPolygon && !hasPolygon && (
+              <div style={{ background: '#fffbeb', border: '1.5px solid #fcd34d', borderRadius: 14, padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                <div>
+                  <p style={{ margin: '0 0 3px', fontSize: 13, fontWeight: 700, color: '#92400e' }}>EUDR Article 9 Warning: Polygon Required (&gt;4 ha)</p>
+                  <p style={{ margin: 0, fontSize: 12, color: '#b45309' }}>This plot is {Number(farmer.land_area_hectares).toFixed(2)} ha. EU TRACES NT rejects single GPS points for plots larger than 4 hectares.</p>
+                </div>
+                <button type="button" onClick={() => setDrawMode(true)}
+                  style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: '#d97706', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                  Draw Boundary Now →
+                </button>
+              </div>
+            )}
+
             {/* Map */}
             <div style={{ ...C, overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ color: '#1a56db' }}><IcoPin /></div>
-                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farm Plot Location</p>
-                <span style={{ fontSize: 11, color: '#64748b', marginLeft: 4 }}>{locationStr}</span>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ color: '#1a56db' }}><IcoPin /></div>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farm Plot Location</p>
+                  <span style={{ fontSize: 11, color: '#64748b', marginLeft: 4 }}>{locationStr}</span>
+                </div>
+                <button type="button" onClick={() => setDrawMode(d => !d)}
+                  style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #bfdbfe', background: drawMode ? '#1a56db' : '#eff6ff', color: drawMode ? '#fff' : '#1a56db', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                  {drawMode ? 'View Map' : hasPolygon ? 'Edit Polygon' : '+ Draw Polygon'}
+                </button>
               </div>
-              <FarmerMap
-                farmers={mapFarmers}
-                height={320}
-                selectedFarmerId={farmer.id}
-                onFarmerClick={() => {}}
-              />
+              {drawMode ? (
+                <div style={{ padding: 14 }}>
+                  <PolygonDrawer
+                    initialLat={Number(farmer.gps_latitude)}
+                    initialLng={Number(farmer.gps_longitude)}
+                    initialPolygon={hasPolygon ? (farmer.geometry_geojson as { type: 'Polygon'; coordinates: number[][][] }) : null}
+                    height={320}
+                    onSave={handleSavePolygon}
+                  />
+                </div>
+              ) : (
+                <FarmerMap
+                  farmers={mapFarmers}
+                  height={320}
+                  selectedFarmerId={farmer.id}
+                  onFarmerClick={() => {}}
+                />
+              )}
             </div>
 
             {/* Satellite section */}

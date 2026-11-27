@@ -67,8 +67,8 @@ export default function DocumentsPage() {
   const allDocs = [...mockDocuments, ...documents];
 
   const filteredDocs = allDocs.filter(doc => 
-    doc.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    doc.referenceNumber.toLowerCase().includes(searchTerm.toLowerCase())
+    (doc.title ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (doc.referenceNumber ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // --- SIMULATE DOWNLOAD ---

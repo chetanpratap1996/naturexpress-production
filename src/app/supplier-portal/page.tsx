@@ -2,6 +2,10 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
+import type { GeoJSONPolygon } from '@/lib/geojsonUtils';
+
+const PolygonDrawer = dynamic(() => import('@/components/PolygonDrawer'), { ssr: false });
 
 interface PortalContext {
   supplier_name: string | null;
@@ -26,6 +30,9 @@ function SupplierPortalContent() {
   const [form, setForm]       = useState({
     gps_latitude: '', gps_longitude: '', land_area_hectares: '', certification: '', notes: '',
   });
+  const [polygon, setPolygon] = useState<GeoJSONPolygon | null>(null);
+  const [showPolyDrawer, setShowPolyDrawer] = useState(false);
+  const [locating, setLocating] = useState(false);
 
   useEffect(() => {
     if (!token) { setError('Invalid link — no token provided.'); setLoading(false); return; }
@@ -51,6 +58,10 @@ function SupplierPortalContent() {
       if (ctx?.allowed_fields.includes('land_area_hectares') && form.land_area_hectares) payload.land_area_hectares = parseFloat(form.land_area_hectares);
       if (ctx?.allowed_fields.includes('certification')      && form.certification)      payload.certification = form.certification;
       if (ctx?.allowed_fields.includes('notes')              && form.notes)              payload.notes = form.notes;
+      if (polygon) {
+        payload.geometry_geojson = polygon;
+        payload.geometry_type = 'Polygon';
+      }
 
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/supplier-portal?token=${token}`,
@@ -158,9 +169,58 @@ function SupplierPortalContent() {
                             onFocus={focusIn} onBlur={focusOut} />
                         </div>
                       </div>
-                      <p style={{ fontSize: 11, color: '#16a34a', margin: '8px 0 0' }}>
-                        Open Google Maps → long press on farm location → copy the numbers
-                      </p>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          disabled={locating}
+                          onClick={() => {
+                            if (!navigator.geolocation) { setError('GPS not supported on this device'); return; }
+                            setLocating(true);
+                            navigator.geolocation.getCurrentPosition(
+                              pos => {
+                                setForm(p => ({
+                                  ...p,
+                                  gps_latitude: pos.coords.latitude.toFixed(6),
+                                  gps_longitude: pos.coords.longitude.toFixed(6),
+                                }));
+                                setLocating(false);
+                              },
+                              err => { setError(`GPS error: ${err.message}`); setLocating(false); },
+                              { enableHighAccuracy: true, timeout: 12000 }
+                            );
+                          }}
+                          style={{ padding: '7px 12px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 700, cursor: locating ? 'wait' : 'pointer' }}
+                        >
+                          {locating ? 'Getting GPS…' : '📍 Use My Current GPS'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowPolyDrawer(s => !s)}
+                          style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid #86efac', background: '#fff', color: '#15803d', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          {showPolyDrawer ? 'Hide Boundary Map' : polygon ? '✓ Polygon Attached (Edit)' : '+ Draw Farm Boundary (>4 ha)'}
+                        </button>
+                      </div>
+                      {showPolyDrawer && (
+                        <div style={{ marginTop: 12 }}>
+                          <PolygonDrawer
+                            initialLat={parseFloat(form.gps_latitude) || 12.4244}
+                            initialLng={parseFloat(form.gps_longitude) || 75.7382}
+                            initialPolygon={polygon}
+                            height={260}
+                            onSave={(poly, centroid, areaHa) => {
+                              setPolygon(poly);
+                              setForm(p => ({
+                                ...p,
+                                gps_latitude: String(centroid.lat),
+                                gps_longitude: String(centroid.lng),
+                                land_area_hectares: areaHa > 0 ? String(areaHa) : p.land_area_hectares,
+                              }));
+                              setShowPolyDrawer(false);
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

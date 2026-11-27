@@ -4,7 +4,8 @@ import { use, useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
-import { generateTracesXML, generateTracesFilename } from '@/lib/tracesXMLGenerator';
+import { generateTracesXML, generateTracesGeoJSON, generateTracesFilename } from '@/lib/tracesXMLGenerator';
+import type { EUDRGeometry } from '@/lib/geojsonUtils';
 
 interface DDSRecord {
   id: string;
@@ -16,6 +17,8 @@ interface DDSRecord {
   buyer_address: string;
   buyer_country: string;
   xml_content: string | null;
+  geojson_payload?: unknown;
+  passport_token?: string | null;
   status: string;
   shipment_id: string | null;
   created_at: string;
@@ -33,6 +36,7 @@ interface ShipmentFarmer {
   state: string | null;
   satellite_status: string;
   deforestation_detected: boolean;
+  geometry_geojson?: EUDRGeometry | null;
 }
 
 // ─── SVG icons ───────────────────────────────────────────────────────────────
@@ -123,6 +127,37 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   }, [user?.id, id]);
 
   useEffect(() => { load(); }, [load]);
+
+  function downloadGeoJSON() {
+    if (!record) return;
+    const companyAddr = [userProfile?.company_city, userProfile?.company_state, 'India'].filter(Boolean).join(', ');
+    const geojson = record.geojson_payload || generateTracesGeoJSON({
+      companyName: userProfile?.company_name ?? '',
+      companyAddress: companyAddr,
+      operatorEORI: userProfile?.company_eori ?? undefined,
+      productType: HS_LABELS[record.hs_code] ?? record.hs_code,
+      hsCode: record.hs_code,
+      netMass: record.net_mass_kg,
+      originCountry: 'IN',
+      dateOfProduction: record.created_at.split('T')[0],
+      referenceNumber: record.reference_number,
+      farmers: farmers.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected),
+    });
+    const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = generateTracesFilename(record.reference_number, 'geojson'); a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function copyPassportLink() {
+    if (!record) return;
+    const token = record.passport_token || record.reference_number;
+    const url = `${window.location.origin}/passport/${encodeURIComponent(token)}`;
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
 
   function downloadXML(xml: string, refNum: string) {
     const blob = new Blob([xml], { type: 'application/xml' });
@@ -239,6 +274,14 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
                 <button onClick={() => downloadXML(record.xml_content!, record.reference_number)}
                   style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: '#f0fdf4', border: '1.5px solid #bbf7d0', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#15803d', cursor: 'pointer', fontFamily: 'inherit' }}>
                   <IcoDown /> Download XML
+                </button>
+                <button onClick={downloadGeoJSON}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#eff6ff', border: '1.5px solid #bfdbfe', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#1d4ed8', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <IcoDown /> GeoJSON
+                </button>
+                <button onClick={copyPassportLink}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#faf5ff', border: '1.5px solid #ddd6fe', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <IcoExtLink /> {copied ? 'Passport Copied!' : 'Buyer Passport'}
                 </button>
               </>
             ) : (

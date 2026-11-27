@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { calculateComplianceScore } from './scoringEngine';
+import { isPlotEudrGeometryValid, requiresPolygon } from './geojsonUtils';
 import { ExporterFormData, TraceabilityLevel, SupplierType, PlotSize } from '@/types';
 
-// Supabase admin client to bypass RLS when updating from the server
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -15,13 +15,11 @@ function getSupabaseAdmin() {
 export async function analyzeAndScoreShipment(shipmentId: string, userId: string) {
   const supabase = getSupabaseAdmin();
 
-  // 1. Fetch Shipment
-  const { data: shipment, error: shipErr } = await supabase
-    .from('shipments')
-    .select('*')
-    .eq('id', shipmentId)
-    .eq('user_id', userId)
-    .single();
+  // 1. Fetch Shipment & Exporter Profile
+  const [{ data: shipment, error: shipErr }, { data: profile }] = await Promise.all([
+    supabase.from('shipments').select('*').eq('id', shipmentId).eq('user_id', userId).single(),
+    supabase.from('users').select('company_name, company_eori').eq('id', userId).single(),
+  ]);
 
   if (shipErr || !shipment) {
     throw new Error('Shipment not found or access denied');
@@ -39,59 +37,61 @@ export async function analyzeAndScoreShipment(shipmentId: string, userId: string
   }
 
   const farmerList = farmers || [];
-  
-  // Aggregate data for the scoring engine
   const hasFarmers = farmerList.length > 0;
-  const allHaveGPS = hasFarmers && farmerList.every((f: any) => f.gps_latitude && f.gps_longitude);
-  const anyDeforestation = hasFarmers && farmerList.some((f: any) => f.deforestation_detected || f.satellite_status === 'risk');
-  const avgLandArea = hasFarmers 
-    ? farmerList.reduce((acc: number, f: any) => acc + (Number(f.land_area_hectares) || 0), 0) / farmerList.length
+  const allHaveGPS = hasFarmers && farmerList.every((f: Record<string, unknown>) => f.gps_latitude && f.gps_longitude);
+  const allSatelliteCompliant = hasFarmers && farmerList.every((f: Record<string, unknown>) => f.satellite_status === 'compliant');
+  const anyDeforestation = hasFarmers && farmerList.some((f: Record<string, unknown>) => f.deforestation_detected || f.satellite_status === 'risk');
+  const missingPolygons = farmerList.filter((f: Record<string, unknown>) =>
+    requiresPolygon(Number(f.land_area_hectares)) && !isPlotEudrGeometryValid(f as Parameters<typeof isPlotEudrGeometryValid>[0]).valid
+  );
+  const hasPolygons = hasFarmers && missingPolygons.length === 0;
+  const hasLandRecords = hasFarmers && farmerList.every((f: Record<string, unknown>) => Boolean(f.survey_number || f.plot_number || f.gps_verified));
+
+  const avgLandArea = hasFarmers
+    ? farmerList.reduce((acc: number, f: Record<string, unknown>) => acc + (Number(f.land_area_hectares) || 0), 0) / farmerList.length
     : 0;
-  
+
   const plotSize = avgLandArea >= 4 ? PlotSize.Large : PlotSize.Small;
 
-  // 3. Map to ExporterFormData
+  // 3. Map real data to ExporterFormData
   const formData: ExporterFormData = {
-    companyName: 'NatureXpress Exporter', // Default fallback
-    productType: shipment.product_type || 'Other',
-    exportCountry: shipment.destination_country || 'Other', // In absence of origin, use destination for risk approximation or assume it's from India
+    companyName: profile?.company_name || 'Exporter',
+    productType: shipment.product_type || 'Coffee',
+    exportCountry: 'India',
     supplierType: SupplierType.DirectFarmer,
     supplyChainType: 'Direct',
     supplierCount: farmerList.length,
-    
-    // GPS & Polygon info
+
     hasGPS: allHaveGPS,
-    hasPolygons: false, // Simplifying for now
+    hasPolygons,
     isGpsAvailable: allHaveGPS,
     hasGPSData: allHaveGPS,
     geolocationData: allHaveGPS ? 'Available for all farmers' : 'Missing or incomplete',
     plotSize,
 
-    // Deforestation Risk
     deforestationRiskRegion: anyDeforestation,
     isHighDeforestationRisk: anyDeforestation,
 
-    // Traceability
-    traceabilitySystem: true,
-    traceabilityLevel: TraceabilityLevel.Basic,
-    
-    // Certification & Land records
-    hasLandRecords: true, // Assuming basic land records exist via farmer profiles
-    hasThirdPartyCert: false,
-    riskAssessmentConducted: true,
-    deforestationFreeCert: !anyDeforestation,
-    isFarmKnown: true,
-    hasSupplierList: true,
+    traceabilitySystem: hasFarmers,
+    traceabilityLevel: hasPolygons ? TraceabilityLevel.Advanced : TraceabilityLevel.Basic,
+
+    hasLandRecords,
+    hasThirdPartyCert: farmerList.some((f: Record<string, unknown>) => Boolean(f.certification)),
+    riskAssessmentConducted: allSatelliteCompliant,
+    deforestationFreeCert: allSatelliteCompliant && !anyDeforestation,
+    isFarmKnown: hasFarmers,
+    hasSupplierList: hasFarmers,
   };
 
-  // 4. Calculate Score
+  // 4. Calculate Score & enforce EUDR polygon penalty
   const complianceResult = calculateComplianceScore(formData);
+  const finalScore = missingPolygons.length > 0 ? Math.min(complianceResult.score, 65) : complianceResult.score;
 
   // 5. Update Shipment
   const { error: updateErr } = await supabase
     .from('shipments')
     .update({
-      compliance_score: complianceResult.score,
+      compliance_score: finalScore,
       risk_level: complianceResult.riskLevel,
     })
     .eq('id', shipmentId);
@@ -100,24 +100,29 @@ export async function analyzeAndScoreShipment(shipmentId: string, userId: string
     console.error('Failed to update shipment score:', updateErr);
   }
 
-  // 6. Map ComplianceResult to AIResult for the frontend
-  const aiResult = {
-    headline: complianceResult.score >= 80 ? 'Good Compliance Posture' : complianceResult.score >= 50 ? 'Action Required' : 'Critical Non-Compliance',
-    compliance_score: complianceResult.score,
+  const blockingIssues = complianceResult.gaps.filter(g => g.severity === 'Critical').map(g => g.description);
+  if (missingPolygons.length > 0) {
+    blockingIssues.unshift(`${missingPolygons.length} farm plot(s) exceed 4 ha and require a GeoJSON Polygon boundary under EUDR Article 9.`);
+  }
+  if (!profile?.company_eori) {
+    blockingIssues.push('Exporter EORI number is missing in Settings (required for EU TRACES NT).');
+  }
+
+  return {
+    headline: finalScore >= 80 ? 'Ready for EU Filing' : finalScore >= 50 ? 'Action Required' : 'Critical Non-Compliance',
+    compliance_score: finalScore,
     risk_level: complianceResult.riskLevel,
-    summary: `Based on your data, your shipment has a compliance score of ${complianceResult.score}%. ${
-      anyDeforestation ? 'Critical deforestation risks were detected.' : 'No critical deforestation risks detected.'
-    } ${allHaveGPS ? 'GPS coordinates are well documented.' : 'Some GPS coordinates are missing.'}`,
+    summary: `Shipment compliance score is ${finalScore}%. ${
+      anyDeforestation ? 'Deforestation risks were detected.' : allSatelliteCompliant ? 'All plots verified deforestation-free.' : 'Some plots are pending or failed satellite verification.'
+    } ${missingPolygons.length > 0 ? `${missingPolygons.length} plot(s) >4 ha need polygon boundaries.` : ''}`,
     action_items: complianceResult.recommendations.map(rec => ({
       priority: rec.priority,
       title: rec.title,
       detail: rec.description,
       deadline: complianceResult.estimatedTime,
     })),
-    ready_to_file_dds: complianceResult.score >= 80,
-    blocking_issues: complianceResult.gaps.filter(g => g.severity === 'Critical').map(g => g.description),
+    ready_to_file_dds: finalScore >= 80 && missingPolygons.length === 0 && allSatelliteCompliant && !anyDeforestation,
+    blocking_issues: blockingIssues,
     positive_signals: complianceResult.strengths,
   };
-
-  return aiResult;
 }

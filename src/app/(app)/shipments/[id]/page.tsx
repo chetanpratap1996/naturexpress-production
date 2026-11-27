@@ -83,10 +83,9 @@ const STATUS_COLORS: Record<string, [string, string]> = {
 export default function ShipmentDetailPage({
   params,
 }: {
-  params: { id: string } | Promise<{ id: string }>;
+  params: Promise<{ id: string }>;
 }) {
-  const resolvedParams = params instanceof Promise ? use(params) : params;
-  const shipmentId = resolvedParams.id;
+  const { id: shipmentId } = use(params);
   const router   = useRouter();
   const { user, loading } = useApp();
   const plan     = user?.plan ?? 'Free';

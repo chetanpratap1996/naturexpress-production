@@ -22,10 +22,10 @@ const Icon = {
 };
 
 const NAV = [
-  { href: '/dashboard', label: 'Dashboard', Icon: Icon.Dashboard },
+  { href: '/dashboard', label: 'Overview', Icon: Icon.Dashboard },
   { href: '/shipments/list', label: 'Shipments', Icon: Icon.Ship },
-  { href: '/farmers', label: 'Farmers', Icon: Icon.Farmer },
-  { href: '/dds', label: 'DDS', Icon: Icon.Document },
+  { href: '/farmers', label: 'Farms & Map', Icon: Icon.Farmer },
+  { href: '/dds', label: 'EU Filings', Icon: Icon.Document },
   { href: '/suppliers', label: 'Suppliers', Icon: Icon.Handshake },
   { href: '/team', label: 'Team', Icon: Icon.Team },
   { href: '/settings', label: 'Settings', Icon: Icon.Gear },
@@ -125,27 +125,17 @@ export default function Navbar() {
           );
         })}
 
-        {/* Upload CTA */}
-        <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${S.border}` }}>
-          <button
-            onClick={() => { router.push('/farmers/upload'); setOpen(false); }}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, border: `1px dashed #2a4a8a`, background: 'rgba(59,130,246,0.08)', color: '#60a5fa', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s', marginBottom: 6 }}
-            onMouseEnter={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.15)'; el.style.borderStyle = 'solid'; }}
-            onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.08)'; el.style.borderStyle = 'dashed'; }}
-          >
-            <span style={{ color: '#60a5fa' }}><Icon.Upload /></span>
-            Upload farmers
-          </button>
-          
+        {/* Primary Upload CTA */}
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${S.border}` }}>
           <button
             id="nx-tour-supplier-btn"
-            onClick={() => { router.push('/suppliers'); setOpen(false); }}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 8, border: `1px solid ${S.border}`, background: 'transparent', color: '#a8c0e8', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
-            onMouseEnter={e => { const el = e.currentTarget; el.style.background = S.hover; el.style.color = '#ffffff'; }}
-            onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'transparent'; el.style.color = '#a8c0e8'; }}
+            onClick={() => { router.push('/farmers/upload'); setOpen(false); }}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', borderRadius: 8, border: `1px solid ${S.border}`, background: 'rgba(59,130,246,0.1)', color: '#93c5fd', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
+            onMouseEnter={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.2)'; el.style.color = '#fff'; }}
+            onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.1)'; el.style.color = '#93c5fd'; }}
           >
-            <span style={{ color: '#a8c0e8' }}><Icon.Team /></span>
-            Invite Field Staff
+            <span style={{ color: '#60a5fa' }}><Icon.Upload /></span>
+            Import Farms
           </button>
         </div>
       </nav>
