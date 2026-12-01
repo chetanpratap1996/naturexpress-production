@@ -1,9 +1,14 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useState, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import type { GeoJSONPolygon } from '@/lib/geojsonUtils';
+import {
+  computeCentroid,
+  computePolygonAreaHectares,
+  simplifyPolygonRing,
+  type GeoJSONPolygon,
+} from '@/lib/geojsonUtils';
 
 const PolygonDrawer = dynamic(() => import('@/components/PolygonDrawer'), { ssr: false });
 
@@ -18,6 +23,61 @@ interface PortalContext {
   already_submitted: boolean;
 }
 
+const PORTAL_I18N = {
+  en: {
+    title: 'Farm Data Submission',
+    subtitle: 'Secure portal for EUDR compliance data collection',
+    privacy: 'Used only for EU export verification — never shared for tax.',
+    gpsBtn: '📍 Use My Current GPS',
+    walkBtn: '🚶 Walk Boundary (Offline GPS)',
+    cultivatorLbl: 'Cultivation / Land Status',
+    landownerLbl: 'Registered Landowner Name (if leased/ancestral)',
+    submitBtn: 'Submit Farm Data ✓',
+  },
+  hi: {
+    title: 'खेत डेटा जमा करें',
+    subtitle: 'EU निर्यात सत्यापन के लिए सुरक्षित पोर्टल',
+    privacy: 'केवल EU निर्यात जांच के लिए — टैक्स या सरकारी उपयोग के लिए नहीं।',
+    gpsBtn: '📍 मेरा वर्तमान GPS लें',
+    walkBtn: '🚶 खेत की सीमा चलकर मापें (Offline)',
+    cultivatorLbl: 'खेती / भूमि की स्थिति',
+    landownerLbl: 'भूमि मालिक का नाम (यदि पट्टे/पैतृक पर हो)',
+    submitBtn: 'डेटा जमा करें ✓',
+  },
+  kn: {
+    title: 'ತೋಟದ ಮಾಹಿತಿ ಸಲ್ಲಿಸಿ',
+    subtitle: 'EU ರಫ್ತು ಪರಿಶೀಲನೆಗಾಗಿ ಸುರಕ್ಷಿತ ಪೋರ್ಟಲ್',
+    privacy: 'EU ರಫ್ತು ಪರಿಶೀಲನೆಗೆ ಮಾತ್ರ — ತೆರಿಗೆ ಉದ್ದೇಶಕ್ಕಾಗಿ ಅಲ್ಲ.',
+    gpsBtn: '📍 ನನ್ನ ಪ್ರಸ್ತುತ GPS ಪಡೆಯಿರಿ',
+    walkBtn: '🚶 ತೋಟದ ಗಡಿ ನಡೆದು ಅಳೆಯಿರಿ (Offline)',
+    cultivatorLbl: 'ಸಾಗುವಳಿ / ಭೂಮಿಯ ಸ್ಥಿತಿ',
+    landownerLbl: 'ಭೂಮಾಲೀಕರ ಹೆಸರು (ಗುತ್ತಿಗೆ/ಪಿತ್ರಾರ್ಜಿತವಾಗಿದ್ದರೆ)',
+    submitBtn: 'ಮಾಹಿತಿ ಸಲ್ಲಿಸಿ ✓',
+  },
+  ml: {
+    title: 'കൃഷിയിട വിവരങ്ങൾ നൽകുക',
+    subtitle: 'EU കയറ്റുമതി പരിശോധനയ്ക്കുള്ള സുരക്ഷിത പോർട്ടൽ',
+    privacy: 'EU കയറ്റുമതി ആവശ്യത്തിന് മാത്രം — നികുതി ആവശ്യങ്ങൾക്കല്ല.',
+    gpsBtn: '📍 ഇപ്പോഴത്തെ GPS എടുക്കുക',
+    walkBtn: '🚶 അതിർത്തി നടന്ന് അളക്കുക (Offline)',
+    cultivatorLbl: 'കൃഷി / ഭൂമി അവസ്ഥ',
+    landownerLbl: 'ഭൂവുടമയുടെ പേര് (പാട്ടം/കുടുംബ സ്വത്താണെങ്കിൽ)',
+    submitBtn: 'വിവരങ്ങൾ സമർപ്പിക്കുക ✓',
+  },
+  ta: {
+    title: 'பண்ணை விவரங்களை சமர்ப்பிக்கவும்',
+    subtitle: 'EU ஏற்றுமதி சரிபார்ப்புக்கான பாதுகாப்பான தளம்',
+    privacy: 'EU ஏற்றுமதி சரிபார்ப்பிற்கு மட்டுமே — வரி நோக்கத்திற்கல்ல.',
+    gpsBtn: '📍 எனது தற்போதைய GPS',
+    walkBtn: '🚶 எல்லையை நடந்து அளவிடவும் (Offline)',
+    cultivatorLbl: 'சாகுபடி / நில நிலை',
+    landownerLbl: 'நில உரிமையாளர் பெயர் (குத்தகை/பூர்வீக நிலம் எனில்)',
+    submitBtn: 'சமர்ப்பிக்கவும் ✓',
+  },
+} as const;
+
+type PortalLang = keyof typeof PORTAL_I18N;
+
 function SupplierPortalContent() {
   const params = useSearchParams();
   const token  = params.get('token');
@@ -27,12 +87,78 @@ function SupplierPortalContent() {
   const [error, setError]     = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving]   = useState(false);
+  const [lang, setLang] = useState<PortalLang>('en');
+  const t = PORTAL_I18N[lang];
   const [form, setForm]       = useState({
     gps_latitude: '', gps_longitude: '', land_area_hectares: '', certification: '', notes: '',
+    cultivator_type: 'owner', landowner_name: '',
   });
   const [polygon, setPolygon] = useState<GeoJSONPolygon | null>(null);
   const [showPolyDrawer, setShowPolyDrawer] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [walking, setWalking] = useState(false);
+  const [walkPoints, setWalkPoints] = useState<number[][]>([]);
+  const watchIdRef = useRef<number | null>(null);
+
+  // Restore offline draft if connectivity dropped in the field
+  useEffect(() => {
+    if (!token) return;
+    try {
+      const saved = localStorage.getItem(`nx_supplier_draft_${token}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.form) setForm(parsed.form);
+        if (parsed.polygon) setPolygon(parsed.polygon);
+      }
+    } catch { /* ignore */ }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token || submitted) return;
+    try {
+      localStorage.setItem(`nx_supplier_draft_${token}`, JSON.stringify({ form, polygon }));
+    } catch { /* ignore */ }
+  }, [token, form, polygon, submitted]);
+
+  function toggleWalkBoundary() {
+    if (!navigator.geolocation) { setError('GPS not supported on this device'); return; }
+    if (walking) {
+      if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+      setWalking(false);
+      if (walkPoints.length >= 3) {
+        const ring = simplifyPolygonRing(walkPoints);
+        const poly: GeoJSONPolygon = { type: 'Polygon', coordinates: [ring] };
+        const centroid = computeCentroid(poly);
+        const areaHa = computePolygonAreaHectares(ring);
+        setPolygon(poly);
+        setForm(p => ({
+          ...p,
+          gps_latitude: String(centroid.lat),
+          gps_longitude: String(centroid.lng),
+          land_area_hectares: areaHa > 0 ? String(areaHa) : p.land_area_hectares,
+        }));
+      }
+      return;
+    }
+    setWalkPoints([]);
+    setWalking(true);
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      pos => {
+        const pt = [
+          Math.round(pos.coords.longitude * 1e6) / 1e6,
+          Math.round(pos.coords.latitude * 1e6) / 1e6,
+        ];
+        setWalkPoints(prev => {
+          const last = prev[prev.length - 1];
+          if (last && last[0] === pt[0] && last[1] === pt[1]) return prev;
+          return [...prev, pt];
+        });
+      },
+      err => { setError(`Walk GPS error: ${err.message}`); setWalking(false); },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+    );
+  }
 
   useEffect(() => {
     if (!token) { setError('Invalid link — no token provided.'); setLoading(false); return; }
@@ -96,12 +222,30 @@ function SupplierPortalContent() {
 
       {/* Header */}
       <div style={{ width: '100%', maxWidth: 460, marginBottom: 24, textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#14532d', padding: '7px 18px', borderRadius: 100, marginBottom: 18 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+          {(['en', 'hi', 'kn', 'ml', 'ta'] as PortalLang[]).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLang(l)}
+              style={{
+                padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                border: lang === l ? '1px solid #14532d' : '1px solid #cbd5e1',
+                background: lang === l ? '#14532d' : '#fff',
+                color: lang === l ? '#fff' : '#475569',
+              }}
+            >
+              {l === 'en' ? 'English' : l === 'hi' ? 'हिन्दी' : l === 'kn' ? 'ಕನ್ನಡ' : l === 'ml' ? 'മലയാളം' : 'தமிழ்'}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#14532d', padding: '7px 18px', borderRadius: 100, marginBottom: 14 }}>
           <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#4ade80" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
           <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>NatureXpress EUDR</span>
         </div>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>Farm Data Submission</h1>
-        <p style={{ fontSize: 14, color: '#64748b', margin: 0 }}>Secure portal for EUDR compliance data collection</p>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>{t.title}</h1>
+        <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 6px' }}>{t.subtitle}</p>
+        <p style={{ fontSize: 11, color: '#15803d', fontWeight: 600, margin: 0 }}>🔒 {t.privacy}</p>
       </div>
 
       <div style={{ width: '100%', maxWidth: 460 }}>
@@ -195,6 +339,19 @@ function SupplierPortalContent() {
                         </button>
                         <button
                           type="button"
+                          onClick={toggleWalkBoundary}
+                          style={{
+                            padding: '7px 12px', borderRadius: 8,
+                            border: walking ? '1px solid #dc2626' : '1px solid #0284c7',
+                            background: walking ? '#fef2f2' : '#f0f9ff',
+                            color: walking ? '#b91c1c' : '#0369a1',
+                            fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                          }}
+                        >
+                          {walking ? `⏹ Finish Walk (${walkPoints.length} pts)` : '🚶 Walk Boundary (Offline GPS)'}
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setShowPolyDrawer(s => !s)}
                           style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid #86efac', background: '#fff', color: '#15803d', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
                         >
@@ -222,6 +379,33 @@ function SupplierPortalContent() {
                         </div>
                       )}
                     </div>
+                  </div>
+                )}
+
+                  <div>
+                    <label style={lbl}>{t.cultivatorLbl}</label>
+                    <select
+                      style={inp}
+                      value={form.cultivator_type}
+                      onChange={e => setForm(p => ({ ...p, cultivator_type: e.target.value }))}
+                    >
+                      <option value="owner">Registered Owner</option>
+                      <option value="leased">Leased / Tenant Farmer</option>
+                      <option value="sharecropper">Sharecropper</option>
+                      <option value="ancestral">Ancestral / Family Land (RTC in elder name)</option>
+                    </select>
+                  </div>
+                {form.cultivator_type !== 'owner' && (
+                  <div>
+                    <label style={lbl}>{t.landownerLbl}</label>
+                    <input
+                      style={inp}
+                      placeholder="Name on RTC / Khasra / Patta"
+                      value={form.landowner_name}
+                      onChange={e => setForm(p => ({ ...p, landowner_name: e.target.value }))}
+                      onFocus={focusIn}
+                      onBlur={focusOut}
+                    />
                   </div>
                 )}
 

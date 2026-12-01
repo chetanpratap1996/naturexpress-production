@@ -6,6 +6,8 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { generateTracesXML, generateTracesGeoJSON, generateTracesFilename } from '@/lib/tracesXMLGenerator';
 import { isPlotEudrGeometryValid, type EUDRGeometry } from '@/lib/geojsonUtils';
+import { EUDR_ANNEX_I_HS_CODES, getCountryBenchmark, inferHsCodeFromProduct } from '@/lib/eudrCatalog';
+import { runPortBlockSimulation } from '@/lib/eudrVerificationEngine';
 
 interface Shipment {
   id: string; shipment_name: string; product_type: string;
@@ -27,15 +29,7 @@ const IcoShip  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 2
 
 const EU_COUNTRIES = ['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czech Republic','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden'];
 
-const HS_CODES: { code: string; label: string }[] = [
-  { code: '0901.11', label: '0901.11 — Coffee, not roasted, not decaffeinated' },
-  { code: '0901.12', label: '0901.12 — Coffee, not roasted, decaffeinated' },
-  { code: '0901.21', label: '0901.21 — Coffee, roasted, not decaffeinated' },
-  { code: '1801.00', label: '1801.00 — Cocoa beans' },
-  { code: '1511.10', label: '1511.10 — Palm oil (crude)' },
-  { code: '4001.10', label: '4001.10 — Natural rubber latex' },
-  { code: '1201.90', label: '1201.90 — Soya beans' },
-];
+const HS_CODES = EUDR_ANNEX_I_HS_CODES;
 
 function NewDDSInner() {
   const router = useRouter();
@@ -69,10 +63,7 @@ function NewDDSInner() {
     setForm(f => ({
       ...f, shipmentId: shipment.id,
       buyerCountry: shipment.destination_country || 'Germany',
-      hsCode: shipment.product_type?.toLowerCase().includes('coffee') ? '0901.11'
-            : shipment.product_type?.toLowerCase().includes('cocoa')  ? '1801.00'
-            : shipment.product_type?.toLowerCase().includes('soy')    ? '1201.90'
-            : f.hsCode,
+      hsCode: inferHsCodeFromProduct(shipment.product_type),
     }));
     setLoadingFarmers(true);
     let { data: farmerData, error: fErr } = await supabase
@@ -238,6 +229,14 @@ function NewDDSInner() {
       </div>
 
       <div id="nx-dds-pad" style={{ maxWidth:900, margin:'0 auto', padding:'28px 32px' }}>
+        <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:12, padding:'12px 16px', marginBottom:18, display:'flex', alignItems:'flex-start', gap:10 }}>
+          <IcoInfo />
+          <div style={{ fontSize:12, color:'#166534', lineHeight:1.5 }}>
+            <strong>India Origin ({getCountryBenchmark('IN').tier} Risk — Article 13 Simplified Due Diligence):</strong>{' '}
+            {getCountryBenchmark('IN').summary}{' '}
+            <span style={{ color:'#15803d' }}>Note: Per Delegated Reg (EU) 2026/2102, cattle hides &amp; leather (HS 4101/4104/4107) are excluded from EUDR.</span>
+          </div>
+        </div>
         <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:20 }}>
 
           {/* Step 1: Link shipment */}
@@ -398,6 +397,46 @@ function NewDDSInner() {
               ))}
             </div>
           </div>
+
+          {/* Pre-Shipment Port-Block Simulator */}
+          {selectedShipment && (() => {
+            const sim = runPortBlockSimulation({
+              originCountry: 'IN',
+              hsCode: form.hsCode,
+              netMassKg: parseFloat(form.netMassKg) || 0,
+              plots: farmers,
+            });
+            return (
+              <div style={{ background:'#fff', border: sim.readyForPort ? '1.5px solid #86efac' : '1.5px solid #fde68a', borderRadius:16, overflow:'hidden' }}>
+                <div style={{ padding:'14px 20px', background: sim.readyForPort ? '#f0fdf4' : '#fffbeb', borderBottom:'1px solid #f1f5f9', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:8 }}>
+                  <div>
+                    <h3 style={{ fontSize:14, fontWeight:800, color:'#0f172a', margin:0 }}>
+                      Pre-Shipment Port-Block Simulator ({sim.score}% Ready)
+                    </h3>
+                    <p style={{ fontSize:12, color:'#64748b', margin:'2px 0 0' }}>
+                      Live 6-gate EUDR customs &amp; mass-balance check before EU dispatch
+                    </p>
+                  </div>
+                  <span style={{ padding:'4px 12px', borderRadius:99, fontSize:11, fontWeight:800, background: sim.readyForPort ? '#dcfce7' : '#fef3c7', color: sim.readyForPort ? '#15803d' : '#b45309' }}>
+                    {sim.readyForPort ? '✓ PORT CLEARANCE READY' : '⚠ ACTION NEEDED'}
+                  </span>
+                </div>
+                <div style={{ padding:'14px 20px', display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))', gap:10 }}>
+                  {sim.gates.map((g) => (
+                    <div key={g.id} style={{ padding:'10px 12px', borderRadius:10, background:'#f8fafc', border:'1px solid #e2e8f0' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:4 }}>
+                        <span style={{ fontSize:12, fontWeight:800, color: g.passed ? '#16a34a' : g.severity === 'blocker' ? '#dc2626' : '#d97706' }}>
+                          {g.passed ? '✓' : g.severity === 'blocker' ? '✕' : '!'}
+                        </span>
+                        <span style={{ fontSize:12, fontWeight:700, color:'#0f172a' }}>{g.label}</span>
+                      </div>
+                      <p style={{ fontSize:11, color:'#64748b', margin:0, lineHeight:1.4 }}>{g.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* EORI warning */}
           {!userProfile?.company_eori && (

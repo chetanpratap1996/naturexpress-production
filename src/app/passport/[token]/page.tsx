@@ -2,6 +2,9 @@
 
 import { use, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { runPortBlockSimulation } from '@/lib/eudrVerificationEngine';
+import { computeAuditSha256, downloadAuditDossierPDF } from '@/lib/auditDossierGenerator';
+import type { EUDRGeometry } from '@/lib/geojsonUtils';
 
 const FarmerMap = dynamic(() => import('@/components/FarmerMap'), { ssr: false });
 
@@ -117,6 +120,38 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
                 Download DDS XML
               </button>
             )}
+            <button
+              onClick={async () => {
+                const payload = JSON.stringify({ ref: data.reference_number, hs: data.hs_code, geo: data.geojson });
+                const sha256Hash = await computeAuditSha256(payload);
+                const simulation = runPortBlockSimulation({
+                  originCountry: 'IN',
+                  hsCode: data.hs_code,
+                  netMassKg: data.net_mass_kg,
+                  plots: data.farmers.map((f) => ({
+                    ...f,
+                    geometry_geojson: (f.geometry_geojson as EUDRGeometry | null | undefined) ?? null,
+                  })),
+                });
+                downloadAuditDossierPDF({
+                  referenceNumber: data.reference_number,
+                  hsCode: data.hs_code,
+                  netMassKg: data.net_mass_kg,
+                  exporterName: data.operator.company_name,
+                  exporterLocation: data.operator.location,
+                  exporterEori: data.operator.eori,
+                  buyerName: data.buyer_name,
+                  buyerCountry: data.buyer_country,
+                  createdAt: data.created_at,
+                  sha256Hash,
+                  simulation,
+                  farmers: data.farmers,
+                });
+              }}
+              style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #4ade80', background: '#16a34a', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+            >
+              Download Audit Dossier (PDF)
+            </button>
           </div>
         </div>
 
@@ -126,7 +161,7 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
             { label: 'Exporter / Operator', val: data.operator.company_name, sub: data.operator.eori ? `EORI: ${data.operator.eori}` : data.operator.location },
             { label: 'EU Buyer', val: data.buyer_name, sub: data.buyer_country },
             { label: 'Verified Plots', val: `${compliantCount} / ${data.farmers.length}`, sub: `${totalArea.toFixed(2)} ha total area` },
-            { label: 'Satellite Baseline', val: 'Dec 31, 2020', sub: 'Copernicus Sentinel-2 L2A' },
+            { label: 'Origin Risk Tier', val: 'India — Low Risk', sub: 'Article 13 Simplified Due Diligence (Reg 2025/1093)' },
           ].map(c => (
             <div key={c.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '16px 18px' }}>
               <p style={{ margin: '0 0 4px', fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>{c.label}</p>
@@ -135,6 +170,39 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
             </div>
           ))}
         </div>
+
+        {/* 6-Gate Port Readiness Summary */}
+        {(() => {
+          const sim = runPortBlockSimulation({
+            originCountry: 'IN',
+            hsCode: data.hs_code,
+            netMassKg: data.net_mass_kg,
+            plots: data.farmers.map((f) => ({
+              ...f,
+              geometry_geojson: (f.geometry_geojson as EUDRGeometry | null | undefined) ?? null,
+            })),
+          });
+          return (
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '16px 20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+                <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>EUDR 6-Gate Compliance Verification ({sim.score}%)</h2>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 99, background: sim.readyForPort ? '#dcfce7' : '#fef3c7', color: sim.readyForPort ? '#15803d' : '#b45309' }}>
+                  {sim.readyForPort ? '✓ Ready for EU TRACES NT Filing' : 'Review Required'}
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 10 }}>
+                {sim.gates.map((g) => (
+                  <div key={g.id} style={{ padding: '10px 12px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: g.passed ? '#15803d' : '#b45309', marginBottom: 3 }}>
+                      {g.passed ? '✓' : '!'} {g.label}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.4 }}>{g.detail}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Map */}
         {data.farmers.length > 0 && (

@@ -27,10 +27,18 @@ export interface ParsedSpatialFeature {
 
 const round6 = (n: number) => Math.round(n * 1_000_000) / 1_000_000;
 
-/** Ensure outer ring is closed (first === last), 6+ decimal places, and counter-clockwise (RFC 7946) */
+/** Remove consecutive duplicate points, ensure closed ring (first === last), 6+ decimal places, and counter-clockwise (RFC 7946) */
 export function normalizePolygonRing(ring: number[][]): number[][] {
   if (ring.length < 3) return ring;
-  const cleaned = ring.map(([lng, lat]) => [round6(lng), round6(lat)]);
+  const rounded = ring.map(([lng, lat]) => [round6(lng), round6(lat)]);
+  const cleaned: number[][] = [];
+  for (const pt of rounded) {
+    const prev = cleaned[cleaned.length - 1];
+    if (!prev || prev[0] !== pt[0] || prev[1] !== pt[1]) {
+      cleaned.push(pt);
+    }
+  }
+  if (cleaned.length < 3) return rounded;
   const first = cleaned[0];
   const last = cleaned[cleaned.length - 1];
   if (first[0] !== last[0] || first[1] !== last[1]) {
@@ -45,6 +53,87 @@ export function normalizePolygonRing(ring: number[][]): number[][] {
     cleaned.reverse();
   }
   return cleaned;
+}
+
+function segmentsIntersect(a1: number[], a2: number[], b1: number[], b2: number[]): boolean {
+  const ccw = (p1: number[], p2: number[], p3: number[]) =>
+    (p3[1] - p1[1]) * (p2[0] - p1[0]) > (p2[1] - p1[1]) * (p3[0] - p1[0]);
+  return ccw(a1, b1, b2) !== ccw(a2, b1, b2) && ccw(a1, a2, b1) !== ccw(a1, a2, b2);
+}
+
+/**
+ * Douglas-Peucker polyline simplification (in degrees; ~0.00003 deg ≈ 3.3m)
+ * Keeps GPS-walked polygons compact for EU TRACES NT payload limits.
+ */
+function perpendicularDistance(pt: number[], lineStart: number[], lineEnd: number[]): number {
+  const dx = lineEnd[0] - lineStart[0];
+  const dy = lineEnd[1] - lineStart[1];
+  if (dx === 0 && dy === 0) {
+    return Math.hypot(pt[0] - lineStart[0], pt[1] - lineStart[1]);
+  }
+  const t = ((pt[0] - lineStart[0]) * dx + (pt[1] - lineStart[1]) * dy) / (dx * dx + dy * dy);
+  const projX = lineStart[0] + t * dx;
+  const projY = lineStart[1] + t * dy;
+  return Math.hypot(pt[0] - projX, pt[1] - projY);
+}
+
+function douglasPeucker(pts: number[][], tolerance: number): number[][] {
+  if (pts.length <= 2) return pts;
+  let maxDist = 0;
+  let maxIdx = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = perpendicularDistance(pts[i], pts[0], pts[pts.length - 1]);
+    if (d > maxDist) {
+      maxDist = d;
+      maxIdx = i;
+    }
+  }
+  if (maxDist > tolerance) {
+    const left = douglasPeucker(pts.slice(0, maxIdx + 1), tolerance);
+    const right = douglasPeucker(pts.slice(maxIdx), tolerance);
+    return [...left.slice(0, -1), ...right];
+  }
+  return [pts[0], pts[pts.length - 1]];
+}
+
+export function simplifyPolygonRing(ring: number[][], toleranceDeg = 0.00003): number[][] {
+  if (!ring || ring.length <= 8) return normalizePolygonRing(ring);
+  const simplified = douglasPeucker(ring, toleranceDeg);
+  return simplified.length >= 4 ? normalizePolygonRing(simplified) : normalizePolygonRing(ring);
+}
+
+/** Detect duplicate plot coordinates (within ~11m) across a batch */
+export function detectDuplicatePlots(
+  plots: Array<{ farmer_name?: string | null; gps_latitude: number; gps_longitude: number }>
+): string[] {
+  const seen = new Map<string, string>();
+  const duplicates: string[] = [];
+  plots.forEach((p, idx) => {
+    const key = `${Number(p.gps_latitude).toFixed(4)},${Number(p.gps_longitude).toFixed(4)}`;
+    const label = p.farmer_name || `Plot #${idx + 1}`;
+    if (seen.has(key)) {
+      duplicates.push(`${label} shares identical coordinates with ${seen.get(key)}`);
+    } else {
+      seen.set(key, label);
+    }
+  });
+  return duplicates;
+}
+
+/** Detect self-intersecting polygon edges (TRACES NT rejects self-intersecting polygons) */
+export function hasPolygonSelfIntersection(ring: number[][]): boolean {
+  if (!ring || ring.length < 4) return false;
+  const n = ring.length - 1;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 2; j < n; j++) {
+      // Skip adjacent edges (including wrap-around between first and last edge)
+      if (i === 0 && j === n - 1) continue;
+      if (segmentsIntersect(ring[i], ring[i + 1], ring[j], ring[j + 1])) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** Spherical excess / geodesic approximation of polygon area in hectares */
@@ -92,14 +181,21 @@ export function isPlotEudrGeometryValid(farmer: {
 }): { valid: boolean; reason?: string } {
   const lat = Number(farmer.gps_latitude);
   const lng = Number(farmer.gps_longitude);
-  if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
-    return { valid: false, reason: 'Missing GPS coordinates' };
+  if (!lat || !lng || isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return { valid: false, reason: 'Missing or out-of-range GPS coordinates' };
   }
   const area = Number(farmer.land_area_hectares || 0);
   if (requiresPolygon(area)) {
     const g = farmer.geometry_geojson;
     if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) {
       return { valid: false, reason: `Plot is ${area} ha (>4 ha): EUDR requires a Polygon boundary` };
+    }
+    const ring = g.type === 'Polygon' ? g.coordinates?.[0] : g.coordinates?.[0]?.[0];
+    if (!ring || ring.length < 4) {
+      return { valid: false, reason: 'Polygon boundary must have at least 3 distinct vertices (closed ring)' };
+    }
+    if (hasPolygonSelfIntersection(ring)) {
+      return { valid: false, reason: 'Polygon boundary has self-intersecting edges (rejected by EU TRACES NT)' };
     }
   }
   return { valid: true };
