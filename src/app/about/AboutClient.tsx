@@ -32,7 +32,7 @@ const WHY = [
   { title: 'Complete audit package',    badge: 'Audit-ready',    badgeColor: '#059669', badgeBg: '#ecfdf5', desc: 'Every DDS includes timestamped satellite evidence, GPS polygons, and an exportable PDF audit report — what EU regulators and buyers ask for.' },
   { title: 'Built for Indian scale',    badge: 'Scalable',       badgeColor: '#0ea5e9', badgeBg: '#ecfeff', desc: 'Designed around 50–5,000 smallholder farms. Bulk CSV import, mobile GPS collection via supplier portal, and batch satellite processing.' },
   { title: 'Replaces the consultant',   badge: 'Cost-efficient', badgeColor: '#d97706', badgeBg: '#fffbeb', desc: 'What a compliance consultant charges ₹45,000/month for — and does imperfectly — the platform delivers in under 48 hours. Correctly.' },
-  { title: 'Predictable pricing',       badge: 'Transparent',    badgeColor: '#16a34a', badgeBg: '#f0fdf4', desc: 'Flat monthly pricing from ₹4,999. No per-shipment surprises. Free plan for 3 shipments. Pro scales to 200 shipments and 5,000 farmers.' },
+  { title: 'Predictable pricing',       badge: 'Transparent',    badgeColor: '#0f4c3a', badgeBg: '#eaf2ee', desc: 'Transparent quarterly (₹24,999) and annual (₹89,000) plans with zero hidden onboarding fees. Start with a complimentary 5-plot satellite check.' },
 ];
 
 const COMPANY_INFO = [
@@ -262,20 +262,20 @@ export default function AboutPage() {
           <div style={{ position: 'relative', maxWidth: 580, margin: '0 auto' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 100, padding: '5px 14px', marginBottom: 20 }}>
               <Check size={12} weight="bold" color="#34d399" />
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#34d399', letterSpacing: '0.1em' }}>FREE PLAN AVAILABLE — NO CREDIT CARD</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#34d399', letterSpacing: '0.1em' }}>COMPLIMENTARY 5-PLOT CHECK — NO CREDIT CARD</span>
             </div>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(26px,4vw,44px)', fontWeight: 900, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
               Ready to file your first DDS?
             </h2>
-            <p style={{ fontSize: 15, color: '#93c5fd', margin: '0 0 36px', lineHeight: 1.75 }}>
-              Free plan includes 3 shipments. No credit card required. Setup takes under 5 minutes.
+            <p style={{ fontSize: 15, color: '#cbd5e1', margin: '0 0 36px', lineHeight: 1.75 }}>
+              Run a complimentary 5-plot Pre-Purchase Satellite Check on your own farm coordinates. No credit card required.
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <a href="/signup"
-                style={{ padding: '14px 32px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 12, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 6px 28px rgba(26,86,219,0.55)', fontFamily: 'Outfit,sans-serif', display: 'inline-flex', alignItems: 'center', gap: 8 }}
-                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-2px)'; el.style.boxShadow = '0 10px 32px rgba(26,86,219,0.65)'; }}
-                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 28px rgba(26,86,219,0.55)'; }}>
-                Start Free — 3 Shipments
+                style={{ padding: '14px 32px', background: '#0f4c3a', color: '#fff', borderRadius: 12, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 6px 28px rgba(15,76,58,0.55)', fontFamily: 'Outfit,sans-serif', display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-2px)'; el.style.background = '#13634c'; }}
+                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.background = '#0f4c3a'; }}>
+                Test 5 Farm Plots Free
                 <ArrowRight size={15} weight="bold" />
               </a>
               <a href="mailto:sales@naturexpress.in" style={{ padding: '14px 24px', background: 'rgba(255,255,255,0.08)', color: '#fff', borderRadius: 12, fontSize: 14, fontWeight: 600, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.22)', fontFamily: 'Inter,sans-serif' }}>

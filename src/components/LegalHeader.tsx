@@ -3,7 +3,7 @@
 // Shared header for legal/marketing sub-pages (Terms, Privacy, About, etc.)
 // Matches homepage navbar: white background, image logo, same font system.
 
-import Image from 'next/image';
+import BrandLogo from '@/components/BrandLogo';
 
 const NAV_LINKS = [
   { label: 'Privacy', href: '/privacy' },
@@ -35,16 +35,9 @@ export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 
         gap: 16,
       }}>
 
-        {/* Logo — same image as homepage navbar */}
+        {/* Logo — same BrandLogo as homepage navbar */}
         <a href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-          <Image
-            src="/images/naturexpress-eudr-logo.png"
-            alt="NatureXpress EUDR"
-            width={160}
-            height={39}
-            priority
-            style={{ height: 39, width: 'auto', objectFit: 'contain' }}
-          />
+          <BrandLogo />
         </a>
 
         {/* Nav */}
@@ -56,12 +49,12 @@ export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 
               style={{
                 fontSize: 13,
                 fontWeight: 600,
-                color: active === l.label ? '#1a56db' : '#374151',
+                color: active === l.label ? '#0f4c3a' : '#374151',
                 textDecoration: 'none',
                 padding: '7px 14px',
                 borderRadius: 8,
-                background: active === l.label ? '#eff6ff' : 'transparent',
-                border: active === l.label ? '1px solid #bfdbfe' : '1px solid transparent',
+                background: active === l.label ? '#eaf2ee' : 'transparent',
+                border: active === l.label ? '1px solid #cce0d6' : '1px solid transparent',
                 transition: 'all 0.15s',
                 fontFamily: 'Inter,sans-serif',
                 whiteSpace: 'nowrap' as const,
@@ -69,8 +62,8 @@ export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 
               onMouseEnter={e => {
                 if (active !== l.label) {
                   const el = e.currentTarget as HTMLElement;
-                  el.style.color = '#1a56db';
-                  el.style.background = '#f8faff';
+                  el.style.color = '#0f4c3a';
+                  el.style.background = '#f7f7f4';
                 }
               }}
               onMouseLeave={e => {
@@ -91,18 +84,18 @@ export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 
               marginLeft: 4,
               fontSize: 13,
               fontWeight: 600,
-              color: '#1a56db',
+              color: '#0f4c3a',
               textDecoration: 'none',
               padding: '7px 16px',
               borderRadius: 8,
-              border: '1px solid #bfdbfe',
-              background: '#eff6ff',
+              border: '1px solid #cce0d6',
+              background: '#eaf2ee',
               fontFamily: 'Inter,sans-serif',
               whiteSpace: 'nowrap' as const,
               transition: 'all 0.15s',
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = '#dbeafe'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = '#eff6ff'; }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = '#d8e8e0'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = '#eaf2ee'; }}
           >
             Log In
           </a>
@@ -114,17 +107,17 @@ export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 
               fontSize: 13,
               fontWeight: 700,
               color: '#fff',
-              background: 'linear-gradient(135deg,#1a56db,#3b82f6)',
+              background: '#0f4c3a',
               padding: '8px 18px',
               borderRadius: 8,
               textDecoration: 'none',
               fontFamily: 'Inter,sans-serif',
               whiteSpace: 'nowrap' as const,
-              boxShadow: '0 2px 10px rgba(26,86,219,0.32)',
+              boxShadow: '0 2px 10px rgba(15,76,58,0.28)',
               transition: 'all 0.15s',
             }}
-            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-1px)'; el.style.boxShadow = '0 4px 16px rgba(26,86,219,0.45)'; }}
-            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 2px 10px rgba(26,86,219,0.32)'; }}
+            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-1px)'; el.style.background = '#0b3b2d'; }}
+            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.background = '#0f4c3a'; }}
           >
             Start Free →
           </a>

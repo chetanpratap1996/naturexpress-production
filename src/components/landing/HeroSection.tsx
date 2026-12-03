@@ -8,71 +8,25 @@ import {
   FileText,
   CheckCircle,
   MapPin,
-  Broadcast,
   ShieldCheck,
   CalendarBlank,
-  Warning,
   Sparkle,
+  Bank,
+  Translate,
+  LockKey,
+  QrCode,
+  WhatsappLogo,
+  CurrencyInr,
 } from '@phosphor-icons/react';
 
-const SAMPLE_PLOTS = [
-  {
-    id: 'plot-104',
-    tabLabel: 'Plot #104 · 3.2 ha (<4 ha)',
-    estate: 'Chikmagalur Arabica Smallholder',
-    region: 'Chikmagalur, Karnataka',
-    area: '3.2 hectares',
-    geometryRule: 'EUDR Art. 9: Single GPS Point (<4 ha)',
-    coords: '13.3161° N, 75.7720° E (WGS 84)',
-    ndvi2020: '0.74',
-    ndviNow: '0.76',
-    baselineLoss: '0.00% tree cover loss since Dec 31, 2020',
-    source: 'ESA Sentinel-2 (10m) · Verified',
-    xmlStatus: 'CLEARED · SHP-2026-041.xml',
-    verdict: 'cleared' as const,
-    points: 'M 44 68 L 110 40 L 176 54 L 164 114 L 78 122 Z',
-    isPolygon: false,
-  },
-  {
-    id: 'plot-218',
-    tabLabel: 'Plot #218 · 6.8 ha (≥4 ha)',
-    estate: 'Kodagu Robusta Estate Block B',
-    region: 'Kodagu (Coorg), Karnataka',
-    area: '6.8 hectares',
-    geometryRule: 'EUDR Art. 9: Closed GeoJSON Polygon (≥4 ha)',
-    coords: '6 vertices · Closed ring validated (WGS 84)',
-    ndvi2020: '0.81',
-    ndviNow: '0.80',
-    baselineLoss: '0.00% tree cover loss since Dec 31, 2020',
-    source: 'ESA Sentinel-2 (10m) · Verified',
-    xmlStatus: 'CLEARED · SHP-2026-041.xml',
-    verdict: 'cleared' as const,
-    points: 'M 32 42 L 128 24 L 194 58 L 182 118 L 96 130 L 38 98 Z',
-    isPolygon: true,
-  },
-  {
-    id: 'plot-309',
-    tabLabel: 'Plot #309 · 5.4 ha (Risk)',
-    estate: 'Pre-Purchase Lot · Curing Works B',
-    region: 'Hassan, Karnataka',
-    area: '5.4 hectares',
-    geometryRule: 'EUDR Art. 9: Missing Polygon + Forest Loss',
-    coords: '12.9980° N, 76.1029° E · Overlap Detected',
-    ndvi2020: '0.78',
-    ndviNow: '0.39',
-    baselineLoss: '14.2% canopy loss detected post-2020',
-    source: 'ESA Sentinel-2 (10m) · Blocked',
-    xmlStatus: 'HOLD ADVANCE · Blocked Pre-Purchase',
-    verdict: 'held' as const,
-    points: 'M 48 38 L 152 34 L 186 88 L 120 128 L 42 104 Z',
-    isPolygon: true,
-  },
-];
+const SHOWCASE_TABS = [
+  { id: 'kisan', label: '1. Kisan Passport' },
+  { id: 'gate', label: '2. Advance Shield' },
+  { id: 'traces', label: '3. TRACES NT XML' },
+] as const;
 
 export default function HeroSection() {
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const plot = SAMPLE_PLOTS[selectedIdx];
-  const isCleared = plot.verdict === 'cleared';
+  const [activeTab, setActiveTab] = useState<'kisan' | 'gate' | 'traces'>('kisan');
 
   return (
     <section className="relative bg-[#f7f7f4] border-b border-[#e5e4de] overflow-hidden">
@@ -88,7 +42,7 @@ export default function HeroSection() {
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-          {/* Left Column: 2035 Value Proposition & CTAs */}
+          {/* Left Column: World-First Farmer-First Hook + Exporter Value Prop */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -97,7 +51,7 @@ export default function HeroSection() {
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#eaf2ee] border border-[#cce0d6] text-[#0f4c3a] text-xs font-bold tracking-wide uppercase mb-6">
               <Sparkle size={14} weight="duotone" />
-              EUDR Customs Readiness · Built for India
+              Farmer-First EUDR · Built for India
             </div>
 
             <h1 className="font-[family-name:var(--font-outfit)] text-3xl sm:text-5xl lg:text-[54px] font-extrabold text-[#0d1411] tracking-tight leading-[1.05] mb-5">
@@ -112,7 +66,9 @@ export default function HeroSection() {
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mb-8">
-              Screen aggregator lots <strong className="text-slate-900">before paying an advance</strong>, auto-heal broken GPS polygons, verify Dec 31, 2020 zero-deforestation via ESA Sentinel-2 (10m), and export TRACES NT XML—zero consultants required.
+              Other EUDR tools fail because farmers refuse to share land GPS. NatureXpress gives every farmer a{' '}
+              <strong className="text-slate-900">5-language Kisan Digital Passport &amp; Bankable Farm Khata</strong>—so they happily share plots in 60 seconds, while you screen aggregator lots{' '}
+              <strong className="text-slate-900">before paying an advance</strong> and export TRACES NT XML.
             </p>
 
             {/* Primary & Secondary CTAs */}
@@ -121,7 +77,7 @@ export default function HeroSection() {
                 href="/signup"
                 className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0f4c3a] hover:bg-[#0b3b2d] text-white font-bold text-sm sm:text-base shadow-[0_8px_24px_rgba(15,76,58,0.28)] transition-all hover:-translate-y-0.5"
               >
-                Start Free Compliance Check
+                Test 5 Farm Plots Free
                 <ArrowRight size={16} weight="bold" className="transition-transform group-hover:translate-x-1" />
               </Link>
               <a
@@ -136,7 +92,7 @@ export default function HeroSection() {
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500 mb-10">
-              <span>Free for 3 shipments &amp; 50 farms</span>
+              <span>Complimentary 5-plot satellite check</span>
               <span className="text-slate-300">•</span>
               <span>No credit card required</span>
               <span className="text-slate-300">•</span>
@@ -152,8 +108,8 @@ export default function HeroSection() {
             {/* Factual EUDR Telemetry Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-[#e5e4de]">
               {[
-                { val: 'Dec 31, 2020', sub: 'Legal cutoff baseline' },
-                { val: '10m Sentinel-2', sub: 'ESA satellite resolution' },
+                { val: '5 Languages', sub: 'EN · हिं · ಕ · മ · த' },
+                { val: '10m Sentinel-2', sub: 'Dec 31, 2020 baseline' },
                 { val: 'Art. 9 & 12', sub: 'Polygon + 5-yr vault' },
                 { val: 'TRACES NT', sub: 'Ready XML & GeoJSON' },
               ].map((m) => (
@@ -167,138 +123,201 @@ export default function HeroSection() {
             </div>
           </motion.div>
 
-          {/* Right Column: Interactive Live Satellite Radar & Customs Gate */}
+          {/* Right Column: Interactive 3-Perspective Product Showcase (Farmer + Exporter + EU Customs) */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6"
           >
-            <div className="relative rounded-2xl bg-[#0d1411] text-white border border-white/10 shadow-[0_24px_60px_rgba(13,20,17,0.22)] overflow-hidden">
-              {/* Top Console Bar */}
-              <div className="px-4 py-3 bg-white/[0.04] border-b border-white/10 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-xs font-mono font-semibold text-emerald-300">
-                    SENTINEL-2 · LIVE EUDR VERIFIER
-                  </span>
+            <div className="rounded-3xl bg-white border border-[#e5e4de] shadow-[0_24px_64px_rgba(13,20,17,0.12)] overflow-hidden">
+              {/* Top Interactive Switcher */}
+              <div className="px-4 py-3 bg-[#f7f7f4] border-b border-[#e5e4de] flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex gap-1.5 flex-wrap">
+                  {SHOWCASE_TABS.map((t) => {
+                    const active = activeTab === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setActiveTab(t.id)}
+                        className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                          active ? 'text-white' : 'text-slate-600 hover:text-[#0d1411] hover:bg-white'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="hero-showcase-pill"
+                            className="absolute inset-0 rounded-lg bg-[#0f4c3a]"
+                            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                          />
+                        )}
+                        <span className="relative z-10">{t.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <span className="text-[11px] font-mono text-slate-400">
-                  EPSG:4326 (WGS 84)
+                <span className="text-[11px] font-semibold text-[#0f4c3a] bg-[#eaf2ee] px-2.5 py-1 rounded-full">
+                  Live Workflow
                 </span>
               </div>
 
-              {/* Interactive Plot Switcher */}
-              <div className="px-4 pt-3 flex gap-1.5 flex-wrap">
-                {SAMPLE_PLOTS.map((p, idx) => {
-                  const active = selectedIdx === idx;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setSelectedIdx(idx)}
-                      className={`relative px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
-                        active ? 'text-white' : 'text-slate-400 hover:text-white bg-white/[0.03]'
-                      }`}
+              <div className="p-5 sm:p-6">
+                <AnimatePresence mode="wait">
+                  {activeTab === 'kisan' && (
+                    <motion.div
+                      key="kisan"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-4"
                     >
-                      {active && (
-                        <motion.span
-                          layoutId="hero-plot-pill"
-                          className={`absolute inset-0 rounded-lg ${p.verdict === 'held' ? 'bg-amber-600/80' : 'bg-[#0f4c3a]'}`}
-                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                        />
-                      )}
-                      <span className="relative z-10">{p.tabLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                      {/* Farmer Passport Header */}
+                      <div className="rounded-2xl bg-[#0f4c3a] text-white p-4 sm:p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+                              Kisan Digital Passport · No App Needed
+                            </div>
+                            <div className="font-[family-name:var(--font-outfit)] text-lg font-extrabold mt-1">
+                              Ramesh Gowda · Chikmagalur
+                            </div>
+                            <div className="text-xs text-emerald-100/80 flex items-center gap-1 mt-0.5">
+                              <MapPin size={13} weight="fill" />
+                              3.2 ha Arabica · 13.3161° N, 75.7720° E
+                            </div>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-[11px] font-bold text-emerald-200 shrink-0">
+                            0.00% Loss
+                          </span>
+                        </div>
+                      </div>
 
-              {/* Animated Satellite Radar Canvas */}
-              <div className="p-4">
-                <div className="relative rounded-xl bg-[#070b09] border border-white/10 overflow-hidden h-52 flex items-center justify-center">
-                  {/* Grid + Radar Sweep */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-[linear-gradient(to_right,rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,185,129,0.08)_1px,transparent_1px)] bg-[size:24px_24px]"
-                  />
-                  <motion.div
-                    aria-hidden="true"
-                    animate={{ y: ['-100%', '220%'] }}
-                    transition={{ duration: 3.2, repeat: Infinity, ease: 'linear' }}
-                    className={`pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b ${
-                      isCleared ? 'from-transparent via-emerald-400/15 to-transparent' : 'from-transparent via-amber-400/20 to-transparent'
-                    }`}
-                  />
+                      {/* Why Farmers Love Sharing (The World-First Moat) */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div className="p-3 rounded-xl bg-[#f7f7f4] border border-[#e5e4de]">
+                          <Bank size={18} weight="duotone" className="text-[#0f4c3a] mb-1.5" />
+                          <div className="text-xs font-bold text-[#0d1411]">Bankable Khata</div>
+                          <div className="text-[11px] text-slate-600 mt-0.5">
+                            Harvest &amp; sales PDF usable for KCC &amp; bank loans
+                          </div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[#f7f7f4] border border-[#e5e4de]">
+                          <Translate size={18} weight="duotone" className="text-[#0f4c3a] mb-1.5" />
+                          <div className="text-xs font-bold text-[#0d1411]">5 Indian Languages</div>
+                          <div className="text-[11px] text-slate-600 mt-0.5">
+                            English, हिन्दी, ಕನ್ನಡ, മലയാളം, தமிழ்
+                          </div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[#f7f7f4] border border-[#e5e4de]">
+                          <LockKey size={18} weight="duotone" className="text-[#0f4c3a] mb-1.5" />
+                          <div className="text-xs font-bold text-[#0d1411]">Tax-Safe Privacy</div>
+                          <div className="text-[11px] text-slate-600 mt-0.5">
+                            EU export proof only — never shared with tax dept
+                          </div>
+                        </div>
+                      </div>
 
-                  <AnimatePresence mode="wait">
-                    <motion.svg
-                      key={plot.id}
-                      initial={{ opacity: 0, scale: 0.94 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.96 }}
-                      transition={{ duration: 0.25 }}
-                      viewBox="0 0 220 155"
-                      className="w-60 h-44 relative z-10"
+                      {/* WhatsApp 1-Tap Outcome */}
+                      <div className="p-3.5 rounded-xl bg-[#eaf2ee]/70 border border-[#cce0d6] flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <WhatsappLogo size={20} weight="duotone" className="text-[#0f4c3a] shrink-0" />
+                          <span className="text-xs font-semibold text-[#0d1411]">
+                            Farmer submits GPS + gets Plot Certificate in 60 sec
+                          </span>
+                        </div>
+                        <CheckCircle size={18} weight="fill" className="text-[#0f4c3a] shrink-0" />
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'gate' && (
+                    <motion.div
+                      key="gate"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-4"
                     >
-                      <path
-                        d={plot.points}
-                        fill={isCleared ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.25)'}
-                        stroke={isCleared ? '#34d399' : '#fbbf24'}
-                        strokeWidth="2.5"
-                        strokeLinejoin="round"
-                        strokeDasharray={plot.isPolygon ? undefined : '5 4'}
-                      />
-                      {!plot.isPolygon && (
-                        <circle cx="110" cy="82" r="5" fill="#34d399" stroke="#070b09" strokeWidth="2" />
-                      )}
-                    </motion.svg>
-                  </AnimatePresence>
+                      <div className="rounded-2xl bg-[#0d1411] text-white p-4 sm:p-5 space-y-3.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-mono font-bold text-emerald-400">
+                            PRE-PURCHASE ADVANCE SHIELD
+                          </span>
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            SAFE TO PAY ADVANCE
+                          </span>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs mb-1.5">
+                            <span className="text-slate-300">Lot Offered vs. Verified Yield Ceiling</span>
+                            <span className="font-mono font-bold text-emerald-300">2,000 / 2,480 kg</span>
+                          </div>
+                          <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                            <div className="h-full w-[81%] rounded-full bg-gradient-to-r from-[#0f4c3a] to-emerald-400" />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5 text-xs pt-1">
+                          <div className="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
+                            <div className="text-slate-400 text-[10px] uppercase">Duplicate Pins</div>
+                            <div className="font-mono font-bold text-emerald-300 mt-0.5">0 overlaps</div>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white/[0.05] border border-white/10">
+                            <div className="text-slate-400 text-[10px] uppercase">Sentinel-2 (10m)</div>
+                            <div className="font-mono font-bold text-emerald-300 mt-0.5">0.00% loss</div>
+                          </div>
+                        </div>
+                      </div>
 
-                  {/* Floating NDVI Telemetry Badge */}
-                  <div className="absolute top-3 left-3 z-10 px-2.5 py-1.5 rounded-lg bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-mono">
-                    <div className="text-slate-400">NDVI 2020 → Now</div>
-                    <div className={`font-bold ${isCleared ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {plot.ndvi2020} → {plot.ndviNow}
-                    </div>
-                  </div>
+                      <div className="p-3.5 rounded-xl bg-[#f7f7f4] border border-[#e5e4de] flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <CurrencyInr size={18} weight="duotone" className="text-[#0f4c3a] shrink-0" />
+                          <span className="text-xs font-semibold text-[#0d1411]">
+                            Blocks deforested or inflated lots before ₹15L+ advance leaves your bank
+                          </span>
+                        </div>
+                        <ShieldCheck size={18} weight="fill" className="text-[#0f4c3a] shrink-0" />
+                      </div>
+                    </motion.div>
+                  )}
 
-                  {/* Floating Customs Verdict Stamp */}
-                  <div
-                    className={`absolute bottom-3 right-3 z-10 px-3 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 backdrop-blur-md ${
-                      isCleared
-                        ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
-                        : 'bg-amber-500/20 border-amber-400/40 text-amber-300'
-                    }`}
-                  >
-                    {isCleared ? <CheckCircle size={14} weight="fill" /> : <Warning size={14} weight="fill" />}
-                    {plot.xmlStatus}
-                  </div>
-                </div>
+                  {activeTab === 'traces' && (
+                    <motion.div
+                      key="traces"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-4"
+                    >
+                      <div className="rounded-2xl bg-[#0d1411] text-white p-4 sm:p-5 font-mono text-xs space-y-1.5">
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                          <span className="text-emerald-400 font-bold">TRACES NT · DDS XML</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                            RFC 7946 VALID
+                          </span>
+                        </div>
+                        <div className="text-emerald-300">&lt;DDSReference&gt;<span className="text-white">NX-DDS-2026-00419</span>&lt;/DDSReference&gt;</div>
+                        <div className="text-emerald-300">&lt;HSCode&gt;<span className="text-white">0901.11 · Green Coffee</span>&lt;/HSCode&gt;</div>
+                        <div className="text-emerald-300">&lt;PlotsVerified&gt;<span className="text-white">180 (142 Point · 38 Polygon)</span>&lt;/PlotsVerified&gt;</div>
+                        <div className="text-emerald-300">&lt;RiskVerdict&gt;<span className="text-emerald-400">NEGLIGIBLE (0.00% Loss)</span>&lt;/RiskVerdict&gt;</div>
+                      </div>
 
-                {/* Plot Metadata Readout */}
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <div className="text-slate-400 text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1">
-                      <MapPin size={12} weight="duotone" className="text-emerald-400" />
-                      {plot.estate}
-                    </div>
-                    <div className="font-semibold text-white">{plot.region} · {plot.area}</div>
-                    <div className="text-[11px] text-slate-400 font-mono mt-0.5">{plot.coords}</div>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <div className="text-slate-400 text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1">
-                      <ShieldCheck size={12} weight="duotone" className={isCleared ? 'text-emerald-400' : 'text-amber-400'} />
-                      {plot.geometryRule}
-                    </div>
-                    <div className={`font-semibold ${isCleared ? 'text-emerald-300' : 'text-amber-300'}`}>
-                      {plot.baselineLoss}
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                      <Broadcast size={11} weight="duotone" /> {plot.source}
-                    </div>
-                  </div>
-                </div>
+                      <div className="p-3.5 rounded-xl bg-[#eaf2ee]/70 border border-[#cce0d6] flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <QrCode size={20} weight="duotone" className="text-[#0f4c3a] shrink-0" />
+                          <div>
+                            <div className="text-xs font-bold text-[#0d1411]">EU Buyer Verification Passport</div>
+                            <div className="text-[11px] text-slate-600">Shareable live QR link + 5-Year Art. 12 Vault</div>
+                          </div>
+                        </div>
+                        <CheckCircle size={18} weight="fill" className="text-[#0f4c3a] shrink-0" />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           </motion.div>

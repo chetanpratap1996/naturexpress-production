@@ -2,9 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Phone, LockKey, ShieldCheck, GlobeHemisphereEast, HardDrives } from '@phosphor-icons/react';
 import { SUPPORT_HOURS } from '@/lib/support-hours';
+import BrandLogo from '@/components/BrandLogo';
 
 const PLATFORM_LINKS = [
   { label: 'Features', href: '/#platform' },
@@ -44,13 +44,7 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-5 space-y-4">
             <Link href="/" className="inline-block">
-              <Image
-                src="/images/naturexpress-eudr-logo.png"
-                alt="NatureXpress EUDR"
-                width={156}
-                height={38}
-                className="h-9 w-auto object-contain"
-              />
+              <BrandLogo />
             </Link>
 
             <p className="text-sm text-slate-600 leading-relaxed max-w-sm">
@@ -66,15 +60,15 @@ export default function Footer() {
             </div>
 
             {/* Founder Direct Contact */}
-            <div className="inline-flex flex-col gap-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+            <div className="inline-flex flex-col gap-1 px-4 py-3 rounded-xl bg-[#f7f7f4] border border-[#e5e4de]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#0f4c3a]">
                 Founder Direct Contact
               </span>
               <a
                 href="tel:+918077170715"
-                className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-blue-700 transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#0d1411] hover:text-[#0f4c3a] transition-colors"
               >
-                <Phone size={14} weight="duotone" className="text-blue-700" />
+                <Phone size={14} weight="duotone" className="text-[#0f4c3a]" />
                 +91 80771 70715
               </a>
               <span className="text-[11px] text-slate-500">{SUPPORT_HOURS.short}</span>
@@ -108,14 +102,14 @@ export default function Footer() {
                           href={link.href}
                           target={link.href.startsWith('mailto:') ? undefined : '_blank'}
                           rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
-                          className="text-sm text-slate-600 hover:text-blue-700 transition-colors"
+                          className="text-sm text-slate-600 hover:text-[#0f4c3a] transition-colors"
                         >
                           {link.label}
                         </a>
                       ) : (
                         <Link
                           href={link.href}
-                          className="text-sm text-slate-600 hover:text-blue-700 transition-colors"
+                          className="text-sm text-slate-600 hover:text-[#0f4c3a] transition-colors"
                         >
                           {link.label}
                         </Link>

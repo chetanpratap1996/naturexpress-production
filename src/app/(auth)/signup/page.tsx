@@ -3,7 +3,7 @@ import SignupForm from './SignupForm';
 
 export const metadata: Metadata = {
   title: 'Create free account — NatureXpress EUDR',
-  description: 'Sign up free for NatureXpress EUDR. Generate EUDR-compliant due diligence statements for spice and coffee exports. 3 shipments, 50 farmers — no credit card needed.',
+  description: 'Sign up free for NatureXpress EUDR. Generate EUDR-compliant due diligence statements for coffee, cocoa, soy, and timber exports. Complimentary 5-plot satellite check — no credit card needed.',
   openGraph: {
     title: 'Create free account — NatureXpress EUDR',
     description: 'Generate EUDR-compliant due diligence statements for spice and coffee exports. Free plan, no credit card required.',

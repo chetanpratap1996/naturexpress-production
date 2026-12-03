@@ -10,7 +10,8 @@ export default function ComparisonSection() {
   const manualHours = shipmentsPerMonth * 18;
   const manualCostInr = shipmentsPerMonth * 35000;
   const nxHours = Math.max(1, Math.round(shipmentsPerMonth * 0.25));
-  const nxCostInr = shipmentsPerMonth <= 5 ? 7417 : 8333;
+  const nxPlanLabel = shipmentsPerMonth <= 5 ? 'Pro Annual' : 'Enterprise';
+  const nxCostInr = shipmentsPerMonth <= 5 ? 7417 : 25000;
   const savingsInr = Math.max(0, manualCostInr - nxCostInr);
 
   return (
@@ -105,10 +106,10 @@ export default function ComparisonSection() {
               className="p-6 rounded-2xl bg-[#0d1411] text-white border border-[#0f4c3a] shadow-lg"
             >
               <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">
-                NatureXpress EUDR Compliance Cloud
+                NatureXpress EUDR ({nxPlanLabel})
               </div>
               <div className="text-2xl font-extrabold text-white mb-4 tabular-nums">
-                ₹{nxCostInr.toLocaleString('en-IN')}/mo · {nxHours} hrs
+                {shipmentsPerMonth <= 5 ? `₹${nxCostInr.toLocaleString('en-IN')}/mo` : `From ₹${nxCostInr.toLocaleString('en-IN')}/mo`} · {nxHours} hrs
               </div>
               <ul className="space-y-2.5 text-sm text-slate-200">
                 {[

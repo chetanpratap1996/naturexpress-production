@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { List, X, ArrowRight, ShieldCheck, Broadcast } from '@phosphor-icons/react';
+import BrandLogo from '@/components/BrandLogo';
 
 const NAV_LINKS = [
   { label: 'Platform', href: '#platform' },
@@ -36,14 +36,14 @@ export default function LandingNavbar() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
             </span>
             <Broadcast size={14} weight="duotone" className="shrink-0" />
-            EU Regulation 2023/1115 · Live ESA Sentinel-2 (10m) &amp; TRACES NT XML Engine
+            EU Deforestation Regulation (2023/1115) · Avoid Port Holds &amp; 4% Penalties
           </span>
           <span className="hidden sm:inline text-white/20">|</span>
           <Link
             href="/signup"
             className="font-semibold text-white hover:text-emerald-300 underline underline-offset-2 transition-colors"
           >
-            Start free (3 shipments · 50 farms) →
+            Test 5 farm plots free →
           </Link>
         </div>
       </div>
@@ -58,14 +58,7 @@ export default function LandingNavbar() {
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f4c3a] rounded-md">
-            <Image
-              src="/images/naturexpress-eudr-logo.png"
-              alt="NatureXpress EUDR"
-              width={148}
-              height={36}
-              priority
-              className="h-9 w-auto object-contain"
-            />
+            <BrandLogo />
           </Link>
 
           <nav aria-label="Primary" className="hidden lg:flex items-center gap-7">

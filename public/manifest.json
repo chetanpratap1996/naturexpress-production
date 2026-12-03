@@ -4,8 +4,8 @@
   "description": "EUDR compliance platform for Indian coffee exporters",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#f5f8ff",
-  "theme_color": "#1a56db",
+  "background_color": "#f7f7f4",
+  "theme_color": "#0f4c3a",
   "orientation": "portrait-primary",
   "icons": [
     {

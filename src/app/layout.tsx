@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     template: '%s | NatureXpress EUDR',
   },
   description:
-    'Satellite-verified EUDR compliance for Indian coffee, cocoa, and soy exporters. Auto-generate DDS statements, run deforestation checks, and stay EU-ready. Free for up to 3 shipments.',
+    'Satellite-verified EUDR compliance for Indian coffee, cocoa, and soy exporters. Auto-generate DDS statements, run deforestation checks, and stay EU-ready. Complimentary 5-plot satellite check.',
 
   keywords: [
     'EUDR compliance India',
@@ -107,13 +107,10 @@ export const metadata: Metadata = {
 
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
       { url: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
     ],
-    // apple: '/apple-touch-icon.png',
-    other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#1a56db' }],
+    apple: '/apple-touch-icon.png',
   },
 };
 
@@ -138,7 +135,7 @@ export default function RootLayout({
         style={{
           margin: 0,
           padding: 0,
-          background: '#f5f8ff',
+          background: '#f7f7f4',
           fontFamily: 'var(--font-inter, Inter), "DM Sans", system-ui, -apple-system, sans-serif',
           WebkitFontSmoothing: 'antialiased',
           MozOsxFontSmoothing: 'grayscale',
@@ -174,7 +171,7 @@ export default function RootLayout({
 
             /* Better tap highlight on mobile */
             * {
-              -webkit-tap-highlight-color: rgba(26, 86, 219, 0.1);
+              -webkit-tap-highlight-color: rgba(15, 76, 58, 0.1);
             }
 
             /* Prevent horizontal overflow on mobile */
@@ -185,12 +182,12 @@ export default function RootLayout({
             /* Scrollbar styling — thin, branded */
             ::-webkit-scrollbar       { width: 6px; height: 6px; }
             ::-webkit-scrollbar-track { background: transparent; }
-            ::-webkit-scrollbar-thumb { background: #c7d7fd; border-radius: 99px; }
-            ::-webkit-scrollbar-thumb:hover { background: #1a56db; }
+            ::-webkit-scrollbar-thumb { background: #cce0d6; border-radius: 99px; }
+            ::-webkit-scrollbar-thumb:hover { background: #0f4c3a; }
 
             /* Focus visible outline — accessibility */
             :focus-visible {
-              outline: 2px solid #1a56db;
+              outline: 2px solid #0f4c3a;
               outline-offset: 2px;
             }
 

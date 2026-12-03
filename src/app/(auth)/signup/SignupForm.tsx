@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { EnvelopeSimple, Check } from '@phosphor-icons/react';
+import BrandLogo from '@/components/BrandLogo';
 
 const inp: React.CSSProperties = {
   width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
@@ -58,25 +59,25 @@ export default function SignupForm() {
     else setDone(true);
   }
 
-  const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; };
-  const focusOut = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#0f4c3a'; e.target.style.background = '#fff'; };
+  const focusOut = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e5e4de'; e.target.style.background = '#fafaf8'; };
 
   if (done) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
-        <div style={{ width: '100%', maxWidth: 440, background: '#fff', borderRadius: 20, padding: '40px 36px', boxShadow: '0 4px 32px rgba(15,23,42,0.08)', textAlign: 'center' }}>
-          <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#ecfdf5', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', color: '#16a34a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+        <div style={{ width: '100%', maxWidth: 440, background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: '40px 36px', boxShadow: '0 4px 32px rgba(13,20,17,0.08)', textAlign: 'center' }}>
+          <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#eaf2ee', border: '2px solid #cce0d6', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', color: '#0f4c3a' }}>
             <EnvelopeSimple size={28} weight="duotone" />
           </div>
-          <h2 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', margin: '0 0 8px' }}>Confirm your email</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 800, color: '#0d1411', margin: '0 0 8px' }}>Confirm your email</h2>
           <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 8px' }}>
             We sent a confirmation link to
           </p>
-          <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: '0 0 24px' }}>{email}</p>
+          <p style={{ fontSize: 14, fontWeight: 700, color: '#0d1411', margin: '0 0 24px' }}>{email}</p>
           <p style={{ fontSize: 13, color: '#94a3b8', margin: 0 }}>
             Click the link in the email to activate your account and get started. Check your spam folder if you don&apos;t see it.
           </p>
-          <a href="/login" style={{ display: 'inline-block', marginTop: 28, fontSize: 13, color: '#1a56db', fontWeight: 600, textDecoration: 'none' }}>
+          <a href="/login" style={{ display: 'inline-block', marginTop: 28, fontSize: 13, color: '#0f4c3a', fontWeight: 600, textDecoration: 'none' }}>
             ← Back to sign in
           </a>
         </div>
@@ -86,7 +87,7 @@ export default function SignupForm() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ width: '100%', maxWidth: 440 }}>
 
         <div style={{ background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 12, padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -96,24 +97,10 @@ export default function SignupForm() {
           </span>
         </div>
 
-        <div style={{ background: '#fff', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(15,23,42,0.08)' }}>
+        <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(13,20,17,0.08)' }}>
 
           <Link href="/" style={{ display: 'inline-block', marginBottom: 28, textDecoration: 'none' }}>
-            <img
-              src="/images/naturexpress-eudr-logo.png"
-              alt="NatureXpress EUDR"
-              height={48}
-              style={{ height: 48, width: 'auto', objectFit: 'contain', display: 'block' }}
-              onError={e => {
-                const img = e.currentTarget as HTMLImageElement;
-                img.style.display = 'none';
-                const fallback = img.nextSibling as HTMLElement | null;
-                if (fallback) fallback.style.display = 'block';
-              }}
-            />
-            <span style={{ display: 'none', fontSize: 18, fontWeight: 800, color: '#0f4c3a', letterSpacing: '-0.02em' }}>
-              NatureXpress EUDR
-            </span>
+            <BrandLogo />
           </Link>
 
           <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
@@ -166,10 +153,10 @@ export default function SignupForm() {
             <button type="submit" disabled={submitting}
               style={{
                 width: '100%', padding: '12px 0', marginTop: 4,
-                background: submitting ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)',
+                background: submitting ? '#94a3b8' : '#0f4c3a',
                 color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700,
                 cursor: submitting ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-                boxShadow: submitting ? 'none' : '0 2px 12px rgba(26,86,219,0.3)',
+                boxShadow: submitting ? 'none' : '0 4px 14px rgba(15,76,58,0.28)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               }}>
               {submitting ? <><Spinner /> Creating account…</> : 'Create free account'}
@@ -178,7 +165,7 @@ export default function SignupForm() {
 
           <p style={{ fontSize: 13, color: '#64748b', textAlign: 'center', margin: '24px 0 0' }}>
             Already have an account?{' '}
-            <a href="/login" style={{ color: '#1a56db', fontWeight: 600, textDecoration: 'none' }}>
+            <a href="/login" style={{ color: '#0f4c3a', fontWeight: 600, textDecoration: 'none' }}>
               Sign in
             </a>
           </p>

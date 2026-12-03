@@ -20,8 +20,8 @@ export default function FinalCTA() {
             Ship your next EU export batch with zero port-hold risk.
           </h2>
           <p className="text-base text-slate-300 mb-8 max-w-xl mx-auto">
-            Start free with up to 3 shipments and 50 farmers—no credit card required.
-            Need help with a large supplier network? Speak directly with our team.
+            Run a complimentary 5-plot Pre-Purchase Satellite Check on your own farm
+            coordinates—no credit card required. Need help with a large supplier network? Speak directly with our team.
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 mb-5">

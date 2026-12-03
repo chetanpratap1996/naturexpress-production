@@ -182,28 +182,174 @@ export default function WorkflowTabs() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="rounded-2xl bg-[#0d1411] text-white border border-white/10 p-5 shadow-xl">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
-                  <span className="text-[11px] font-mono font-bold text-emerald-400 tracking-wider">
-                    {stage.previewTitle}
-                  </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/20">
-                    AUTOMATED
-                  </span>
-                </div>
-                <div className="space-y-3">
-                  {stage.previewLines.map((line) => (
-                    <div key={line.label} className="flex items-center justify-between gap-4 py-2 border-b border-white/5 last:border-none text-xs">
-                      <span className="text-slate-400">{line.label}</span>
-                      <span className={`font-mono text-right ${line.tone}`}>{line.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <StageVisual stageId={stage.id} />
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
     </section>
+  );
+}
+
+function StageVisual({ stageId }: { stageId: string }) {
+  if (stageId === 'pre-purchase') {
+    return (
+      <div className="rounded-2xl bg-[#0d1411] text-white border border-white/10 p-5 sm:p-6 shadow-xl space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <span className="text-[11px] font-mono font-bold text-emerald-400 tracking-wider">
+            PRE-PURCHASE GATE · HS 0901.11
+          </span>
+          <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-bold">
+            SAFE TO PAY ADVANCE
+          </span>
+        </div>
+
+        {/* Yield Mass-Balance Meter */}
+        <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/10">
+          <div className="flex items-center justify-between text-xs mb-2">
+            <span className="text-slate-300 font-medium">Mass-Balance Yield Check</span>
+            <span className="font-mono text-emerald-300 font-bold">2,000 / 2,480 kg ceiling</span>
+          </div>
+          <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+            <div className="h-full w-[80%] rounded-full bg-gradient-to-r from-[#0f4c3a] to-emerald-400" />
+          </div>
+          <p className="text-[11px] text-slate-400 mt-2">
+            Lot weight is within verified capacity for 4 plots (3.1 ha) — no phantom yield inflation.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+            <div className="text-slate-400 text-[10px] uppercase">Duplicate Pins</div>
+            <div className="font-mono font-bold text-emerald-300 mt-0.5">0 overlaps found</div>
+          </div>
+          <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+            <div className="text-slate-400 text-[10px] uppercase">2020 Forest Loss</div>
+            <div className="font-mono font-bold text-emerald-300 mt-0.5">0.00% cleared</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stageId === 'geo-healer') {
+    return (
+      <div className="rounded-2xl bg-[#0d1411] text-white border border-white/10 p-5 sm:p-6 shadow-xl space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <span className="text-[11px] font-mono font-bold text-emerald-400 tracking-wider">
+            1-CLICK GEO-HEALER · TOPOLOGY ENGINE
+          </span>
+          <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-bold">
+            RFC 7946 VALID
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Before */}
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-400/30">
+            <div className="text-[10px] font-mono uppercase text-rose-300 font-bold mb-2">
+              Before · Broken KML
+            </div>
+            <svg viewBox="0 0 120 70" className="w-full h-20">
+              <path
+                d="M 18 52 L 50 14 L 96 48 L 32 22"
+                fill="none"
+                stroke="#fb7185"
+                strokeWidth="2.5"
+                strokeDasharray="4 3"
+              />
+              <circle cx="18" cy="52" r="3" fill="#fb7185" />
+              <circle cx="32" cy="22" r="3" fill="#fb7185" />
+            </svg>
+            <p className="text-[11px] text-rose-200/80 mt-1">
+              Unclosed ring + swapped [lat, lng]
+            </p>
+          </div>
+
+          {/* After */}
+          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30">
+            <div className="text-[10px] font-mono uppercase text-emerald-300 font-bold mb-2">
+              After · Healed GeoJSON
+            </div>
+            <svg viewBox="0 0 120 70" className="w-full h-20">
+              <path
+                d="M 20 48 L 46 14 L 96 24 L 88 56 Z"
+                fill="rgba(52,211,153,0.22)"
+                stroke="#34d399"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <p className="text-[11px] text-emerald-200/90 mt-1">
+              Closed WGS 84 polygon · Ready
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stageId === 'satellite') {
+    return (
+      <div className="rounded-2xl bg-[#0d1411] text-white border border-white/10 p-5 sm:p-6 shadow-xl space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <span className="text-[11px] font-mono font-bold text-emerald-400 tracking-wider">
+            ESA SENTINEL-2 (10M) · BASELINE COMPARE
+          </span>
+          <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-bold">
+            SHADE-COFFEE CALIBRATED
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-3.5 rounded-xl bg-[#0a2319] border border-emerald-400/20">
+            <div className="text-[10px] font-mono text-slate-300 mb-1">DEC 31, 2020</div>
+            <div className="text-xl font-extrabold font-mono text-emerald-300">NDVI 0.76</div>
+            <div className="text-[11px] text-slate-400 mt-1">Intact shade canopy</div>
+          </div>
+          <div className="p-3.5 rounded-xl bg-[#0b2a1d] border border-emerald-400/35">
+            <div className="text-[10px] font-mono text-emerald-300 mb-1">CURRENT SCAN</div>
+            <div className="text-xl font-extrabold font-mono text-emerald-300">NDVI 0.78</div>
+            <div className="text-[11px] text-emerald-200/80 mt-1">0.00% tree cover loss</div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between text-xs">
+          <span className="text-slate-300">Monsoon cloud &amp; shade-pruning filter</span>
+          <span className="font-mono font-bold text-emerald-400">PASSED · ZERO RISK</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl bg-[#0d1411] text-white border border-white/10 p-5 sm:p-6 shadow-xl space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <span className="text-[11px] font-mono font-bold text-emerald-400 tracking-wider">
+          TRACES NT XML &amp; EU BUYER PASSPORT
+        </span>
+        <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-bold">
+          5-YR ART. 12 VAULT
+        </span>
+      </div>
+
+      <div className="p-3.5 rounded-xl bg-black/50 border border-white/10 font-mono text-[11px] text-emerald-300 space-y-1 overflow-x-auto">
+        <div>&lt;DDSReference&gt;<span className="text-white">NX-DDS-2026-00419</span>&lt;/DDSReference&gt;</div>
+        <div>&lt;HSCode&gt;<span className="text-white">0901.11 (Arabica Green)</span>&lt;/HSCode&gt;</div>
+        <div>&lt;DeforestationRisk&gt;<span className="text-emerald-400">NEGLIGIBLE (0.00%)</span>&lt;/DeforestationRisk&gt;</div>
+      </div>
+
+      <div className="p-3.5 rounded-xl bg-white text-[#0d1411] flex items-center justify-between gap-3">
+        <div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#0f4c3a]">
+            EU Buyer Verification Passport
+          </div>
+          <div className="text-xs font-bold mt-0.5">eudr.naturexpress.in/passport/00419</div>
+        </div>
+        <span className="px-2.5 py-1 rounded-lg bg-[#eaf2ee] text-[#0f4c3a] text-[11px] font-bold shrink-0">
+          QR Verified
+        </span>
+      </div>
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { EnvelopeSimple } from '@phosphor-icons/react';
+import BrandLogo from '@/components/BrandLogo';
 
 const inp: React.CSSProperties = {
   width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
@@ -56,22 +57,17 @@ export default function LoginForm() {
     else { setMagicSent(true); setSubmitting(false); }
   }
 
-  const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; };
-  const focusOut = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#0f4c3a'; e.target.style.background = '#fff'; };
+  const focusOut = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e5e4de'; e.target.style.background = '#fafaf8'; };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ width: '100%', maxWidth: 420 }}>
 
-        <div style={{ background: '#fff', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(15,23,42,0.08)' }}>
+        <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(13,20,17,0.08)' }}>
 
           <a href="/" style={{ display: 'inline-block', marginBottom: 24, textDecoration: 'none' }}>
-            <img
-              src="/images/og-image.png"
-              alt="NatureXpress EUDR"
-              height={52}
-              style={{ height: 52, width: 'auto', objectFit: 'contain', display: 'block' }}
-            />
+            <BrandLogo />
           </a>
 
           <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
@@ -134,7 +130,7 @@ export default function LoginForm() {
                       if (rErr) setError(rErr.message);
                       else setResetMsg('Password reset link sent! Check your inbox.');
                     }}
-                    style={{ fontSize: 12, color: '#1a56db', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
+                    style={{ fontSize: 12, color: '#0f4c3a', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
                   >
                     Forgot password?
                   </button>
@@ -148,10 +144,10 @@ export default function LoginForm() {
               </div>
               <button type="submit" disabled={submitting}
                 style={{
-                  width: '100%', padding: '12px 0', background: submitting ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)',
+                  width: '100%', padding: '12px 0', background: submitting ? '#94a3b8' : '#0f4c3a',
                   color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700,
                   cursor: submitting ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-                  boxShadow: submitting ? 'none' : '0 2px 12px rgba(26,86,219,0.3)',
+                  boxShadow: submitting ? 'none' : '0 4px 14px rgba(15,76,58,0.28)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
                 {submitting ? <><Spinner /> Signing in…</> : 'Sign in'}
@@ -174,10 +170,10 @@ export default function LoginForm() {
               </div>
               <button type="submit" disabled={submitting}
                 style={{
-                  width: '100%', padding: '12px 0', background: submitting ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)',
+                  width: '100%', padding: '12px 0', background: submitting ? '#94a3b8' : '#0f4c3a',
                   color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700,
                   cursor: submitting ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-                  boxShadow: submitting ? 'none' : '0 2px 12px rgba(26,86,219,0.3)',
+                  boxShadow: submitting ? 'none' : '0 4px 14px rgba(15,76,58,0.28)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
                 {submitting ? <><Spinner /> Sending…</> : 'Send magic link'}
@@ -190,15 +186,15 @@ export default function LoginForm() {
 
           {tab === 'magic' && magicSent && (
             <div style={{ textAlign: 'center', padding: '8px 0' }}>
-              <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#ecfdf5', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: '#16a34a' }}>
+              <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#eaf2ee', border: '2px solid #cce0d6', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: '#0f4c3a' }}>
                 <EnvelopeSimple size={24} weight="duotone" />
               </div>
-              <p style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '0 0 6px' }}>Check your email</p>
+              <p style={{ fontSize: 15, fontWeight: 700, color: '#0d1411', margin: '0 0 6px' }}>Check your email</p>
               <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px' }}>
-                We sent a sign-in link to <strong style={{ color: '#0f172a' }}>{magicEmail}</strong>
+                We sent a sign-in link to <strong style={{ color: '#0d1411' }}>{magicEmail}</strong>
               </p>
               <button onClick={() => { setMagicSent(false); setMagicEmail(''); }}
-                style={{ fontSize: 13, color: '#1a56db', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontFamily: 'inherit' }}>
+                style={{ fontSize: 13, color: '#0f4c3a', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontFamily: 'inherit' }}>
                 Use a different email
               </button>
             </div>
@@ -206,7 +202,7 @@ export default function LoginForm() {
 
           <p style={{ fontSize: 13, color: '#64748b', textAlign: 'center', margin: '24px 0 0' }}>
             Don&apos;t have an account?{' '}
-            <a href="/signup" style={{ color: '#1a56db', fontWeight: 600, textDecoration: 'none' }}>
+            <a href="/signup" style={{ color: '#0f4c3a', fontWeight: 600, textDecoration: 'none' }}>
               Sign up free
             </a>
           </p>

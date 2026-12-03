@@ -38,7 +38,7 @@ const BENTO_FEATURES = [
   {
     title: 'WhatsApp 1-Tap Collection',
     desc: 'Send magic GPS capture links to suppliers and village collectors over WhatsApp—no app install required.',
-    badge: '98% Field Adoption',
+    badge: 'No App Install Needed',
     icon: WhatsappLogo,
     span: 'md:col-span-1',
     dark: false,

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import LandingNavbar from '@/components/landing/LandingNavbar';
 import HeroSection from '@/components/landing/HeroSection';
 import CommoditiesStrip from '@/components/landing/CommoditiesStrip';
+import PainPointsSection from '@/components/landing/PainPointsSection';
 import WorkflowTabs from '@/components/landing/WorkflowTabs';
 import ComparisonSection from '@/components/landing/ComparisonSection';
 import AuditPackageSection from '@/components/landing/AuditPackageSection';
@@ -84,7 +85,7 @@ const softwareJsonLd = {
     '@type': 'Offer',
     price: '0',
     priceCurrency: 'INR',
-    description: 'Free for up to 3 shipments and 50 farmers',
+    description: 'Complimentary 5-plot Pre-Purchase Satellite Check — no credit card required',
   },
   publisher: {
     '@type': 'Organization',
@@ -134,6 +135,7 @@ export default function Page() {
       <main>
         <HeroSection />
         <CommoditiesStrip />
+        <PainPointsSection />
         <WorkflowTabs />
         <ComparisonSection />
         <AuditPackageSection />
