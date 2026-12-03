@@ -4,12 +4,13 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import { UsersThree, Plus, X, EnvelopeSimple, ArrowsClockwise } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 
-// ─── SVG icons ────────────────────────────────────────────────────────────────
-const IcoUsers  = () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
-const IcoPlus   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
-const IcoX      = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
-const IcoMail   = () => <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>;
+const IcoUsers  = () => <UsersThree size={20} weight="duotone" color="#f59e0b" />;
+const IcoPlus   = () => <Plus size={14} weight="bold" />;
+const IcoX      = () => <X size={14} weight="bold" />;
+const IcoMail   = () => <EnvelopeSimple size={32} weight="duotone" color="#cbd5e1" />;
 
 const STATUS_STYLE: Record<string, [string, string]> = {
   pending:   ['#fef3c7', '#92400e'],
@@ -28,7 +29,7 @@ interface Invitation {
 }
 
 const Skel = ({ h = 14, w = '100%' }: { h?: number; w?: string }) => (
-  <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e4eaf4 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
+  <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e5e4de 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
 );
 
 export default function TeamPage() {
@@ -44,10 +45,9 @@ export default function TeamPage() {
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
 
-  const load = useCallback(async () => {
-    if (!user?.id) return;
-    setFetching(true);
-    setError(null);
+  const userId = user?.id;
+
+  const fetchInvitations = useCallback(async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/team/invitations', {
@@ -55,18 +55,35 @@ export default function TeamPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || 'Unable to load invitations at this time. Please try again.');
-        setInvitations([]);
-      } else {
-        setInvitations(json.invitations ?? []);
+        return { data: [] as Invitation[], error: json.error || 'Unable to load invitations at this time. Please try again.' };
       }
+      return { data: (json.invitations ?? []) as Invitation[], error: null };
     } catch {
-      setError('Unable to load invitations at this time. Please try again.');
+      return { data: [] as Invitation[], error: 'Unable to load invitations at this time. Please try again.' };
     }
-    setFetching(false);
-  }, [user?.id]);
+  }, []);
 
-  useEffect(() => { load(); }, [load]);
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setFetching(true);
+    setError(null);
+    const res = await fetchInvitations();
+    setError(res.error);
+    setInvitations(res.data);
+    setFetching(false);
+  }, [userId, fetchInvitations]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchInvitations().then(res => {
+      if (!active) return;
+      setError(res.error);
+      setInvitations(res.data);
+      setFetching(false);
+    });
+    return () => { active = false; };
+  }, [userId, fetchInvitations]);
 
   const isPaidPlan = user?.plan !== 'Free';
 
@@ -99,16 +116,26 @@ export default function TeamPage() {
   }
 
   async function cancelInvite(id: string) {
-    const { data: { session } } = await supabase.auth.getSession();
-    await fetch('/api/team/invitations', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-      },
-      body: JSON.stringify({ id, status: 'cancelled' }),
-    });
-    load();
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/team/invitations', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ id, status: 'cancelled' }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        toast.error(json.error || 'Failed to cancel invitation');
+        return;
+      }
+      toast.success('Invitation cancelled');
+      load();
+    } catch {
+      toast.error('Network error cancelling invitation');
+    }
   }
 
   const inp: React.CSSProperties = {
@@ -116,13 +143,13 @@ export default function TeamPage() {
     fontSize: 13, color: '#0f172a', background: '#f8fafc', outline: 'none',
     fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s',
   };
-  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; };
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.target.style.borderColor = '#0f4c3a'; e.target.style.background = '#fff'; };
   const focusOut = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; };
-  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
+  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
@@ -131,10 +158,10 @@ export default function TeamPage() {
   const pendingCount = invitations.filter(i => i.status === 'pending').length;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
 
       {/* Topbar */}
-      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
         <div>
           <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Team</h1>
           <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{pendingCount} pending invitation{pendingCount !== 1 ? 's' : ''}</p>
@@ -154,6 +181,30 @@ export default function TeamPage() {
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: 'linear-gradient(135deg,#d97706,#f59e0b)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(217,119,6,0.3)' }}>
                 Upgrade to Pro →
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Active workspace members */}
+        {user && (
+          <div style={{ ...C, overflow: 'hidden' }}>
+            <div style={{ padding: '16px 22px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                Active Members <span style={{ fontWeight: 500, color: '#94a3b8' }}>(1)</span>
+              </h2>
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 99, background: '#eaf2ee', color: '#0f4c3a' }}>{user.plan} Plan</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 22px', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#0f4c3a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13 }}>
+                  {(user.companyName || user.email || 'U').charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{user.companyName || 'Workspace Owner'}</p>
+                  <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>{user.email}</p>
+                </div>
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 99, background: '#dcfce7', color: '#15803d' }}>Owner</span>
             </div>
           </div>
         )}
@@ -193,7 +244,7 @@ export default function TeamPage() {
               <button
                 onClick={sendInvite}
                 disabled={inviting || !isPaidPlan}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', background: (inviting || !isPaidPlan) ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: (inviting || !isPaidPlan) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', boxShadow: (inviting || !isPaidPlan) ? 'none' : '0 2px 10px rgba(26,86,219,0.28)' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', background: (inviting || !isPaidPlan) ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: (inviting || !isPaidPlan) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', boxShadow: (inviting || !isPaidPlan) ? 'none' : '0 2px 10px rgba(15,76,58,0.25)' }}>
                 <IcoPlus /> {inviting ? 'Sending…' : 'Invite'}
               </button>
             </div>
@@ -203,10 +254,14 @@ export default function TeamPage() {
 
         {/* Invitations list */}
         <div style={{ ...C, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 22px', borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ padding: '16px 22px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>
               Invitations <span style={{ fontWeight: 500, color: '#94a3b8' }}>({pendingCount} pending)</span>
             </h2>
+            <button onClick={load} disabled={fetching} title="Refresh invitations"
+              style={{ display: 'flex', alignItems: 'center', padding: '5px 8px', border: '1px solid #e5e4de', borderRadius: 8, background: '#fafaf8', color: '#5c635e', cursor: fetching ? 'not-allowed' : 'pointer' }}>
+              <ArrowsClockwise size={13} weight="bold" style={fetching ? { animation: 'nx-spin 0.8s linear infinite' } : undefined} />
+            </button>
           </div>
 
           {fetching ? (
@@ -221,7 +276,7 @@ export default function TeamPage() {
           ) : (
             <div>
               {/* Header */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '9px 22px', background: '#fafbfd', borderBottom: '1px solid #f0f4ff', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '9px 22px', background: '#fafbfd', borderBottom: '1px solid #f7f7f4', gap: 8 }}>
                 {['Email','Role','Sent','Status',''].map(h => (
                   <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
                 ))}
@@ -242,7 +297,7 @@ export default function TeamPage() {
                       {inv.status}
                     </span>
                     {inv.status === 'pending' ? (
-                      <button onClick={() => cancelInvite(inv.id)}
+                      <button onClick={() => cancelInvite(inv.id)} title="Cancel invitation"
                         style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#cbd5e1', padding: 4, display: 'flex', alignItems: 'center', transition: 'color 0.15s' }}
                         onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#ef4444'; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#cbd5e1'; }}>

@@ -8,6 +8,8 @@ import { generateTracesXML, generateTracesGeoJSON, generateTracesFilename } from
 import { isPlotEudrGeometryValid, type EUDRGeometry } from '@/lib/geojsonUtils';
 import { EUDR_ANNEX_I_HS_CODES, getCountryBenchmark, inferHsCodeFromProduct } from '@/lib/eudrCatalog';
 import { runPortBlockSimulation } from '@/lib/eudrVerificationEngine';
+import { Info, Check, Warning, WarningCircle, Package, ArrowLeft, CaretRight } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 
 interface Shipment {
   id: string; shipment_name: string; product_type: string;
@@ -21,11 +23,11 @@ interface ShipmentFarmer {
   geometry_geojson?: EUDRGeometry | null;
 }
 
-const IcoInfo  = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>;
-const IcoCheck = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
-const IcoWarn  = () => <svg width="15" height="15" fill="#d97706" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>;
-const IcoErr   = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="#ef4444" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>;
-const IcoShip  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
+const IcoInfo  = () => <Info size={15} weight="duotone" />;
+const IcoCheck = () => <Check size={13} weight="bold" />;
+const IcoWarn  = () => <Warning size={15} weight="duotone" color="#d97706" />;
+const IcoErr   = () => <WarningCircle size={15} weight="duotone" color="#ef4444" />;
+const IcoShip  = () => <Package size={16} weight="duotone" />;
 
 const EU_COUNTRIES = ['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czech Republic','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden'];
 
@@ -44,6 +46,9 @@ function NewDDSInner() {
   const [saving, setSaving]                   = useState(false);
   const [error, setError]                     = useState<string | null>(null);
   const [userProfile, setUserProfile]         = useState<{ company_name: string | null; company_gstin: string | null; company_eori: string | null; company_city: string | null; company_state: string | null } | null>(null);
+  const [legalityDocsCount, setLegalityDocsCount] = useState(0);
+  const [inlineEori, setInlineEori]           = useState('');
+  const [savingEori, setSavingEori]           = useState(false);
 
   const [checks, setChecks] = useState({
     gpsVerified: false, satelliteComplete: false, noDeforestation: false, complianceScore: false,
@@ -96,17 +101,25 @@ function NewDDSInner() {
   useEffect(() => {
     if (!user?.id) return;
     (async () => {
-      const [{ data }, { data: profile }] = await Promise.all([
+      const [shipRes, profRes, docsRes] = await Promise.all([
         supabase.from('shipments').select('id,shipment_name,product_type,destination_country,farmer_count,compliance_score,status')
           .eq('user_id', user.id).is('deleted_at', null).order('created_at', { ascending: false }),
         supabase.from('users').select('company_name,company_gstin,company_eori,company_city,company_state').eq('id', user.id).single(),
+        supabase.from('documents').select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id).eq('document_type', 'Land Record').is('deleted_at', null),
       ]);
-      setShipments(data ?? []);
+      setLegalityDocsCount(docsRes.count ?? 0);
+      let profile = profRes.data;
+      if (profRes.error && profRes.error.message?.includes('company_eori')) {
+        const fb = await supabase.from('users').select('company_name,company_gstin,company_city,company_state').eq('id', user.id).single();
+        profile = fb.data ? { ...fb.data, company_eori: null } : null;
+      }
+      setShipments(shipRes.data ?? []);
       setUserProfile(profile);
       setLoadingShipments(false);
       const fromShipment = searchParams?.get('shipment_id');
-      if (fromShipment && data) {
-        const found = data.find(s => s.id === fromShipment);
+      if (fromShipment && shipRes.data) {
+        const found = shipRes.data.find(s => s.id === fromShipment);
         if (found) selectShipmentFn(found, user.id);
       }
     })();
@@ -195,7 +208,7 @@ function NewDDSInner() {
   }
 
   const inp: React.CSSProperties = { width:'100%', padding:'11px 14px', border:'1.5px solid #e2e8f0', borderRadius:10, fontSize:14, color:'#0f172a', background:'#f8fafc', outline:'none', transition:'all 0.15s', fontFamily:'inherit', boxSizing:'border-box' };
-  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { e.target.style.borderColor='#1a56db'; e.target.style.background='#fff'; e.target.style.boxShadow='0 0 0 3px rgba(26,86,219,0.1)'; };
+  const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { e.target.style.borderColor='#0f4c3a'; e.target.style.background='#fff'; e.target.style.boxShadow='0 0 0 3px rgba(26,86,219,0.1)'; };
   const focusOut = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { e.target.style.borderColor='#e2e8f0'; e.target.style.background='#f8fafc'; e.target.style.boxShadow='none'; };
   const lbl: React.CSSProperties = { display:'block', fontSize:11, fontWeight:700, color:'#374151', textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:8 };
 
@@ -203,15 +216,15 @@ function NewDDSInner() {
   const deforestedCount = farmers.filter(f => f.deforestation_detected).length;
 
   if (loading) return (
-    <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f8faff' }}>
-      <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#1a56db', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
+    <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f7f7f4' }}>
+      <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#0f4c3a', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
   if (!user) return null;
 
   return (
-    <div style={{ minHeight:'100vh', background:'#f8faff', fontFamily:"'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight:'100vh', background:'#f7f7f4', fontFamily:"'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* Header */}
       <div style={{ background:'#fff', borderBottom:'1px solid #e2e8f0', padding:'0 32px' }}>
@@ -220,29 +233,21 @@ function NewDDSInner() {
             style={{ display:'flex', alignItems:'center', gap:6, fontSize:13, color:'#64748b', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', padding:'6px 10px', borderRadius:8 }}
             onMouseEnter={e=>{(e.currentTarget as HTMLButtonElement).style.background='#f1f5f9';}}
             onMouseLeave={e=>{(e.currentTarget as HTMLButtonElement).style.background='none';}}>
-            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+            <ArrowLeft size={14} weight="bold" />
             DDS
           </button>
-          <svg width="5" height="5" viewBox="0 0 5 5" fill="#cbd5e1"><circle cx="2.5" cy="2.5" r="2.5"/></svg>
+          <CaretRight size={12} weight="bold" color="#cbd5e1" />
           <h1 style={{ fontSize:15, fontWeight:700, color:'#0f172a', margin:0 }}>New DDS Submission</h1>
         </div>
       </div>
 
       <div id="nx-dds-pad" style={{ maxWidth:900, margin:'0 auto', padding:'28px 32px' }}>
-        <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:12, padding:'12px 16px', marginBottom:18, display:'flex', alignItems:'flex-start', gap:10 }}>
-          <IcoInfo />
-          <div style={{ fontSize:12, color:'#166534', lineHeight:1.5 }}>
-            <strong>India Origin ({getCountryBenchmark('IN').tier} Risk — Article 13 Simplified Due Diligence):</strong>{' '}
-            {getCountryBenchmark('IN').summary}{' '}
-            <span style={{ color:'#15803d' }}>Note: Per Delegated Reg (EU) 2026/2102, cattle hides &amp; leather (HS 4101/4104/4107) are excluded from EUDR.</span>
-          </div>
-        </div>
         <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:20 }}>
 
           {/* Step 1: Link shipment */}
           <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:16, overflow:'hidden' }}>
             <div style={{ padding:'18px 24px', borderBottom:'1px solid #f1f5f9', display:'flex', alignItems:'center', gap:12 }}>
-              <div style={{ width:28, height:28, borderRadius:8, background:'#eff6ff', color:'#1a56db', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>1</div>
+              <div style={{ width:28, height:28, borderRadius:8, background:'#eaf2ee', color:'#0f4c3a', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>1</div>
               <div>
                 <h2 style={{ fontSize:14, fontWeight:700, color:'#0f172a', margin:0 }}>Link to Shipment <span style={{ fontSize:12, fontWeight:500, color:'#94a3b8' }}>(recommended)</span></h2>
                 <p style={{ fontSize:12, color:'#64748b', margin:'2px 0 0' }}>Connecting to a shipment auto-fills farmer GPS data into the DDS XML</p>
@@ -254,7 +259,7 @@ function NewDDSInner() {
               ) : shipments.length === 0 ? (
                 <div style={{ display:'flex', alignItems:'center', gap:10, padding:'12px 14px', background:'#fff7ed', border:'1px solid #fde68a', borderRadius:10 }}>
                   <IcoWarn />
-                  <span style={{ fontSize:13, color:'#92400e' }}>No shipments found. <a href="/shipments/new" style={{ color:'#1a56db', fontWeight:600 }}>Create a shipment first</a> to link farmer GPS data.</span>
+                  <span style={{ fontSize:13, color:'#92400e' }}>No shipments found. <a href="/shipments/new" style={{ color:'#0f4c3a', fontWeight:600 }}>Create a shipment first</a> to link farmer GPS data.</span>
                 </div>
               ) : (
                 <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
@@ -279,7 +284,7 @@ function NewDDSInner() {
                         { label:'Farmers',     val:String(selectedShipment.farmer_count) },
                         { label:'Compliance',  val:`${selectedShipment.compliance_score ?? '—'}%`, ok:(selectedShipment.compliance_score ?? 0)>=80 },
                       ].map(item=>(
-                        <div key={item.label} style={{ background:'#f8faff', borderRadius:10, padding:'12px 14px', border:'1px solid #e8ecf4' }}>
+                        <div key={item.label} style={{ background:'#f7f7f4', borderRadius:10, padding:'12px 14px', border:'1px solid #e8ecf4' }}>
                           <p style={{ fontSize:10, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.07em', margin:'0 0 4px' }}>{item.label}</p>
                           <p style={{ fontSize:15, fontWeight:700, color:item.ok===false?'#ef4444':item.ok===true?'#16a34a':'#0f172a', margin:0 }}>{item.val}</p>
                         </div>
@@ -288,19 +293,25 @@ function NewDDSInner() {
                   )}
                   {loadingFarmers && (
                     <div style={{ fontSize:12, color:'#64748b', display:'flex', alignItems:'center', gap:6 }}>
-                      <div style={{ width:14, height:14, border:'2px solid #e2e8f0', borderTopColor:'#1a56db', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
+                      <div style={{ width:14, height:14, border:'2px solid #e2e8f0', borderTopColor:'#0f4c3a', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
                       Loading farmer data…
                     </div>
                   )}
-                  {!loadingFarmers && farmers.length > 0 && (
-                    <div style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 14px', background:deforestedCount>0?'#fff7ed':'#f0fdf4', border:`1px solid ${deforestedCount>0?'#fde68a':'#bbf7d0'}`, borderRadius:10 }}>
-                      {deforestedCount>0 ? <IcoWarn /> : <div style={{color:'#16a34a'}}><IcoCheck /></div>}
-                      <span style={{ fontSize:13, color:deforestedCount>0?'#92400e':'#15803d', fontWeight:500 }}>
-                        {compliantCount} of {farmers.length} farmers compliant
-                        {deforestedCount > 0 && ` · ⚠ ${deforestedCount} farm(s) with deforestation detected`}
-                      </span>
-                    </div>
-                  )}
+                  {!loadingFarmers && farmers.length > 0 && (() => {
+                    const polyMissingCount = farmers.filter(f => !isPlotEudrGeometryValid(f).valid).length;
+                    const satReadyCount = farmers.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected && isPlotEudrGeometryValid(f).valid).length;
+                    const hasIssues = deforestedCount > 0 || polyMissingCount > 0;
+                    return (
+                      <div style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 14px', background:hasIssues?'#fff7ed':'#f0fdf4', border:`1px solid ${hasIssues?'#fde68a':'#bbf7d0'}`, borderRadius:10 }}>
+                        {hasIssues ? <IcoWarn /> : <div style={{color:'#16a34a'}}><IcoCheck /></div>}
+                        <span style={{ fontSize:13, color:hasIssues?'#92400e':'#15803d', fontWeight:500 }}>
+                          {satReadyCount} of {farmers.length} plots Article 9 &amp; satellite ready
+                          {deforestedCount > 0 && ` · ⚠ ${deforestedCount} farm(s) with deforestation detected`}
+                          {polyMissingCount > 0 && ` · ⚠ ${polyMissingCount} plot(s) >4 ha require boundary Polygon`}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -309,7 +320,7 @@ function NewDDSInner() {
           {/* Step 2: DDS Details */}
           <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:16, overflow:'hidden' }}>
             <div style={{ padding:'18px 24px', borderBottom:'1px solid #f1f5f9', display:'flex', alignItems:'center', gap:12 }}>
-              <div style={{ width:28, height:28, borderRadius:8, background:'#eff6ff', color:'#1a56db', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>2</div>
+              <div style={{ width:28, height:28, borderRadius:8, background:'#eaf2ee', color:'#0f4c3a', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>2</div>
               <div>
                 <h2 style={{ fontSize:14, fontWeight:700, color:'#0f172a', margin:0 }}>DDS Details</h2>
                 <p style={{ fontSize:12, color:'#64748b', margin:'2px 0 0' }}>Commodity and reference information for the EU TRACES NT filing</p>
@@ -366,7 +377,7 @@ function NewDDSInner() {
           <div style={{ background:'#fff', border:`1.5px solid ${allChecked?'#bbf7d0':'#e2e8f0'}`, borderRadius:16, overflow:'hidden', transition:'border-color 0.2s' }}>
             <div style={{ padding:'18px 24px', borderBottom:'1px solid #f1f5f9', display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
               <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-                <div style={{ width:28, height:28, borderRadius:8, background:allChecked?'#f0fdf4':'#eff6ff', color:allChecked?'#16a34a':'#1a56db', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>
+                <div style={{ width:28, height:28, borderRadius:8, background:allChecked?'#f0fdf4':'#eaf2ee', color:allChecked?'#16a34a':'#0f4c3a', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800 }}>
                   {allChecked ? <IcoCheck /> : '3'}
                 </div>
                 <div>
@@ -405,6 +416,7 @@ function NewDDSInner() {
               hsCode: form.hsCode,
               netMassKg: parseFloat(form.netMassKg) || 0,
               plots: farmers,
+              legalityDocsCount,
             });
             return (
               <div style={{ background:'#fff', border: sim.readyForPort ? '1.5px solid #86efac' : '1.5px solid #fde68a', borderRadius:16, overflow:'hidden' }}>
@@ -438,17 +450,56 @@ function NewDDSInner() {
             );
           })()}
 
-          {/* EORI warning */}
+          {/* EORI warning with inline save */}
           {!userProfile?.company_eori && (
-            <div style={{ display:'flex', alignItems:'center', gap:12, padding:'14px 20px', background:'#fff7ed', border:'1.5px solid #fde68a', borderRadius:14 }}>
-              <IcoWarn />
-              <div>
-                <p style={{ fontSize:13, fontWeight:700, color:'#92400e', margin:'0 0 2px' }}>EU Customs ID (EORI) missing</p>
-                <p style={{ fontSize:12, color:'#78350f', margin:0 }}>
-                  Your EU buyer needs your EORI number for customs clearance.
-                  <a href="/settings" style={{ color:'#1a56db', fontWeight:600, marginLeft:4 }}>Add in Settings →</a>
-                </p>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, padding:'14px 20px', background:'#fff7ed', border:'1.5px solid #fde68a', borderRadius:14, flexWrap:'wrap' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                <IcoWarn />
+                <div>
+                  <p style={{ fontSize:13, fontWeight:700, color:'#92400e', margin:'0 0 2px' }}>EU Customs ID (EORI) missing</p>
+                  <p style={{ fontSize:12, color:'#78350f', margin:0 }}>
+                    Enter your EORI number directly here without losing your form.
+                  </p>
+                </div>
               </div>
+              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                <input
+                  placeholder="e.g. IN1234567890"
+                  value={inlineEori}
+                  onChange={e => setInlineEori(e.target.value)}
+                  style={{ padding:'7px 11px', border:'1.5px solid #fcd34d', borderRadius:8, fontSize:12, background:'#fff', outline:'none', width:170 }}
+                />
+                <button
+                  type="button"
+                  disabled={savingEori || !inlineEori.trim()}
+                  onClick={async () => {
+                    if (!user?.id || !inlineEori.trim()) return;
+                    setSavingEori(true);
+                    const { error: eoriErr } = await supabase
+                      .from('users')
+                      .update({ company_eori: inlineEori.trim() })
+                      .eq('id', user.id);
+                    setSavingEori(false);
+                    if (eoriErr) { toast.error(eoriErr.message); return; }
+                    setUserProfile(p => p ? { ...p, company_eori: inlineEori.trim() } : p);
+                    toast.success('EORI saved to your company profile');
+                  }}
+                  style={{ padding:'7px 14px', borderRadius:8, border:'none', background:'#d97706', color:'#fff', fontSize:12, fontWeight:700, cursor:'pointer' }}
+                >
+                  {savingEori ? 'Saving…' : 'Save EORI'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {selectedShipment && legalityDocsCount === 0 && (
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, padding:'12px 18px', background:'#eaf2ee', border:'1px solid #cce0d6', borderRadius:12, flexWrap:'wrap' }}>
+              <span style={{ fontSize:12, color:'#1e40af', fontWeight:500 }}>
+                No land tenure documents (RTC / 7-12 / Deed) uploaded yet.
+              </span>
+              <a href={`/shipments/${selectedShipment.id}`} style={{ fontSize:12, fontWeight:700, color:'#0f4c3a', textDecoration:'underline' }}>
+                Upload Land Docs in Shipment →
+              </a>
             </div>
           )}
 
@@ -461,7 +512,7 @@ function NewDDSInner() {
             <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap' }}>
               {!allChecked && <p style={{ fontSize:12, color:'#d97706', margin:0, display:'flex', alignItems:'center', gap:5 }}><IcoWarn /> Confirm all 4 checklist items</p>}
               <button type="submit" disabled={saving || !allChecked}
-                style={{ display:'flex', alignItems:'center', gap:8, padding:'11px 28px', background:saving||!allChecked?'#94a3b8':'linear-gradient(135deg,#1a56db,#3b82f6)', color:'#fff', border:'none', borderRadius:10, fontSize:14, fontWeight:700, cursor:saving||!allChecked?'not-allowed':'pointer', fontFamily:'inherit', boxShadow:saving||!allChecked?'none':'0 4px 16px rgba(26,86,219,0.4)', transition:'all 0.15s', whiteSpace:'nowrap' }}>
+                style={{ display:'flex', alignItems:'center', gap:8, padding:'11px 28px', background:saving||!allChecked?'#94a3b8':'#0f4c3a', color:'#fff', border:'none', borderRadius:10, fontSize:14, fontWeight:700, cursor:saving||!allChecked?'not-allowed':'pointer', fontFamily:'inherit', boxShadow:saving||!allChecked?'none':'0 4px 16px rgba(26,86,219,0.4)', transition:'all 0.15s', whiteSpace:'nowrap' }}>
                 {saving ? <><div style={{ width:16, height:16, border:'2px solid rgba(255,255,255,0.4)', borderTopColor:'#fff', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/> Creating DDS…</> : 'Create DDS & Generate XML →'}
               </button>
             </div>
@@ -495,8 +546,8 @@ function NewDDSInner() {
 export default function NewDDSPage() {
   return (
     <Suspense fallback={
-      <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f8faff' }}>
-        <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#1a56db', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
+      <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f7f7f4' }}>
+        <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#0f4c3a', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
         <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
       </div>
     }>

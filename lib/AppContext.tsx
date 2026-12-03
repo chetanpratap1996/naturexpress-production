@@ -16,12 +16,12 @@ import {
 } from '@/types';
 
 // ─── Corrected plan type — matches DB CHECK constraint ────────────────────────
-export type PlanType = 'Free' | 'Basic' | 'Pro' | 'Enterprise';
+export type PlanType = 'Free' | 'Basic' | 'Growth' | 'Pro' | 'Enterprise';
 
 // ─── Extended UserProfile with billing fields ─────────────────────────────────
 export interface UserProfileExtended extends Omit<UserProfile, 'plan' | 'logoUrl'> {
   plan: PlanType;
-  billingPeriod: 'monthly' | 'annual';
+  billingPeriod: 'monthly' | 'quarterly' | 'annual';
   planStartedAt: string | null;
   planEndsAt: string | null;
   trialEndsAt: string | null;
@@ -123,24 +123,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Auth listener — single source of session ─────────────────────────────
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        loadUserProfile(session.user.id, session.user.email!);
-      } else {
-        setLoading(false);
-      }
-    });
+    let active = true;
+    let lastLoadedId: string | null = null;
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
       if (session?.user) {
-        loadUserProfile(session.user.id, session.user.email!);
+        if (lastLoadedId !== session.user.id) {
+          lastLoadedId = session.user.id;
+          loadUserProfile(session.user.id, session.user.email!);
+        }
       } else {
+        lastLoadedId = null;
         setUser(null);
         setLoading(false);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Load supplemental data when user id is known
@@ -175,7 +178,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setUser(mapUserRow(newProfile as Record<string, unknown>));
       }
     } catch (error) {
-      console.error('Error loading user profile:', error);
+      const msg = error instanceof Error ? error.message : JSON.stringify(error);
+      if (!msg.includes('Failed to fetch') && !msg.includes('AbortError')) {
+        console.error('Error loading user profile:', msg);
+      }
     } finally {
       setLoading(false);
     }

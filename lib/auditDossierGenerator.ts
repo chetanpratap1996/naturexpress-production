@@ -37,6 +37,12 @@ export interface AuditDossierInput {
     land_area_hectares: number;
     satellite_status: string;
     geometry_geojson?: { type: string } | null;
+    satellite_evidence?: {
+      sarVhDeltaDb?: number | null;
+      falsePositiveMitigated?: boolean;
+      ndvi2020?: number | null;
+      ndviCurrent?: number | null;
+    } | null;
   }>;
 }
 
@@ -107,15 +113,25 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
     startY: afterGatesY + 11,
     theme: 'striped',
     styles: { fontSize: 7.5, cellPadding: 2 },
-    head: [['Producer / Plot', 'Location', 'Coordinates (WGS 84)', 'Area (ha)', 'Geometry', 'Satellite']],
-    body: input.farmers.map((f) => [
-      f.farmer_name,
-      [f.village, f.district, f.state].filter(Boolean).join(', ') || 'India',
-      `${Number(f.gps_latitude).toFixed(5)}, ${Number(f.gps_longitude).toFixed(5)}`,
-      Number(f.land_area_hectares || 0).toFixed(2),
-      f.geometry_geojson?.type === 'Polygon' ? 'Polygon' : 'Point',
-      f.satellite_status,
-    ]),
+    head: [['Producer / Plot', 'Location', 'Coordinates (WGS 84)', 'Area (ha)', 'Geometry', 'Multi-Sensor Verification']],
+    body: input.farmers.map((f) => {
+      const ev = f.satellite_evidence;
+      const sensorNote = ev
+        ? `${f.satellite_status}${ev.falsePositiveMitigated ? ' (SAR-Verified Shade)' : ''}${
+            typeof ev.ndvi2020 === 'number' && typeof ev.ndviCurrent === 'number'
+              ? ` | NDVI ${ev.ndvi2020.toFixed(2)}→${ev.ndviCurrent.toFixed(2)}`
+              : ''
+          }${typeof ev.sarVhDeltaDb === 'number' ? ` | SAR ${ev.sarVhDeltaDb > 0 ? '+' : ''}${ev.sarVhDeltaDb}dB` : ''}`
+        : f.satellite_status;
+      return [
+        f.farmer_name,
+        [f.village, f.district, f.state].filter(Boolean).join(', ') || 'India',
+        `${Number(f.gps_latitude).toFixed(5)}, ${Number(f.gps_longitude).toFixed(5)}`,
+        Number(f.land_area_hectares || 0).toFixed(2),
+        f.geometry_geojson?.type === 'Polygon' ? 'Polygon' : 'Point',
+        sensorNote,
+      ];
+    }),
   });
 
   doc.save(`${input.referenceNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}_EUDR_Audit_Dossier.pdf`);

@@ -2,6 +2,7 @@
 
 import LegalFooter from '@/components/LegalFooter';
 import LegalHeader from '@/components/LegalHeader';
+import { Check, FileText } from '@phosphor-icons/react';
 
 function SectionBadge({ label, color, bg, border }: { label: string; color: string; bg: string; border: string }) {
   return (
@@ -17,7 +18,7 @@ function BulletList({ items, color = '#1a56db' }: { items: string[]; color?: str
       {items.map((item, i) => (
         <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: '#374151' }}>
           <div style={{ width: 18, height: 18, borderRadius: '50%', background: `${color}18`, border: `1px solid ${color}40`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
-            <svg width="8" height="8" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <Check size={10} weight="bold" color={color} />
           </div>
           <span style={{ lineHeight: 1.7 }}>{item}</span>
         </li>
@@ -37,9 +38,9 @@ export default function TermsPage() {
   ];
 
   const PLANS = [
-    { label: 'Free Plan',   detail: '3 shipments included — no payment required', color: '#059669', bg: '#ecfdf5', border: '#a7f3d0' },
-    { label: 'Pro Plan',    detail: '₹4,999 / month — billed via Razorpay',      color: '#1a56db', bg: '#eff6ff', border: '#bfdbfe' },
-    { label: 'Enterprise',  detail: 'Custom pricing — contact sales@naturexpress.in', color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
+    { label: 'Growth Plan', detail: '₹24,999 / quarter — billed via Razorpay', color: '#059669', bg: '#ecfdf5', border: '#a7f3d0' },
+    { label: 'Pro Annual',  detail: '₹89,000 / year — billed via Razorpay',    color: '#0f4c3a', bg: '#eaf2ee', border: '#cce0d6' },
+    { label: 'Enterprise',  detail: 'From ₹3,00,000 / year — contact sales@naturexpress.in', color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
   ];
 
   return (
@@ -53,7 +54,7 @@ export default function TermsPage() {
           <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.025) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px', pointerEvents: 'none' }} />
           <div style={{ position: 'relative', maxWidth: 680, margin: '0 auto' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 100, padding: '5px 14px', marginBottom: 20 }}>
-              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <FileText size={14} weight="duotone" color="#93c5fd" />
               <span style={{ fontSize: 11, fontWeight: 700, color: '#93c5fd', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Legal Document</span>
             </div>
             <h1 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(30px,4.5vw,52px)', fontWeight: 900, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.04em', lineHeight: 1.08 }}>

@@ -5,7 +5,14 @@ import { useRouter } from 'next/navigation';
 import Footer from '@/components/LegalFooter';
 import LegalHeader from '@/components/LegalHeader';
 import { SUPPORT_HOURS } from '@/lib/support-hours';
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle } from 'lucide-react';
+import {
+  EnvelopeSimple,
+  Phone,
+  MapPin,
+  Clock,
+  PaperPlaneTilt,
+  CheckCircle,
+} from '@phosphor-icons/react';
 
 export default function ContactClient() {
   const router = useRouter();
@@ -83,7 +90,7 @@ export default function ContactClient() {
               <div className="space-y-4">
                 <div className="bg-white rounded-2xl border-2 border-gray-100 p-5 flex items-start gap-4 shadow-sm">
                   <div className="p-3 bg-blue-100 rounded-xl flex-shrink-0">
-                    <Mail size={22} className="text-blue-700" />
+                    <EnvelopeSimple size={24} weight="duotone" className="text-blue-700" />
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 mb-1">Email Us</h3>
@@ -96,7 +103,7 @@ export default function ContactClient() {
 
                 <div className="bg-white rounded-2xl border-2 border-gray-100 p-5 flex items-start gap-4 shadow-sm">
                   <div className="p-3 bg-green-100 rounded-xl flex-shrink-0">
-                    <Phone size={22} className="text-green-700" />
+                    <Phone size={24} weight="duotone" className="text-green-700" />
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 mb-1">Call Us</h3>
@@ -109,7 +116,7 @@ export default function ContactClient() {
 
                 <div className="bg-white rounded-2xl border-2 border-gray-100 p-5 flex items-start gap-4 shadow-sm">
                   <div className="p-3 bg-orange-100 rounded-xl flex-shrink-0">
-                    <MapPin size={22} className="text-orange-700" />
+                    <MapPin size={24} weight="duotone" className="text-orange-700" />
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 mb-1">Office Address</h3>
@@ -123,7 +130,7 @@ export default function ContactClient() {
 
                 <div className="bg-white rounded-2xl border-2 border-gray-100 p-5 flex items-start gap-4 shadow-sm">
                   <div className="p-3 bg-purple-100 rounded-xl flex-shrink-0">
-                    <Clock size={22} className="text-purple-700" />
+                    <Clock size={24} weight="duotone" className="text-purple-700" />
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 mb-2">Support Hours</h3>
@@ -172,7 +179,7 @@ export default function ContactClient() {
               {submitted ? (
                 <div className="bg-white rounded-2xl border-2 border-green-200 p-12 text-center shadow-sm">
                   <div className="p-5 bg-green-100 rounded-full inline-block mb-6">
-                    <CheckCircle size={56} className="text-green-600" />
+                    <CheckCircle size={56} weight="duotone" className="text-green-600" />
                   </div>
                   <h3 className="text-2xl font-bold text-gray-900 mb-3">Message Sent!</h3>
                   <p className="text-gray-600 mb-2">
@@ -315,7 +322,7 @@ export default function ContactClient() {
                         </>
                       ) : (
                         <>
-                          <Send size={22} />
+                          <PaperPlaneTilt size={22} weight="duotone" />
                           Send Message
                         </>
                       )}

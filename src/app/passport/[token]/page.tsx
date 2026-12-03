@@ -4,7 +4,7 @@ import { use, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { runPortBlockSimulation } from '@/lib/eudrVerificationEngine';
 import { computeAuditSha256, downloadAuditDossierPDF } from '@/lib/auditDossierGenerator';
-import type { EUDRGeometry } from '@/lib/geojsonUtils';
+import { isPlotEudrGeometryValid, type EUDRGeometry } from '@/lib/geojsonUtils';
 
 const FarmerMap = dynamic(() => import('@/components/FarmerMap'), { ssr: false });
 
@@ -88,7 +88,15 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
   }
 
   const totalArea = data.farmers.reduce((s, f) => s + Number(f.land_area_hectares || 0), 0);
-  const compliantCount = data.farmers.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected).length;
+  const compliantCount = data.farmers.filter(
+    f => f.satellite_status === 'compliant' && !f.deforestation_detected &&
+      isPlotEudrGeometryValid({
+        land_area_hectares: f.land_area_hectares,
+        gps_latitude: f.gps_latitude,
+        gps_longitude: f.gps_longitude,
+        geometry_geojson: (f.geometry_geojson as EUDRGeometry | null) ?? null,
+      }).valid
+  ).length;
   const allCompliant = data.farmers.length > 0 && compliantCount === data.farmers.length;
 
   return (

@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import { EnvelopeSimple, Check } from '@phosphor-icons/react';
 
 const inp: React.CSSProperties = {
   width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
@@ -24,7 +26,10 @@ export default function SignupForm() {
   const [done,       setDone]       = useState(false);
 
   useEffect(() => {
-    if (!loading && user) router.replace('/dashboard');
+    if (!loading && user) {
+      const selectedPlan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
+      router.replace(selectedPlan === 'growth' || selectedPlan === 'pro' ? '/plans' : '/dashboard');
+    }
   }, [user, loading, router]);
 
   // Hide form while redirecting an already-authenticated user
@@ -37,12 +42,15 @@ export default function SignupForm() {
     setSubmitting(true);
     setError('');
 
+    const selectedPlan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
+    const redirectPath = selectedPlan === 'growth' || selectedPlan === 'pro' ? '/plans' : '/dashboard';
+
     const { error: err } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
         data: { full_name: name.trim() },
-        emailRedirectTo: `${window.location.origin}/dashboard`,
+        emailRedirectTo: `${window.location.origin}${redirectPath}`,
       },
     });
 
@@ -57,10 +65,8 @@ export default function SignupForm() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
         <div style={{ width: '100%', maxWidth: 440, background: '#fff', borderRadius: 20, padding: '40px 36px', boxShadow: '0 4px 32px rgba(15,23,42,0.08)', textAlign: 'center' }}>
-          <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#ecfdf5', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-            <svg width="26" height="26" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-            </svg>
+          <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#ecfdf5', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', color: '#16a34a' }}>
+            <EnvelopeSimple size={28} weight="duotone" />
           </div>
           <h2 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', margin: '0 0 8px' }}>Confirm your email</h2>
           <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 8px' }}>
@@ -83,18 +89,16 @@ export default function SignupForm() {
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ width: '100%', maxWidth: 440 }}>
 
-        <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f0fdf4)', border: '1px solid #bfdbfe', borderRadius: 12, padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#1a56db" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-          <span style={{ fontSize: 13, color: '#1e40af', fontWeight: 500 }}>
-            Free plan — 3 shipments, 50 farmers, no credit card required
+        <div style={{ background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 12, padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Check size={16} weight="bold" color="#0f4c3a" style={{ flexShrink: 0 }} />
+          <span style={{ fontSize: 13, color: '#0f4c3a', fontWeight: 600 }}>
+            Complimentary 5-Plot Satellite Check included — no credit card required
           </span>
         </div>
 
         <div style={{ background: '#fff', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(15,23,42,0.08)' }}>
 
-          <a href="/" style={{ display: 'inline-block', marginBottom: 28, textDecoration: 'none' }}>
+          <Link href="/" style={{ display: 'inline-block', marginBottom: 28, textDecoration: 'none' }}>
             <img
               src="/images/naturexpress-eudr-logo.png"
               alt="NatureXpress EUDR"
@@ -107,10 +111,10 @@ export default function SignupForm() {
                 if (fallback) fallback.style.display = 'block';
               }}
             />
-            <span style={{ display: 'none', fontSize: 18, fontWeight: 800, color: '#1a56db', letterSpacing: '-0.02em' }}>
+            <span style={{ display: 'none', fontSize: 18, fontWeight: 800, color: '#0f4c3a', letterSpacing: '-0.02em' }}>
               NatureXpress EUDR
             </span>
-          </a>
+          </Link>
 
           <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
             Create your free account

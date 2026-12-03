@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import { CaretLeft, CaretRight, Info, UploadSimple, Check, LockSimple, WarningCircle } from '@phosphor-icons/react';
 
 // ─── Live plan limit check ────────────────────────────────────────────────────
 function usePlanLimits(userId: string, plan: string) {
@@ -48,12 +49,11 @@ const EU_COUNTRIES = [
   'Romania','Slovakia','Slovenia','Spain','Sweden',
 ];
 
-// ─── SVG Icons ────────────────────────────────────────────────────────────────
-const IcoBack = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>;
-const IcoInfo = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>;
-const IcoUp   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
-const IcoCheck = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
-const IcoLock  = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
+const IcoBack  = () => <CaretLeft size={14} weight="bold" />;
+const IcoInfo  = () => <Info size={14} weight="duotone" />;
+const IcoUp    = () => <UploadSimple size={14} weight="duotone" />;
+const IcoCheck = () => <Check size={13} weight="bold" color="#22c55e" />;
+const IcoLock  = () => <LockSimple size={14} weight="duotone" color="#ef4444" />;
 
 export default function NewShipmentPage() {
   const router = useRouter();
@@ -62,6 +62,7 @@ export default function NewShipmentPage() {
 
   const [saving, setSaving]  = useState(false);
   const [error, setError]    = useState<string | null>(null);
+  const [prePlots, setPrePlots] = useState<Array<{ farmer_name: string; gps_latitude: number; gps_longitude: number; land_area_hectares: number; geometry_geojson?: unknown; satellite_status?: string; deforestation_detected?: boolean }>>([]);
   const [form, setForm]      = useState({
     shipment_name:       '',
     product_type:        'Coffee',
@@ -69,6 +70,22 @@ export default function NewShipmentPage() {
   });
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = sessionStorage.getItem('nx_prepurchase_plots');
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as { hsCode?: string; plots?: typeof prePlots };
+      if (Array.isArray(parsed.plots) && parsed.plots.length > 0) {
+        setPrePlots(parsed.plots);
+        if (parsed.hsCode?.startsWith('1801')) setForm(f => ({ ...f, product_type: 'Cocoa' }));
+        else if (parsed.hsCode?.startsWith('1201')) setForm(f => ({ ...f, product_type: 'Soy' }));
+      }
+    } catch {
+      // ignore invalid session payload
+    }
+  }, []);
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm(p => ({ ...p, [k]: e.target.value }));
@@ -86,6 +103,7 @@ export default function NewShipmentPage() {
 
     setSaving(true); setError(null);
     try {
+      const totalArea = prePlots.reduce((s, p) => s + Number(p.land_area_hectares || 0), 0);
       const { data, error: err } = await supabase
         .from('shipments')
         .insert({
@@ -93,8 +111,8 @@ export default function NewShipmentPage() {
           shipment_name:       form.shipment_name.trim(),
           product_type:        form.product_type,
           destination_country: form.destination_country,
-          farmer_count:        0,
-          total_land_area:     0,
+          farmer_count:        prePlots.length,
+          total_land_area:     totalArea,
           status:              'draft',
           payment_status:      'unpaid',
           amount_paid:         0,
@@ -102,6 +120,51 @@ export default function NewShipmentPage() {
         .select('id')
         .single();
       if (err) throw err;
+
+      if (prePlots.length > 0) {
+        const { data: insertedPlots } = await supabase
+          .from('shipment_farmers')
+          .insert(
+            prePlots.map(p => ({
+              shipment_id: data.id,
+              user_id: uid,
+              farmer_name: p.farmer_name,
+              gps_latitude: Number(p.gps_latitude),
+              gps_longitude: Number(p.gps_longitude),
+              land_area_hectares: Number(p.land_area_hectares || 0),
+              satellite_status: p.satellite_status || 'pending',
+              deforestation_detected: Boolean(p.deforestation_detected),
+              crop_type: form.product_type,
+              ...(p.geometry_geojson && typeof p.geometry_geojson === 'object' && 'type' in p.geometry_geojson
+                ? { geometry_geojson: p.geometry_geojson, geometry_type: String((p.geometry_geojson as { type: string }).type) }
+                : {}),
+            }))
+          )
+          .select('id, satellite_status');
+        sessionStorage.removeItem('nx_prepurchase_plots');
+
+        // Behind-the-scenes verification for pending plots + compliance scoring + DDS auto-draft
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (!session?.access_token) return;
+          const headers = {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          };
+          const pendingIds = (insertedPlots ?? [])
+            .filter((r: { id: string; satellite_status: string }) => r.satellite_status === 'pending')
+            .map((r: { id: string }) => r.id);
+
+          if (pendingIds.length > 0) {
+            fetch('/api/satellite/verify', {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ farmerIds: pendingIds }),
+            }).catch(() => {});
+          } else {
+            fetch(`/api/shipments/${data.id}/autopilot`, { method: 'POST', headers }).catch(() => {});
+          }
+        });
+      }
 
       // Audit log — fire-and-forget
       supabase.from('audit_log').insert({
@@ -130,7 +193,7 @@ export default function NewShipmentPage() {
     transition: 'all 0.15s', fontFamily: 'inherit', boxSizing: 'border-box',
   };
   const focusIn  = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
-    e.target.style.borderColor = '#1a56db'; e.target.style.background = '#fff'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)';
+    e.target.style.borderColor = '#0f4c3a'; e.target.style.background = '#fff'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)';
   };
   const focusOut = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
     e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; e.target.style.boxShadow = 'none';
@@ -141,15 +204,15 @@ export default function NewShipmentPage() {
   };
 
   if (loading || checking) return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
   if (!user) return null;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
@@ -160,7 +223,7 @@ export default function NewShipmentPage() {
             onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}>
             <IcoBack /> Shipments
           </button>
-          <svg width="5" height="5" viewBox="0 0 5 5" fill="#cbd5e1"><circle cx="2.5" cy="2.5" r="2.5"/></svg>
+          <CaretRight size={12} weight="bold" color="#cbd5e1" />
           <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>New Shipment</h1>
           {/* Plan badge with usage */}
           {planName && (
@@ -201,7 +264,7 @@ export default function NewShipmentPage() {
             <IcoInfo />
             <p style={{ margin: 0, fontSize: 13, color: '#92400e' }}>
               <strong>{gate.used} of {gate.max} shipments used</strong> on {planName} plan — {gate.max - gate.used} remaining.{' '}
-              <span style={{ color: '#1a56db', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }} onClick={() => router.push('/plans')}>Upgrade for more</span>
+              <span style={{ color: '#0f4c3a', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }} onClick={() => router.push('/plans')}>Upgrade for more</span>
             </p>
           </div>
         )}
@@ -221,7 +284,7 @@ export default function NewShipmentPage() {
 
               {error && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 11, padding: '11px 14px', fontSize: 13, color: '#b91c1c' }}>
-                  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="#ef4444" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  <WarningCircle size={17} weight="duotone" color="#ef4444" style={{ flexShrink: 0 }} />
                   {error}
                 </div>
               )}
@@ -253,7 +316,7 @@ export default function NewShipmentPage() {
                     {PRODUCTS.map(p => <option key={p.value} value={p.value}>{p.emoji} {p.label}</option>)}
                   </select>
                   {selectedProduct && selectedProduct.hs !== '—' && (
-                    <p style={{ margin: '5px 0 0', fontSize: 11, color: '#1a56db', fontWeight: 600 }}>
+                    <p style={{ margin: '5px 0 0', fontSize: 11, color: '#0f4c3a', fontWeight: 600 }}>
                       HS Code: {selectedProduct.hs} · Covered by EU Reg. 2023/1115
                     </p>
                   )}
@@ -265,7 +328,7 @@ export default function NewShipmentPage() {
                     {EU_COUNTRIES.map(c => <option key={c}>{c}</option>)}
                   </select>
                   <p style={{ margin: '5px 0 0', fontSize: 11, color: '#94a3b8' }}>
-                    All 27 EU member states require a valid DDS from Jan 2025
+                    Required for EUDR customs clearance across all 27 EU member states
                   </p>
                 </div>
               </div>
@@ -273,7 +336,7 @@ export default function NewShipmentPage() {
           </div>
 
           {/* ── What happens next ─────────────────────────────────────────────── */}
-          <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 14, padding: '16px 20px' }}>
+          <div style={{ background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 14, padding: '16px 20px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
               <IcoInfo />
               <p style={{ fontSize: 13, fontWeight: 700, color: '#1e40af', margin: 0 }}>What happens next</p>
@@ -286,7 +349,7 @@ export default function NewShipmentPage() {
                 { n: '4', text: 'Download compliance certificate to share with your EU buyer' },
               ].map(step => (
                 <div key={step.n} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                  <div style={{ width: 20, height: 20, borderRadius: '50%', background: '#1a56db', color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
+                  <div style={{ width: 20, height: 20, borderRadius: '50%', background: '#0f4c3a', color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
                     {step.n}
                   </div>
                   <p style={{ margin: 0, fontSize: 13, color: '#1d4ed8', lineHeight: 1.5 }}>{step.text}</p>
@@ -326,12 +389,12 @@ export default function NewShipmentPage() {
               Cancel
             </button>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => router.push('/shipments')}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#1a56db', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+              <button type="button" onClick={() => router.push('/shipments/import')}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#0f4c3a', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
                 <IcoUp /> Bulk CSV instead
               </button>
               <button type="submit" disabled={saving || gate.atLimit}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 24px', background: saving || gate.atLimit ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: saving || gate.atLimit ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving || gate.atLimit ? 'none' : '0 4px 16px rgba(26,86,219,0.4)', transition: 'all 0.15s', whiteSpace: 'nowrap' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 24px', background: saving || gate.atLimit ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: saving || gate.atLimit ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving || gate.atLimit ? 'none' : '0 4px 16px rgba(26,86,219,0.4)', transition: 'all 0.15s', whiteSpace: 'nowrap' }}
                 onMouseEnter={e => { if (!saving && !gate.atLimit) (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)'; }}
                 onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = ''; }}>
                 {saving

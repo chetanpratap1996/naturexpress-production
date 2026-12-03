@@ -1,33 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireAuth } from '@/lib/apiAuth';
 
 export const dynamic = 'force-dynamic';
 
-function getSupabaseAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error('Supabase configuration missing');
-  return createClient(url, key);
-}
-
 export async function GET(req: NextRequest) {
   try {
-    const userId = req.nextUrl.searchParams.get('userId');
-    if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const { user, supabase } = auth;
 
-    const supabase = getSupabaseAdmin();
     const { data: aggregators, error } = await supabase
       .from('aggregators')
       .select('*, aggregator_farmers(*), clean_silos(*, silo_intakes(*))')
-      .eq('user_id', userId)
+      .eq('user_id', user.id)
       .order('created_at', { ascending: false });
 
     if (error) {
-      // Graceful response if migration hasn't been applied yet
       return NextResponse.json({ aggregators: [], migrationRequired: true, warning: error.message });
     }
 
-    // Apply Blind-ID masking when blind_id_mode is true
     const sanitized = (aggregators ?? []).map((agg) => {
       if (!agg.blind_id_mode) return agg;
       return {
@@ -51,17 +42,23 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const { user, supabase } = auth;
+
     const body = await req.json();
     const { action } = body as { action: string };
-    const supabase = getSupabaseAdmin();
 
     if (action === 'create_aggregator') {
-      const { userId, name, role, phone, district, state, blindIdMode = true } = body;
+      const { name, role, phone, district, state, blindIdMode = true } = body;
+      if (!name || !String(name).trim()) {
+        return NextResponse.json({ error: 'Aggregator name is required' }, { status: 400 });
+      }
       const { data, error } = await supabase
         .from('aggregators')
         .insert({
-          user_id: userId,
-          name,
+          user_id: user.id,
+          name: String(name).trim(),
           role: role || 'mandi_aggregator',
           phone: phone || null,
           district: district || null,
@@ -80,13 +77,34 @@ export async function POST(req: NextRequest) {
         surveyNumber, village, district, state, lat, lng, areaHa, geometryGeojson,
         annualYieldCapKg,
       } = body;
+
+      if (!aggregatorId || !farmerName || !String(farmerName).trim()) {
+        return NextResponse.json({ error: 'aggregatorId and farmerName are required' }, { status: 400 });
+      }
+      const numLat = Number(lat);
+      const numLng = Number(lng);
+      if (!Number.isFinite(numLat) || numLat < -90 || numLat > 90 || !Number.isFinite(numLng) || numLng < -180 || numLng > 180) {
+        return NextResponse.json({ error: 'Valid GPS latitude and longitude are required' }, { status: 400 });
+      }
+
+      // Verify caller owns this aggregator
+      const { data: ownerAgg } = await supabase
+        .from('aggregators')
+        .select('id')
+        .eq('id', aggregatorId)
+        .eq('user_id', user.id)
+        .single();
+      if (!ownerAgg) {
+        return NextResponse.json({ error: 'Aggregator not found' }, { status: 404 });
+      }
+
       const maskedCode = `FARM-${(state || 'IN').slice(0, 2).toUpperCase()}-${String(Date.now()).slice(-4)}`;
       const { data, error } = await supabase
         .from('aggregator_farmers')
         .insert({
           aggregator_id: aggregatorId,
           masked_code: maskedCode,
-          farmer_name: farmerName,
+          farmer_name: String(farmerName).trim(),
           phone_private: phonePrivate || null,
           cultivator_type: cultivatorType || 'owner',
           landowner_name: landownerName || null,
@@ -94,11 +112,11 @@ export async function POST(req: NextRequest) {
           village: village || null,
           district: district || null,
           state: state || null,
-          gps_latitude: Number(lat),
-          gps_longitude: Number(lng),
-          land_area_hectares: Number(areaHa || 1.0),
-          geometry_geojson: geometryGeojson || { type: 'Point', coordinates: [Number(lng), Number(lat)] },
-          satellite_status: 'compliant', // Pre-screened or pending verification
+          gps_latitude: numLat,
+          gps_longitude: numLng,
+          land_area_hectares: Math.max(0.01, Number(areaHa || 1.0)),
+          geometry_geojson: geometryGeojson || { type: 'Point', coordinates: [numLng, numLat] },
+          satellite_status: 'pending', // Must be verified via satellite before EUDR clearance
           annual_yield_cap_kg: Number(annualYieldCapKg || 0),
         })
         .select('*')
@@ -109,11 +127,25 @@ export async function POST(req: NextRequest) {
 
     if (action === 'create_silo') {
       const { aggregatorId, siloName, commodity, processingStage, conversionFactor } = body;
+      if (!aggregatorId || !siloName || !String(siloName).trim()) {
+        return NextResponse.json({ error: 'aggregatorId and siloName are required' }, { status: 400 });
+      }
+
+      const { data: ownerAgg } = await supabase
+        .from('aggregators')
+        .select('id')
+        .eq('id', aggregatorId)
+        .eq('user_id', user.id)
+        .single();
+      if (!ownerAgg) {
+        return NextResponse.json({ error: 'Aggregator not found' }, { status: 404 });
+      }
+
       const { data, error } = await supabase
         .from('clean_silos')
         .insert({
           aggregator_id: aggregatorId,
-          silo_name: siloName,
+          silo_name: String(siloName).trim(),
           commodity: commodity || 'Coffee',
           processing_stage: processingStage || 'green_bean',
           conversion_factor: Number(conversionFactor || 1.0),
@@ -126,32 +158,43 @@ export async function POST(req: NextRequest) {
 
     if (action === 'log_silo_intake') {
       const { siloId, aggregatorFarmerId, rawWeightKg, weighbridgeRef } = body;
+      const weight = Number(rawWeightKg);
+      if (!siloId || !aggregatorFarmerId || !Number.isFinite(weight) || weight <= 0) {
+        return NextResponse.json({ error: 'siloId, aggregatorFarmerId, and positive rawWeightKg are required' }, { status: 400 });
+      }
+
       const { data: silo, error: sErr } = await supabase
         .from('clean_silos')
-        .select('id,conversion_factor,total_raw_kg,total_converted_kg,status')
+        .select('id,aggregator_id,conversion_factor,total_raw_kg,total_converted_kg,status,aggregators!inner(user_id)')
         .eq('id', siloId)
+        .eq('aggregators.user_id', user.id)
         .single();
-      if (sErr || !silo) throw new Error('Silo not found');
+      if (sErr || !silo) {
+        return NextResponse.json({ error: 'Silo not found' }, { status: 404 });
+      }
       if (silo.status === 'contaminated_locked') {
         return NextResponse.json({ error: 'Silo is locked due to unverified material' }, { status: 400 });
       }
 
       const { data: farmer, error: fErr } = await supabase
         .from('aggregator_farmers')
-        .select('id,satellite_status,deforestation_detected')
+        .select('id,aggregator_id,satellite_status,deforestation_detected')
         .eq('id', aggregatorFarmerId)
+        .eq('aggregator_id', silo.aggregator_id)
         .single();
-      if (fErr || !farmer) throw new Error('Farmer not found in catchment pool');
+      if (fErr || !farmer) {
+        return NextResponse.json({ error: 'Farmer not found in this aggregator pool' }, { status: 404 });
+      }
 
       const isClean = farmer.satellite_status === 'compliant' && !farmer.deforestation_detected;
-      const convertedKg = Math.round(Number(rawWeightKg) * Number(silo.conversion_factor) * 100) / 100;
+      const convertedKg = Math.round(weight * Number(silo.conversion_factor) * 100) / 100;
 
       const { data: intake, error: iErr } = await supabase
         .from('silo_intakes')
         .insert({
           silo_id: siloId,
           aggregator_farmer_id: aggregatorFarmerId,
-          raw_weight_kg: Number(rawWeightKg),
+          raw_weight_kg: weight,
           converted_weight_kg: convertedKg,
           weighbridge_ref: weighbridgeRef || null,
           verified_clean: isClean,
@@ -163,7 +206,7 @@ export async function POST(req: NextRequest) {
       await supabase
         .from('clean_silos')
         .update({
-          total_raw_kg: Number(silo.total_raw_kg || 0) + Number(rawWeightKg),
+          total_raw_kg: Number(silo.total_raw_kg || 0) + weight,
           total_converted_kg: Number(silo.total_converted_kg || 0) + convertedKg,
           status: isClean ? silo.status : 'contaminated_locked',
         })
@@ -173,20 +216,28 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'allocate_silo_lot') {
-      const { siloId, shipmentId, exporterUserId, allocatedKg } = body;
+      const { siloId, shipmentId, allocatedKg } = body;
+      const allocWeight = Number(allocatedKg);
+      if (!siloId || !Number.isFinite(allocWeight) || allocWeight <= 0) {
+        return NextResponse.json({ error: 'siloId and positive allocatedKg are required' }, { status: 400 });
+      }
+
       const { data: silo, error: sErr } = await supabase
         .from('clean_silos')
-        .select('id,total_converted_kg,allocated_kg,status,silo_intakes(aggregator_farmer_id)')
+        .select('id,total_converted_kg,allocated_kg,status,silo_intakes(aggregator_farmer_id),aggregators!inner(user_id)')
         .eq('id', siloId)
+        .eq('aggregators.user_id', user.id)
         .single();
-      if (sErr || !silo) throw new Error('Silo not found');
+      if (sErr || !silo) {
+        return NextResponse.json({ error: 'Silo not found' }, { status: 404 });
+      }
       if (silo.status === 'contaminated_locked') {
         return NextResponse.json({ error: 'Cannot allocate from contaminated silo' }, { status: 400 });
       }
       const remaining = Number(silo.total_converted_kg || 0) - Number(silo.allocated_kg || 0);
-      if (Number(allocatedKg) > remaining) {
+      if (allocWeight > remaining) {
         return NextResponse.json(
-          { error: `Requested ${allocatedKg} kg exceeds remaining silo balance (${remaining.toFixed(2)} kg)` },
+          { error: `Requested ${allocWeight} kg exceeds remaining silo balance (${remaining.toFixed(2)} kg)` },
           { status: 400 }
         );
       }
@@ -200,8 +251,8 @@ export async function POST(req: NextRequest) {
         .insert({
           silo_id: siloId,
           shipment_id: shipmentId || null,
-          exporter_user_id: exporterUserId,
-          allocated_kg: Number(allocatedKg),
+          exporter_user_id: user.id,
+          allocated_kg: allocWeight,
           declaration_in_excess_plots: farmerIds,
         })
         .select('*')
@@ -210,10 +261,10 @@ export async function POST(req: NextRequest) {
 
       await supabase
         .from('clean_silos')
-        .update({ allocated_kg: Number(silo.allocated_kg || 0) + Number(allocatedKg) })
+        .update({ allocated_kg: Number(silo.allocated_kg || 0) + allocWeight })
         .eq('id', siloId);
 
-      return NextResponse.json({ allocation: alloc, remainingKg: remaining - Number(allocatedKg) });
+      return NextResponse.json({ allocation: alloc, remainingKg: remaining - allocWeight });
     }
 
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });

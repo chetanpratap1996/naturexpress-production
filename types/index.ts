@@ -2,7 +2,7 @@
 // Combined "Pro" Logic + Compatibility with your Dashboard/Generator
 
 // --- ENUMS (Better Type Safety) ---
-export type PlanTier = 'Free' | 'Basic' | 'Pro' | 'Enterprise';
+export type PlanTier = 'Free' | 'Basic' | 'Growth' | 'Pro' | 'Enterprise';
 
 export enum RiskLevel { 
   Low = 'Low', 

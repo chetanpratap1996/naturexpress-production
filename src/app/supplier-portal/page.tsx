@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { Check, LockKey } from '@phosphor-icons/react';
 import {
   computeCentroid,
   computePolygonAreaHectares,
@@ -240,12 +241,12 @@ function SupplierPortalContent() {
           ))}
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#14532d', padding: '7px 18px', borderRadius: 100, marginBottom: 14 }}>
-          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#4ade80" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <Check size={14} weight="bold" color="#4ade80" />
           <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>NatureXpress EUDR</span>
         </div>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>{t.title}</h1>
         <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 6px' }}>{t.subtitle}</p>
-        <p style={{ fontSize: 11, color: '#15803d', fontWeight: 600, margin: 0 }}>🔒 {t.privacy}</p>
+        <p style={{ fontSize: 11, color: '#15803d', fontWeight: 600, margin: 0, display: 'inline-flex', alignItems: 'center', gap: 5 }}><LockKey size={13} weight="duotone" /> {t.privacy}</p>
       </div>
 
       <div style={{ width: '100%', maxWidth: 460 }}>
@@ -261,12 +262,28 @@ function SupplierPortalContent() {
 
         {/* Success state */}
         {submitted && !error && (
-          <div style={{ background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: 16, padding: 36, textAlign: 'center', boxShadow: '0 4px 24px rgba(22,163,74,0.1)' }}>
-            <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 28 }}>✅</div>
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: '#14532d', margin: '0 0 10px', letterSpacing: '-0.01em' }}>Data submitted successfully</h2>
-            <p style={{ fontSize: 14, color: '#15803d', lineHeight: 1.6, margin: 0 }}>
-              Thank you! Your farm data has been received and verified by NatureXpress. Your exporter has been notified.
+          <div style={{ background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: 16, padding: 30, textAlign: 'center', boxShadow: '0 4px 24px rgba(22,163,74,0.1)' }}>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px', fontSize: 28 }}>✅</div>
+            <h2 style={{ fontSize: 20, fontWeight: 800, color: '#14532d', margin: '0 0 8px', letterSpacing: '-0.01em' }}>Data submitted successfully</h2>
+            <p style={{ fontSize: 13, color: '#15803d', lineHeight: 1.6, margin: '0 0 18px' }}>
+              Thank you! Your farm boundary has been received by NatureXpress. Your exporter has been notified.
             </p>
+            <div style={{ background: '#fff', border: '1px solid #bbf7d0', borderRadius: 12, padding: 14, textAlign: 'left', marginBottom: 16 }}>
+              <p style={{ fontSize: 12, fontWeight: 700, color: '#14532d', margin: '0 0 6px' }}>What you get from your verified record:</p>
+              <ul style={{ fontSize: 12, color: '#334155', margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+                <li><strong>Deforestation-Free Plot Certificate</strong> for export-grade pricing</li>
+                <li><strong>Digital Farm Khata</strong> to track harvests, weights &amp; payments</li>
+                <li><strong>Bankable Income Dossier</strong> for KCC / agri-loans &amp; crop insurance</li>
+              </ul>
+            </div>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Namaste! I just submitted my farm details (${ctx?.farmer_name || 'Farmer'}, ${ctx?.village || ''}) on NatureXpress. Please send my Kisan Digital Passport & Plot Certificate link.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: '#0f4c3a', color: '#fff', padding: '10px 18px', borderRadius: 10, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}
+            >
+              Request My Kisan Card on WhatsApp ↗
+            </a>
           </div>
         )}
 

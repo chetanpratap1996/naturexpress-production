@@ -6,6 +6,18 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { generateTracesXML, generateTracesGeoJSON, generateTracesFilename } from '@/lib/tracesXMLGenerator';
 import type { EUDRGeometry } from '@/lib/geojsonUtils';
+import KisanMilestoneCard from '@/components/KisanMilestoneCard';
+import {
+  DownloadSimple,
+  Check,
+  CaretLeft,
+  ArrowSquareOut,
+  ArrowsClockwise,
+  Package,
+  MapTrifold,
+  GlobeHemisphereEast,
+  Warning,
+} from '@phosphor-icons/react';
 
 interface DDSRecord {
   id: string;
@@ -39,22 +51,21 @@ interface ShipmentFarmer {
   geometry_geojson?: EUDRGeometry | null;
 }
 
-// ─── SVG icons ───────────────────────────────────────────────────────────────
-const IcoDown     = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
-const IcoCheck    = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
-const IcoBack     = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>;
-const IcoExtLink  = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>;
-const IcoRefresh  = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>;
-const IcoShip     = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
-const IcoFarm     = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>;
-const IcoTraces   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+const IcoDown     = () => <DownloadSimple size={15} weight="duotone" />;
+const IcoCheck    = () => <Check size={14} weight="bold" />;
+const IcoBack     = () => <CaretLeft size={16} weight="bold" />;
+const IcoExtLink  = () => <ArrowSquareOut size={13} weight="duotone" />;
+const IcoRefresh  = () => <ArrowsClockwise size={14} weight="bold" />;
+const IcoShip     = () => <Package size={15} weight="duotone" />;
+const IcoFarm     = () => <MapTrifold size={14} weight="duotone" />;
+const IcoTraces   = () => <GlobeHemisphereEast size={14} weight="duotone" />;
 
 // ─── Status config ─────────────────────────────────────────────────────────
 const STATUS: Record<string, { bg: string; text: string; dot: string; border: string; label: string }> = {
   Draft:     { bg: '#f1f5f9', text: '#475569', dot: '#94a3b8', border: '#e2e8f0', label: 'Draft' },
   Pending:   { bg: '#fff7ed', text: '#c2410c', dot: '#f97316', border: '#fde68a', label: 'Pending' },
   Submitted: { bg: '#f0fdf4', text: '#15803d', dot: '#22c55e', border: '#bbf7d0', label: 'Submitted' },
-  Approved:  { bg: '#eff6ff', text: '#1d4ed8', dot: '#3b82f6', border: '#bfdbfe', label: 'Approved' },
+  Approved:  { bg: '#eaf2ee', text: '#1d4ed8', dot: '#166534', border: '#cce0d6', label: 'Approved' },
   Rejected:  { bg: '#fef2f2', text: '#b91c1c', dot: '#ef4444', border: '#fecaca', label: 'Rejected' },
 };
 
@@ -93,6 +104,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   const [regenerating, setRegen]  = useState(false);
   const [showXml, setShowXml]     = useState(false);
   const [copied, setCopied]       = useState(false);
+  const [tracesRef, setTracesRef] = useState('');
 
   useEffect(() => {
     if (!loading && !user) router.push('/login');
@@ -116,11 +128,19 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
 
     // Load linked farmers if shipment_id exists
     if (data.shipment_id) {
-      const { data: farmerData } = await supabase
+      let { data: farmerData, error: fErr } = await supabase
         .from('shipment_farmers')
-        .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected')
+        .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected,geometry_geojson')
         .eq('shipment_id', data.shipment_id)
         .is('deleted_at', null);
+      if (fErr && fErr.message?.includes('geometry_geojson')) {
+        const fb = await supabase
+          .from('shipment_farmers')
+          .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected')
+          .eq('shipment_id', data.shipment_id)
+          .is('deleted_at', null);
+        farmerData = (fb.data ?? []).map(f => ({ ...f, geometry_geojson: null }));
+      }
       setFarmers(farmerData ?? []);
     }
     setFetching(false);
@@ -223,21 +243,38 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
     setUpdating(false);
   }
 
+  async function markApproved() {
+    if (!record || !tracesRef.trim()) return;
+    setUpdating(true);
+    await supabase.from('dds_submissions')
+      .update({ status: 'Approved', updated_at: new Date().toISOString() })
+      .eq('id', id);
+    await supabase.from('audit_log').insert({
+      user_id:    user!.id,
+      action:     'DDS_APPROVED',
+      table_name: 'dds_submissions',
+      record_id:  id,
+      new_values: { status: 'Approved', traces_reference: tracesRef.trim() },
+    });
+    setRecord(r => r ? { ...r, status: 'Approved' } : r);
+    setUpdating(false);
+  }
+
   const canSubmit = record && record.status !== 'Submitted' && record.status !== 'Approved';
   const compliantCount = farmers.filter(f => f.satellite_status === 'compliant').length;
 
   if (loading || fetching) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
-      <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 
   if (error || !record) return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', padding: 32, fontFamily: 'inherit' }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', padding: 32, fontFamily: 'inherit' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 14, padding: '16px 20px', fontSize: 14, color: '#b91c1c', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>{error ?? 'DDS not found'}</span>
-        <button onClick={() => router.push('/dds')} style={{ fontSize: 13, color: '#1a56db', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to DDS list</button>
+        <button onClick={() => router.push('/dds')} style={{ fontSize: 13, color: '#0f4c3a', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to DDS list</button>
       </div>
     </div>
   );
@@ -245,11 +282,11 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   const cfg = STATUS[record.status] ?? STATUS.Draft;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Page header ──────────────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px', position: 'sticky', top: 0, zIndex: 100 }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px', position: 'sticky', top: 0, zIndex: 20 }}>
+        <div style={{ maxWidth: 1000, margin: '0 auto', minHeight: 64, padding: '10px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <button onClick={() => router.push('/dds')}
               style={{ color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', padding: 8, borderRadius: 8, display: 'flex', alignItems: 'center' }}
@@ -267,7 +304,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
               <>
                 <button onClick={regenerateXML} disabled={regenerating}
                   style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: regenerating ? 'wait' : 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#bfdbfe'; (e.currentTarget as HTMLButtonElement).style.background = '#f8faff'; }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#cce0d6'; (e.currentTarget as HTMLButtonElement).style.background = '#f7f7f4'; }}
                   onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLButtonElement).style.background = '#fff'; }}>
                   <IcoRefresh /> {regenerating ? 'Generating…' : 'Re-generate XML'}
                 </button>
@@ -276,17 +313,24 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
                   <IcoDown /> Download XML
                 </button>
                 <button onClick={downloadGeoJSON}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#eff6ff', border: '1.5px solid #bfdbfe', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#1d4ed8', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#eaf2ee', border: '1.5px solid #cce0d6', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#1d4ed8', cursor: 'pointer', fontFamily: 'inherit' }}>
                   <IcoDown /> GeoJSON
                 </button>
+                <a
+                  href={`/passport/${encodeURIComponent(record.passport_token || record.reference_number)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#faf5ff', border: '1.5px solid #ddd6fe', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#7c3aed', textDecoration: 'none' }}>
+                  <IcoExtLink /> Open Passport
+                </a>
                 <button onClick={copyPassportLink}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#faf5ff', border: '1.5px solid #ddd6fe', borderRadius: 10, fontSize: 13, fontWeight: 700, color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit' }}>
-                  <IcoExtLink /> {copied ? 'Passport Copied!' : 'Buyer Passport'}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', background: '#fff', border: '1.5px solid #ddd6fe', borderRadius: 10, fontSize: 12, fontWeight: 600, color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  {copied ? '✓ Copied' : 'Copy Link'}
                 </button>
               </>
             ) : (
               <button onClick={regenerateXML} disabled={regenerating}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: regenerating ? 'wait' : 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: regenerating ? 'wait' : 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
                 <IcoDown /> {regenerating ? 'Generating…' : 'Generate XML'}
               </button>
             )}
@@ -297,8 +341,20 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
               </button>
             )}
             {record.status === 'Submitted' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: '#15803d' }}>
-                <div style={{ color: '#16a34a' }}><IcoCheck /></div> Submitted to TRACES NT
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  placeholder="EU TRACES Ref #"
+                  value={tracesRef}
+                  onChange={e => setTracesRef(e.target.value)}
+                  style={{ padding: '7px 10px', border: '1.5px solid #cce0d6', borderRadius: 8, fontSize: 12, width: 150, outline: 'none' }}
+                />
+                <button
+                  onClick={markApproved}
+                  disabled={updating || !tracesRef.trim()}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: tracesRef.trim() ? '#1d4ed8' : '#94a3b8', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: tracesRef.trim() ? 'pointer' : 'not-allowed', fontFamily: 'inherit' }}>
+                  <IcoCheck /> {updating ? 'Saving…' : 'Mark Approved'}
+                </button>
               </div>
             )}
           </div>
@@ -341,7 +397,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
                 { k: 'Net Mass',     v: record.net_mass_kg > 0 ? `${Number(record.net_mass_kg).toLocaleString('en-IN')} kg` : '—' },
                 { k: 'Invoice No.',  v: record.invoice_number || '—' },
               ].map(row => (
-                <div key={row.k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 10, borderBottom: '1px solid #f8faff', fontSize: 13 }}>
+                <div key={row.k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 10, borderBottom: '1px solid #f7f7f4', fontSize: 13 }}>
                   <dt style={{ color: '#64748b', flexShrink: 0 }}>{row.k}</dt>
                   <dd style={{ fontWeight: 600, color: '#0f172a', margin: 0, textAlign: 'right', fontFamily: row.mono ? 'monospace' : 'inherit' }}>{row.v}</dd>
                 </div>
@@ -359,7 +415,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
                 { k: 'Address', v: record.buyer_address || '—' },
                 { k: 'Created', v: new Date(record.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) },
               ].map(row => (
-                <div key={row.k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 10, borderBottom: '1px solid #f8faff', fontSize: 13 }}>
+                <div key={row.k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 10, borderBottom: '1px solid #f7f7f4', fontSize: 13 }}>
                   <dt style={{ color: '#64748b', flexShrink: 0 }}>{row.k}</dt>
                   <dd style={{ fontWeight: 600, color: '#0f172a', margin: 0, textAlign: 'right' }}>{row.v}</dd>
                 </div>
@@ -382,7 +438,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: '#f8faff' }}>
+                  <tr style={{ background: '#f7f7f4' }}>
                     {['Farmer', 'Location', 'GPS Coordinates', 'Area (ha)', 'Satellite Status'].map(h => (
                       <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: '1px solid #e2e8f0' }}>{h}</th>
                     ))}
@@ -421,7 +477,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
                 <span style={{ fontSize: 11, fontWeight: 600, color: '#7c3aed', background: '#f5f3ff', padding: '3px 9px', borderRadius: 20, border: '1px solid #e9d5ff' }}>EUDR compliant</span>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={copyXML} style={{ fontSize: 12, color: '#1a56db', background: 'none', border: '1px solid #bfdbfe', borderRadius: 7, padding: '5px 12px', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
+                <button onClick={copyXML} style={{ fontSize: 12, color: '#0f4c3a', background: 'none', border: '1px solid #cce0d6', borderRadius: 7, padding: '5px 12px', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
                   {copied ? '✓ Copied' : 'Copy XML'}
                 </button>
                 <button onClick={() => setShowXml(s => !s)} style={{ fontSize: 12, color: '#64748b', background: 'none', border: '1px solid #e2e8f0', borderRadius: 7, padding: '5px 12px', cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -430,7 +486,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
               </div>
             </div>
             {showXml && (
-              <pre style={{ padding: '16px 24px', fontSize: 11, fontFamily: 'monospace', color: '#374151', background: '#f8faff', overflowX: 'auto', lineHeight: 1.65, maxHeight: 360, margin: 0 }}>
+              <pre style={{ padding: '16px 24px', fontSize: 11, fontFamily: 'monospace', color: '#374151', background: '#f7f7f4', overflowX: 'auto', lineHeight: 1.65, maxHeight: 360, margin: 0 }}>
                 {record.xml_content}
               </pre>
             )}
@@ -438,7 +494,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
               <div style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: '#64748b' }}>
                 <span>XML file ready · {(record.xml_content.length / 1024).toFixed(1)} KB</span>
                 <span>·</span>
-                <span>{(record.xml_content.match(/<GeoLocation>/g) || []).length} farm GPS locations included</span>
+                <span>{(record.xml_content.match(/(<Geolocation>|<farmer>)/gi) || []).length} farm GPS locations included</span>
                 <button onClick={() => downloadXML(record.xml_content!, record.reference_number)}
                   style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#16a34a', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
                   <IcoDown /> Download
@@ -448,7 +504,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
           </div>
         ) : (
           <div style={{ background: '#fff7ed', border: '1px solid #fde68a', borderRadius: 16, padding: '20px 24px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <svg width="18" height="18" fill="#d97706" viewBox="0 0 24 24" style={{ flexShrink: 0, marginTop: 1 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <Warning size={20} weight="duotone" color="#d97706" style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
               <p style={{ fontSize: 13, fontWeight: 700, color: '#92400e', margin: '0 0 4px' }}>XML not generated yet</p>
               <p style={{ fontSize: 13, color: '#78350f', margin: 0 }}>Click <strong>Generate XML</strong> above to create the EUDR-compliant XML file for TRACES NT submission.</p>
@@ -456,10 +512,18 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
           </div>
         )}
 
+        {record.shipment_id && (
+          <KisanMilestoneCard
+            shipmentId={record.shipment_id}
+            referenceNumber={record.reference_number}
+            buyerCountry={record.buyer_country}
+          />
+        )}
+
         {/* ── TRACES NT submission guide ───────────────────────────────────── */}
         <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
           <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ color: '#1a56db' }}><IcoTraces /></div>
+            <div style={{ color: '#0f4c3a' }}><IcoTraces /></div>
             <h3 style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>How to submit to EU TRACES NT</h3>
           </div>
           <div style={{ padding: '20px 24px' }}>
@@ -486,7 +550,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
             <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>EU TRACES NT portal for EUDR submissions</p>
               <a href="https://webgate.ec.europa.eu/tracesnt" target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 10, fontSize: 13, fontWeight: 700, textDecoration: 'none', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#0f4c3a', color: '#fff', borderRadius: 10, fontSize: 13, fontWeight: 700, textDecoration: 'none', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
                 Open EU TRACES NT (EU Login required) <IcoExtLink />
               </a>
             </div>

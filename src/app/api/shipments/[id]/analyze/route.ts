@@ -38,10 +38,10 @@ export async function POST(
     const aiResult = await analyzeAndScoreShipment(shipmentId, user.id);
     
     return NextResponse.json(aiResult);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error analyzing shipment:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to analyze shipment' },
+      { error: error instanceof Error ? error.message : 'Failed to analyze shipment' },
       { status: 500 }
     );
   }

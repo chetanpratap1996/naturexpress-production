@@ -5,7 +5,19 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { parseGeoJSONText, parseKMLText, type EUDRGeometry } from '@/lib/geojsonUtils';
+import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
+import { toast } from 'sonner';
+import {
+  UploadSimple,
+  Check,
+  Warning,
+  WarningCircle,
+  CaretLeft,
+  FileText,
+  ArrowsClockwise,
+  CheckCircle,
+} from '@phosphor-icons/react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Row { [key: string]: string | undefined; _geometry?: string }
@@ -14,7 +26,7 @@ interface MappedRow {
   gps_latitude: string; gps_longitude: string; land_area_hectares: string;
   crop_type: string; certification: string;
   geometry_geojson?: EUDRGeometry | null;
-  _valid: boolean; _errors: string[];
+  _valid: boolean; _errors: string[]; _polygonWarning?: boolean;
 }
 
 // DB columns to map to
@@ -32,25 +44,27 @@ const DB_COLS = [
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const Ico = {
-  Upload: () => <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
-  Check:  () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>,
-  Warn:   () => <svg width="13" height="13" fill="#d97706" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>,
-  Err:    () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
-  Back:   () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>,
+  Upload: () => <UploadSimple size={36} weight="duotone" />,
+  Check:  () => <Check size={14} weight="bold" />,
+  Warn:   () => <Warning size={13} weight="duotone" color="#d97706" />,
+  Err:    () => <WarningCircle size={14} weight="duotone" />,
+  Back:   () => <CaretLeft size={14} weight="bold" />,
   Spin:   () => <div style={{ width:14, height:14, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>,
-  File:   () => <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>,
-  Refresh:() => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>,
+  File:   () => <FileText size={22} weight="duotone" />,
+  Refresh:() => <ArrowsClockwise size={13} weight="bold" />,
 };
 
-// ─── CSV parser (no library) ──────────────────────────────────────────────────
+// ─── CSV parser (RFC-4180 via PapaParse) ─────────────────────────────────────
 function parseCsv(text: string): { headers: string[]; rows: Row[] } {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return { headers: [], rows: [] };
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-  const rows = lines.slice(1).filter(l => l.trim()).map(line => {
-    const vals = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+  const parsed = Papa.parse<Record<string, string>>(text.trim(), {
+    header: true,
+    skipEmptyLines: true,
+    transformHeader: (h) => h.trim(),
+  });
+  const headers = (parsed.meta.fields ?? []).filter(Boolean);
+  const rows: Row[] = (parsed.data ?? []).map((r) => {
     const row: Row = {};
-    headers.forEach((h, i) => { row[h] = vals[i] ?? ''; });
+    headers.forEach((h) => { row[h] = String(r[h] ?? '').trim(); });
     return row;
   });
   return { headers, rows };
@@ -86,11 +100,17 @@ function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
   if (!get('farmer_name')) errors.push('Farmer name required');
   const lat = get('gps_latitude');
   const lon = get('gps_longitude');
+  const latNum = Number(lat);
+  const lonNum = Number(lon);
   if (!lat) errors.push('Latitude required');
-  else if (isNaN(Number(lat)) || Number(lat) < -90 || Number(lat) > 90) errors.push('Invalid latitude');
+  else if (isNaN(latNum) || latNum < -90 || latNum > 90) errors.push('Invalid latitude');
   
   if (!lon) errors.push('Longitude required');
-  else if (isNaN(Number(lon)) || Number(lon) < -180 || Number(lon) > 180) errors.push('Invalid longitude');
+  else if (isNaN(lonNum) || lonNum < -180 || lonNum > 180) errors.push('Invalid longitude');
+
+  if (lat && lon && !isNaN(latNum) && !isNaN(lonNum) && latNum === 0 && lonNum === 0) {
+    errors.push('Coordinates cannot be (0, 0)');
+  }
   
   const areaRaw = get('land_area_hectares');
   const areaColHeader = (mapping['land_area_hectares'] || '').toLowerCase();
@@ -99,18 +119,19 @@ function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
     ? (isAcres ? (Number(areaRaw) * 0.404686).toFixed(2) : areaRaw)
     : areaRaw;
   if (!areaRaw) errors.push('Land area required');
-  else if (isNaN(Number(areaRaw))) errors.push('Area must be a number');
+  else if (isNaN(Number(areaRaw)) || Number(areaRaw) <= 0) errors.push('Area must be > 0');
   let geom: EUDRGeometry | null = null;
   if (row._geometry) {
     try { geom = JSON.parse(row._geometry) as EUDRGeometry; } catch { /* ignore */ }
   }
+  const polygonWarning = Number(areaVal) > 4 && (!geom || geom.type === 'Point');
   return {
     farmer_name: get('farmer_name'), village: get('village'), district: get('district'),
     state: get('state'), gps_latitude: get('gps_latitude'), gps_longitude: get('gps_longitude'),
     land_area_hectares: areaVal, crop_type: get('crop_type'),
     certification: get('certification'),
     geometry_geojson: geom,
-    _valid: errors.length === 0, _errors: errors,
+    _valid: errors.length === 0, _errors: errors, _polygonWarning: polygonWarning,
   };
 }
 
@@ -119,7 +140,7 @@ const STEPS = ['Upload Excel', 'Map Columns', 'Preview & Validate', 'Import'];
 
 export default function ImportFarmersPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /></div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /></div>}>
       <ImportFarmersContent />
     </Suspense>
   );
@@ -179,7 +200,7 @@ function ImportFarmersContent() {
   function processFile(file: File) {
     const name = file.name.toLowerCase();
     if (!name.endsWith('.xlsx') && !name.endsWith('.csv') && !name.endsWith('.geojson') && !name.endsWith('.json') && !name.endsWith('.kml')) {
-      alert('Please upload a .xlsx, .csv, .geojson, or .kml file.');
+      toast.error('Please upload a .xlsx, .csv, .geojson, or .kml file.');
       return;
     }
     setFileName(file.name);
@@ -191,7 +212,7 @@ function ImportFarmersContent() {
           const text = String(e.target?.result || '');
           const features = name.endsWith('.kml') ? parseKMLText(text) : parseGeoJSONText(text);
           if (features.length === 0) {
-            alert('No valid farm polygons or points found in the spatial file.');
+            toast.error('No valid farm polygons or points found in the spatial file.');
             return;
           }
           const h = ['farmer_name', 'gps_latitude', 'gps_longitude', 'land_area_hectares', 'crop_type'];
@@ -208,7 +229,7 @@ function ImportFarmersContent() {
           setMapping(autoDetect(h));
           setStep(1);
         } catch {
-          alert('Failed to parse spatial file. Ensure valid GeoJSON or KML format.');
+          toast.error('Failed to parse spatial file. Ensure valid GeoJSON or KML format.');
         }
       };
       reader.readAsText(file);
@@ -241,7 +262,7 @@ function ImportFarmersContent() {
         setMapping(autoDetect(h));
         setStep(1);
       } catch {
-        alert('Failed to parse the Excel file. Please ensure it is a valid .xlsx format.');
+        toast.error('Failed to parse the Excel file. Please ensure it is a valid .xlsx format.');
       }
     };
     reader.readAsArrayBuffer(file);
@@ -265,7 +286,7 @@ function ImportFarmersContent() {
   }
 
   function buildPreview() {
-    setPreview(rawRows.slice(0, 200).map(row => validateRow(row, mapping)));
+    setPreview(rawRows.map(row => validateRow(row, mapping)));
     setStep(2);
   }
 
@@ -390,15 +411,13 @@ function ImportFarmersContent() {
           method: 'POST',
           headers,
           body: JSON.stringify({ farmerIds: insertedIds, userId: uid }),
-        })
-          .then(() => fetch(`/api/shipments/${shipmentId}/autopilot`, { method: 'POST', headers }))
-          .catch((err) => console.warn('[import] Satellite/autopilot request failed:', err));
+        }).catch((err) => console.warn('[import] Background verification request failed:', err));
       }
 
       setResult({ imported, skipped: (preview.length - valid.length) + duplicateCount, errors: [] });
       setStep(3);
-    } catch (e: any) {
-      setImportError(e.message ?? 'Import failed');
+    } catch (e: unknown) {
+      setImportError(e instanceof Error ? e.message : 'Import failed');
     } finally {
       setImporting(false);
     }
@@ -415,7 +434,7 @@ function ImportFarmersContent() {
   const invalidCount = preview.length - validCount;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ───────────────────────────────────────────────── */}
       <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
@@ -438,7 +457,7 @@ function ImportFarmersContent() {
           {STEPS.map((s, i) => (
             <div key={s} style={{ display: 'flex', alignItems: 'center', flex: i < STEPS.length - 1 ? 1 : undefined, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                <div style={{ width: 28, height: 28, borderRadius: '50%', background: i < step ? '#22c55e' : i === step ? '#1a56db' : '#f1f5f9', color: i <= step ? '#fff' : '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800, transition: 'all 0.2s', flexShrink: 0 }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: i < step ? '#22c55e' : i === step ? '#0f4c3a' : '#f1f5f9', color: i <= step ? '#fff' : '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800, transition: 'all 0.2s', flexShrink: 0 }}>
                   {i < step ? <Ico.Check /> : i + 1}
                 </div>
                 <span style={{ fontSize: 13, fontWeight: i === step ? 700 : 500, color: i === step ? '#0f172a' : i < step ? '#22c55e' : '#94a3b8', whiteSpace: 'nowrap' }}>{s}</span>
@@ -451,7 +470,7 @@ function ImportFarmersContent() {
         {/* ── Plan gate wraps all steps ─────────────────────────── */}
         {checkingPlan ? (
           <div style={{ textAlign: 'center', padding: 60 }}>
-            <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 12px' }} />
+            <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 12px' }} />
             <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Checking plan access…</p>
           </div>
         ) : (
@@ -466,11 +485,11 @@ function ImportFarmersContent() {
                   onDragLeave={() => setDragging(false)}
                   onDrop={onDrop}
                   onClick={() => fileRef.current?.click()}
-                  style={{ border: `2.5px dashed ${dragging ? '#1a56db' : '#cbd5e1'}`, borderRadius: 16, padding: '52px 32px', textAlign: 'center', cursor: 'pointer', background: dragging ? '#eff6ff' : '#fff', transition: 'all 0.2s', animation: dragging ? 'nx-pulse 1s ease infinite' : 'none' }}>
-                  <div style={{ color: dragging ? '#1a56db' : '#94a3b8', marginBottom: 14, display: 'flex', justifyContent: 'center' }}><Ico.Upload /></div>
-                  <p style={{ fontSize: 16, fontWeight: 700, color: dragging ? '#1a56db' : '#374151', margin: '0 0 6px' }}>{dragging ? 'Drop it here!' : 'Drag & drop your Excel, CSV, GeoJSON, or KML file'}</p>
+                  style={{ border: `2.5px dashed ${dragging ? '#0f4c3a' : '#cbd5e1'}`, borderRadius: 16, padding: '52px 32px', textAlign: 'center', cursor: 'pointer', background: dragging ? '#eaf2ee' : '#fff', transition: 'all 0.2s', animation: dragging ? 'nx-pulse 1s ease infinite' : 'none' }}>
+                  <div style={{ color: dragging ? '#0f4c3a' : '#94a3b8', marginBottom: 14, display: 'flex', justifyContent: 'center' }}><Ico.Upload /></div>
+                  <p style={{ fontSize: 16, fontWeight: 700, color: dragging ? '#0f4c3a' : '#374151', margin: '0 0 6px' }}>{dragging ? 'Drop it here!' : 'Drag & drop your Excel, CSV, GeoJSON, or KML file'}</p>
                   <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 18px' }}>Supports .xlsx, .csv, .geojson (RFC 7946), and .kml (Google Earth / India Coffee App)</p>
-                  <span style={{ display: 'inline-block', padding: '8px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 9, fontSize: 13, fontWeight: 700, boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>Choose file</span>
+                  <span style={{ display: 'inline-block', padding: '8px 20px', background: '#0f4c3a', color: '#fff', borderRadius: 9, fontSize: 13, fontWeight: 700, boxShadow: '0 2px 10px rgba(15,76,58,0.25)' }}>Choose file</span>
                   <input ref={fileRef} type="file" accept=".xlsx,.csv,.geojson,.json,.kml" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) processFile(f); }} />
                 </div>
 
@@ -479,7 +498,7 @@ function ImportFarmersContent() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
                     <p style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', margin: 0 }}>Expected Excel columns</p>
                     <button onClick={downloadTemplate} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 12, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#bfdbfe'; (e.currentTarget as HTMLButtonElement).style.background = '#f8faff'; }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#cce0d6'; (e.currentTarget as HTMLButtonElement).style.background = '#f7f7f4'; }}
                       onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLButtonElement).style.background = '#fff'; }}>
                       <Ico.File /> Download Template
                     </button>
@@ -487,7 +506,7 @@ function ImportFarmersContent() {
                   <div id="nx-imp-cols" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
                     {DB_COLS.map(c => (
                       <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: c.required ? '#1a56db' : '#94a3b8', flexShrink: 0 }} />
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: c.required ? '#0f4c3a' : '#94a3b8', flexShrink: 0 }} />
                         <span style={{ fontSize: 12, color: '#374151', fontWeight: c.required ? 700 : 400 }}>{c.label}{c.required ? ' *' : ''}</span>
                       </div>
                     ))}
@@ -501,7 +520,7 @@ function ImportFarmersContent() {
             {step === 1 && (
               <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '24px 28px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a56db' }}><Ico.File /></div>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: '#eaf2ee', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0f4c3a' }}><Ico.File /></div>
                   <div>
                     <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fileName}</p>
                     <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>{rawRows.length} rows detected · Map Excel columns to database fields</p>
@@ -523,7 +542,7 @@ function ImportFarmersContent() {
                 </div>
                 <div style={{ display: 'flex', gap: 10, marginTop: 24, justifyContent: 'flex-end' }}>
                   <button onClick={() => setStep(0)} style={{ padding: '10px 20px', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>Back</button>
-                  <button onClick={buildPreview} style={{ padding: '10px 24px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>Preview Data →</button>
+                  <button onClick={buildPreview} style={{ padding: '10px 24px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(15,76,58,0.25)' }}>Preview Data →</button>
                 </div>
               </div>
             )}
@@ -541,7 +560,7 @@ function ImportFarmersContent() {
                     <p style={{ fontSize: 22, fontWeight: 800, color: '#15803d', margin: 0 }}>{validCount}</p>
                     <p style={{ fontSize: 12, color: '#16a34a', margin: '3px 0 0' }}>Valid — ready to import</p>
                   </div>
-                  <div style={{ background: invalidCount > 0 ? '#fef2f2' : '#f8faff', border: `1px solid ${invalidCount > 0 ? '#fecaca' : '#e2e8f0'}`, borderRadius: 12, padding: '14px 18px' }}>
+                  <div style={{ background: invalidCount > 0 ? '#fef2f2' : '#f7f7f4', border: `1px solid ${invalidCount > 0 ? '#fecaca' : '#e2e8f0'}`, borderRadius: 12, padding: '14px 18px' }}>
                     <p style={{ fontSize: 22, fontWeight: 800, color: invalidCount > 0 ? '#dc2626' : '#94a3b8', margin: 0 }}>{invalidCount}</p>
                     <p style={{ fontSize: 12, color: invalidCount > 0 ? '#dc2626' : '#94a3b8', margin: '3px 0 0' }}>Rows with errors (skipped)</p>
                   </div>
@@ -551,7 +570,7 @@ function ImportFarmersContent() {
                 <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '16px 20px' }}>
                   <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>Attach farmers to shipment</label>
                   {shipments.length === 0 ? (
-                    <p style={{ fontSize: 13, color: '#dc2626', margin: 0 }}>No shipments found. <span style={{ cursor: 'pointer', color: '#1a56db', fontWeight: 600 }} onClick={() => router.push('/shipments/new')}>Create one first →</span></p>
+                    <p style={{ fontSize: 13, color: '#dc2626', margin: 0 }}>No shipments found. <span style={{ cursor: 'pointer', color: '#0f4c3a', fontWeight: 600 }} onClick={() => router.push('/shipments/new')}>Create one first →</span></p>
                   ) : (
                     <select value={shipmentId} onChange={e => setShipmentId(e.target.value)}
                       style={{ width: '100%', padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 9, fontSize: 13, color: '#0f172a', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box' }}>
@@ -565,7 +584,7 @@ function ImportFarmersContent() {
                   <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                       <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-                        <tr style={{ background: '#f8faff', borderBottom: '1px solid #e2e8f0' }}>
+                        <tr style={{ background: '#f7f7f4', borderBottom: '1px solid #e2e8f0' }}>
                           <th style={{ padding: '8px 12px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Status</th>
                           {DB_COLS.map(c => <th key={c.key} style={{ padding: '8px 12px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>{c.label}</th>)}
                         </tr>
@@ -575,7 +594,12 @@ function ImportFarmersContent() {
                           <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9', background: row._valid ? '' : '#fff5f5', transition: 'background 0.1s' }}>
                             <td style={{ padding: '8px 12px' }}>
                               {row._valid
-                                ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#15803d', fontSize: 11, fontWeight: 700 }}><Ico.Check />OK</span>
+                                ? <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#15803d', fontSize: 11, fontWeight: 700 }}><Ico.Check />OK</span>
+                                    {row._polygonWarning && (
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#b45309', fontSize: 10, fontWeight: 600 }}><Ico.Warn />&gt;4 ha needs polygon</span>
+                                    )}
+                                  </div>
                                 : <div>
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#dc2626', fontSize: 11, fontWeight: 700 }}><Ico.Err />Error</span>
                                     {row._errors.map((e, i) => <p key={i} style={{ margin: '2px 0 0', fontSize: 10, color: '#dc2626' }}>{e}</p>)}
@@ -604,7 +628,7 @@ function ImportFarmersContent() {
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
                   <button onClick={() => setStep(1)} disabled={importing} style={{ padding: '10px 20px', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>Back</button>
                   <button onClick={runImport} disabled={importing || validCount === 0 || !shipmentId}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 24px', background: (importing || validCount === 0) ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: (importing || validCount === 0) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 24px', background: (importing || validCount === 0) ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: (importing || validCount === 0) ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
                     {importing ? <><Ico.Spin /> Importing… {progress}%</> : `Import ${validCount} Farmers →`}
                   </button>
                 </div>
@@ -613,7 +637,7 @@ function ImportFarmersContent() {
                 {importing && (
                   <div>
                     <div style={{ height: 6, background: '#f1f5f9', borderRadius: 99, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${progress}%`, background: 'linear-gradient(90deg,#1a56db,#3b82f6)', borderRadius: 99, transition: 'width 0.4s ease' }} />
+                      <div style={{ height: '100%', width: `${progress}%`, background: '#0f4c3a', borderRadius: 99, transition: 'width 0.4s ease' }} />
                     </div>
                     <p style={{ fontSize: 11, color: '#64748b', margin: '6px 0 0', textAlign: 'center' }}>{progress}% complete</p>
                   </div>
@@ -625,7 +649,7 @@ function ImportFarmersContent() {
             {step === 3 && result && (
               <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '40px 32px', textAlign: 'center' }}>
                 <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#f0fdf4', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px', color: '#16a34a' }}>
-                  <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <CheckCircle size={32} weight="duotone" />
                 </div>
                 <h2 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, color: '#0f172a' }}>Import Complete!</h2>
                 <p style={{ margin: '0 0 24px', fontSize: 14, color: '#64748b' }}>{result.imported} farmers imported successfully{result.skipped > 0 ? `, ${result.skipped} rows skipped` : ''}.</p>
@@ -633,7 +657,7 @@ function ImportFarmersContent() {
                   <button onClick={reset} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
                     <Ico.Refresh /> Import Another File
                   </button>
-                  <button onClick={() => router.push('/farmers')} style={{ padding: '10px 24px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
+                  <button onClick={() => router.push('/farmers')} style={{ padding: '10px 24px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
                     View Farmers →
                   </button>
                 </div>

@@ -4,18 +4,31 @@ import React, { use, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import {
+  CaretLeft,
+  UsersThree,
+  Sparkle,
+  FileText,
+  LockSimple,
+  CheckCircle,
+  Warning,
+  XCircle,
+  Trash,
+  DownloadSimple,
+  MagnifyingGlass,
+} from '@phosphor-icons/react';
+import { toast } from 'sonner';
 
-// ─── SVG Icons ────────────────────────────────────────────────────────────────
-const IcoBack    = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>;
-const IcoFarmer  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
-const IcoAI      = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 0 2h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1 0-2h1a7 7 0 0 1 7-7h1V5.73A2 2 0 0 1 10 4a2 2 0 0 1 2-2z"/><circle cx="7.5" cy="14.5" r="1.5" fill="currentColor"/><circle cx="16.5" cy="14.5" r="1.5" fill="currentColor"/></svg>;
-const IcoCert    = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>;
-const IcoLock    = () => <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#94a3b8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
-const IcoSpark   = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>;
-const IcoUsers   = () => <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
-const IcoCheck   = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
-const IcoWarning = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#d97706" strokeWidth="2" strokeLinecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
-const IcoDanger  = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#dc2626" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>;
+const IcoBack    = () => <CaretLeft size={16} weight="bold" />;
+const IcoFarmer  = () => <UsersThree size={16} weight="duotone" />;
+const IcoAI      = () => <Sparkle size={16} weight="duotone" />;
+const IcoCert    = () => <FileText size={16} weight="duotone" />;
+const IcoLock    = () => <LockSimple size={28} weight="duotone" color="#94a3b8" />;
+const IcoSpark   = () => <Sparkle size={14} weight="duotone" />;
+const IcoUsers   = () => <UsersThree size={36} weight="duotone" color="#cbd5e1" />;
+const IcoCheck   = () => <CheckCircle size={14} weight="duotone" color="#16a34a" />;
+const IcoWarning = () => <Warning size={14} weight="duotone" color="#d97706" />;
+const IcoDanger  = () => <XCircle size={14} weight="duotone" color="#dc2626" />;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Shipment {
@@ -63,7 +76,7 @@ interface AIResult {
 }
 
 const Skel = ({ h = 14, w = '100%' }: { h?: number; w?: string }) => (
-  <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e4eaf4 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
+  <div style={{ height: h, width: w, borderRadius: 6, background: 'linear-gradient(90deg,#f1f5f9 25%,#e5e4de 50%,#f1f5f9 75%)', backgroundSize: '200% 100%', animation: 'nx-shimmer 1.4s ease infinite' }} />
 );
 
 const RISK_COLORS: Record<string, [string, string]> = {
@@ -96,12 +109,27 @@ export default function ShipmentDetailPage({
   const [shipBusy,   setShipBusy]   = useState(true);
   const [farmBusy,   setFarmBusy]   = useState(true);
   const [notFound,   setNotFound]   = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [showAddFarmer,   setShowAddFarmer]   = useState(false);
 
   const hasFetched = useRef(false);
 
-  const [activeTab, setActiveTab]   = useState<'farmers' | 'advisor' | 'certificate'>('farmers');
+  const [activeTab, setActiveTab]   = useState<'farmers' | 'land_docs' | 'advisor' | 'certificate'>('farmers');
+
+  // Farmers filter & search
+  const [farmerSearch, setFarmerSearch] = useState('');
+  const [farmerStatus, setFarmerStatus] = useState('all');
+
+  // Satellite & Auto-Pilot state
+  const [satRunning, setSatRunning]   = useState(false);
+  const [autoRunning, setAutoRunning] = useState(false);
+  const [actionBanner, setActionBanner] = useState<{ type: 'ok' | 'warn' | 'err'; text: string; ddsUrl?: string } | null>(null);
+
+  // Land Documents state
+  const [landDocs, setLandDocs]       = useState<Array<{ id: string; filename: string; created_at: string; format: string | null }>>([]);
+  const [docUploading, setDocUploading] = useState(false);
+  const [docOcrNote, setDocOcrNote]   = useState<string | null>(null);
 
   // AI advisor state
   const [aiRunning, setAiRunning]   = useState(false);
@@ -126,7 +154,10 @@ export default function ShipmentDetailPage({
       .is('deleted_at', null)
       .single()
       .then(({ data, error }) => {
-        if (error || !data) {
+        if (error) {
+          if (error.code === 'PGRST116') setNotFound(true);
+          else setFetchError(error.message || 'Network connection error while loading shipment.');
+        } else if (!data) {
           if (uid) setNotFound(true);
         } else {
           setShipment(data as Shipment);
@@ -184,7 +215,170 @@ export default function ShipmentDetailPage({
   useEffect(() => {
     if (!user?.id || !shipmentId) return;
     loadFarmers();
+    loadLandDocs();
   }, [user?.id, shipmentId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadLandDocs() {
+    if (!user?.id) return;
+    const { data } = await supabase
+      .from('documents')
+      .select('id,filename,created_at,format')
+      .eq('user_id', user.id)
+      .eq('document_type', 'Land Record')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false });
+    setLandDocs((data ?? []) as Array<{ id: string; filename: string; created_at: string; format: string | null }>);
+  }
+
+  async function handleVerifySatellite() {
+    if (farmers.length === 0) return;
+    setSatRunning(true);
+    setActionBanner(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Session expired. Please sign in again.');
+      const res = await fetch('/api/satellite/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ farmerIds: farmers.map(f => f.id) }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Satellite verification failed');
+      await Promise.all([loadFarmers(), loadShipment()]);
+      if (json.warning) {
+        setActionBanner({ type: 'warn', text: json.warning });
+      } else {
+        setActionBanner({ type: 'ok', text: json.message || 'Satellite verification completed.' });
+      }
+    } catch (e: unknown) {
+      setActionBanner({ type: 'err', text: e instanceof Error ? e.message : 'Satellite verification failed' });
+    } finally {
+      setSatRunning(false);
+    }
+  }
+
+  async function handleRunAutopilot() {
+    setAutoRunning(true);
+    setActionBanner(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Session expired. Please sign in again.');
+      const res = await fetch('/api/autonomous/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ shipmentId, autoSubmitTraces: false }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Auto-Pilot failed');
+      await Promise.all([loadFarmers(), loadShipment()]);
+      const msg = json.outcome === 'READY_OR_SUBMITTED'
+        ? `Auto-Pilot complete (${json.complianceScore}% score). DDS ${json.referenceNumber || ''} drafted.`
+        : `Auto-Pilot finished (${json.complianceScore ?? 0}% score). ${json.remediationTasks?.length ?? 0} plot(s) need attention.`;
+      setActionBanner({
+        type: json.outcome === 'READY_OR_SUBMITTED' ? 'ok' : 'warn',
+        text: msg,
+        ddsUrl: json.passportUrl || undefined,
+      });
+    } catch (e: unknown) {
+      setActionBanner({ type: 'err', text: e instanceof Error ? e.message : 'Auto-Pilot failed' });
+    } finally {
+      setAutoRunning(false);
+    }
+  }
+
+  async function handleDeleteFarmer(farmerId: string, farmerName: string) {
+    if (!user?.id) return;
+    toast.warning(`Remove "${farmerName}" from this shipment?`, {
+      action: {
+        label: 'Remove',
+        onClick: async () => {
+          const { error: delErr } = await supabase
+            .from('shipment_farmers')
+            .update({ deleted_at: new Date().toISOString() })
+            .eq('id', farmerId)
+            .eq('user_id', user.id);
+          if (delErr) { toast.error(delErr.message); return; }
+          setFarmers(prev => prev.filter(f => f.id !== farmerId));
+          toast.success(`Removed "${farmerName}"`);
+        },
+      },
+    });
+  }
+
+  function exportFarmersCsv() {
+    if (farmers.length === 0) return;
+    const headers = ['Farmer Name', 'Village', 'Latitude', 'Longitude', 'Area (ha)', 'Satellite Status', 'Risk'];
+    const rows = farmers.map(f => [
+      `"${(f.farmer_name || '').replace(/"/g, '""')}"`,
+      `"${(f.village || '').replace(/"/g, '""')}"`,
+      f.gps_latitude ?? '',
+      f.gps_longitude ?? '',
+      f.land_area_hectares ?? '',
+      f.satellite_status ?? 'pending',
+      f.risk_level ?? 'Low',
+    ].join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(shipment?.shipment_name || 'shipment').replace(/[^a-z0-9]/gi, '_')}_farmers.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Exported farmers CSV');
+  }
+
+  async function handleLandDocUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !user?.id) return;
+    setDocUploading(true);
+    setDocOcrNote(null);
+    try {
+      let ocrSummary = '';
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        const base64: string = await new Promise((resolve, reject) => {
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Failed to read file'));
+          reader.readAsDataURL(file);
+        });
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          const ocrRes = await fetch('/api/eudr/ocr-land-record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ imageBase64: base64, mimeType: file.type }),
+          });
+          if (ocrRes.ok) {
+            const ocrJson = await ocrRes.json();
+            const ex = ocrJson.extracted;
+            if (ex) {
+              ocrSummary = `OCR verified: ${ex.documentType || 'Land Record'}${ex.ownerName ? ` · Owner: ${ex.ownerName}` : ''}${ex.normalizedAreaHectares ? ` · ${ex.normalizedAreaHectares} ha` : ''}`;
+            }
+          }
+        }
+      }
+
+      const ext = file.name.split('.').pop()?.toUpperCase() || 'FILE';
+      const { error: insErr } = await supabase.from('documents').insert({
+        user_id: user.id,
+        filename: file.name,
+        document_type: 'Land Record',
+        size: file.size,
+        format: ext,
+        url: `shipment://${shipmentId}/${encodeURIComponent(file.name)}`,
+      });
+      if (insErr) throw insErr;
+
+      await loadLandDocs();
+      setDocOcrNote(ocrSummary || `Uploaded "${file.name}" and linked to your EUDR compliance records.`);
+    } catch (err: unknown) {
+      setDocOcrNote(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setDocUploading(false);
+      e.target.value = '';
+    }
+  }
 
   // ── Run AI analysis ─────────────────────────────────────────────────────────
   async function runAIAnalysis() {
@@ -224,32 +418,45 @@ export default function ShipmentDetailPage({
   const scoreColor = score === null ? '#94a3b8' : score >= 80 ? '#16a34a' : score >= 50 ? '#d97706' : '#dc2626';
   const [sBg, sFg] = STATUS_COLORS[shipment?.status ?? 'draft'] ?? STATUS_COLORS.draft;
 
-  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
+  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
   const TAB_BTN = (active: boolean): React.CSSProperties => ({
     display: 'flex', alignItems: 'center', gap: 7,
     padding: '8px 18px', borderRadius: 9, border: 'none', cursor: 'pointer',
     fontSize: 13, fontWeight: 600, fontFamily: 'inherit', transition: 'all 0.15s',
-    background: active ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent',
+    background: active ? '#0f4c3a' : 'transparent',
     color: active ? '#fff' : '#64748b',
     boxShadow: active ? '0 2px 10px rgba(26,86,219,0.3)' : 'none',
   });
 
   // ─── Loading / error states ──────────────────────────────────────────────────
   if (loading || shipBusy) return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 32, height: 32, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
     </div>
   );
   if (!user) return null;
 
+  if (fetchError) return (
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
+      <div style={{ textAlign: 'center', maxWidth: 420, padding: 24 }}>
+        <p style={{ fontSize: 15, fontWeight: 700, color: '#b91c1c', margin: '0 0 8px' }}>Connection interrupted</p>
+        <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px' }}>{fetchError}</p>
+        <button onClick={() => window.location.reload()}
+          style={{ padding: '10px 22px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+          Retry
+        </button>
+      </div>
+    </div>
+  );
+
   if (notFound) return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ textAlign: 'center' }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '0 0 8px' }}>Shipment not found</p>
         <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 20px' }}>This shipment may have been deleted or you don't have access.</p>
         <button onClick={() => router.push('/shipments/list')}
-          style={{ padding: '10px 22px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+          style={{ padding: '10px 22px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
           ← Back to shipments
         </button>
       </div>
@@ -259,14 +466,14 @@ export default function ShipmentDetailPage({
 
   // ─── Main render ────────────────────────────────────────────────────────────
   return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
 
       {/* ── Topbar ──────────────────────────────────────────────────────────── */}
-      <header id="nx-ship-header" style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+      <header id="nx-ship-header" style={{ minHeight: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '10px 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={() => router.push('/shipments/list')}
             style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: '1.5px solid #e2e8f0', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 600, color: '#475569', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
-            onMouseEnter={e => { const el = e.currentTarget; el.style.background = '#f8fafc'; el.style.borderColor = '#1a56db'; el.style.color = '#1a56db'; }}
+            onMouseEnter={e => { const el = e.currentTarget; el.style.background = '#f8fafc'; el.style.borderColor = '#0f4c3a'; el.style.color = '#0f4c3a'; }}
             onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'none'; el.style.borderColor = '#e2e8f0'; el.style.color = '#475569'; }}>
             <IcoBack /> Shipments
           </button>
@@ -276,9 +483,35 @@ export default function ShipmentDetailPage({
           }
         </div>
         {!shipBusy && shipment && (
-          <span style={{ fontSize: 11, fontWeight: 700, background: sBg, color: sFg, padding: '3px 10px', borderRadius: 20, textTransform: 'capitalize' }}>
-            {shipment.status ?? 'draft'}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button onClick={() => router.push(`/shipments/${shipmentId}/farmers/add`)}
+              style={{ padding: '6px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', fontSize: 12, fontWeight: 600, color: '#334155', cursor: 'pointer', fontFamily: 'inherit' }}>
+              + Add Farm
+            </button>
+            <button onClick={() => router.push(`/shipments/import?shipment=${shipmentId}`)}
+              style={{ padding: '6px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', fontSize: 12, fontWeight: 600, color: '#334155', cursor: 'pointer', fontFamily: 'inherit' }}>
+              Import Farms
+            </button>
+            {farmers.length > 0 && (
+              <>
+                <button onClick={handleVerifySatellite} disabled={satRunning || autoRunning}
+                  style={{ padding: '6px 12px', border: '1.5px solid #c7d2fe', borderRadius: 8, background: '#eef2ff', fontSize: 12, fontWeight: 600, color: '#3730a3', cursor: satRunning ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+                  {satRunning ? 'Checking Satellite…' : 'Verify Satellite'}
+                </button>
+                <button onClick={handleRunAutopilot} disabled={autoRunning || satRunning}
+                  style={{ padding: '6px 12px', border: 'none', borderRadius: 8, background: '#0f766e', fontSize: 12, fontWeight: 700, color: '#fff', cursor: autoRunning ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+                  {autoRunning ? 'Running Auto-Pilot…' : '⚡ Auto-Pilot'}
+                </button>
+              </>
+            )}
+            <button onClick={() => router.push(`/dds/new?shipment_id=${shipmentId}`)}
+              style={{ padding: '6px 12px', border: 'none', borderRadius: 8, background: '#0f4c3a', fontSize: 12, fontWeight: 700, color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+              Create EU Filing →
+            </button>
+            <span style={{ fontSize: 11, fontWeight: 700, background: sBg, color: sFg, padding: '3px 10px', borderRadius: 20, textTransform: 'capitalize' }}>
+              {shipment.status ?? 'draft'}
+            </span>
+          </div>
         )}
       </header>
 
@@ -320,10 +553,38 @@ export default function ShipmentDetailPage({
           ))}
         </div>
 
+        {/* ── Action status banner ────────────────────────────────────────────── */}
+        {actionBanner && (
+          <div style={{
+            padding: '12px 16px',
+            borderRadius: 12,
+            border: `1px solid ${actionBanner.type === 'ok' ? '#bbf7d0' : actionBanner.type === 'warn' ? '#fde68a' : '#fecaca'}`,
+            background: actionBanner.type === 'ok' ? '#f0fdf4' : actionBanner.type === 'warn' ? '#fffbeb' : '#fef2f2',
+            color: actionBanner.type === 'ok' ? '#166534' : actionBanner.type === 'warn' ? '#92400e' : '#b91c1c',
+            fontSize: 13,
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}>
+            <span>{actionBanner.text}</span>
+            {actionBanner.ddsUrl && (
+              <a href={actionBanner.ddsUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12, fontWeight: 700, color: '#0f4c3a', textDecoration: 'underline' }}>
+                View Passport →
+              </a>
+            )}
+          </div>
+        )}
+
         {/* ── Tab bar ───────────────────────────────────────────────────────── */}
-        <div style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 12, padding: 4, display: 'flex', gap: 2, width: 'fit-content', boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+        <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 12, padding: 4, display: 'flex', gap: 2, width: 'fit-content', flexWrap: 'wrap', boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
           <button style={TAB_BTN(activeTab === 'farmers')} onClick={() => setActiveTab('farmers')}>
-            <IcoFarmer /> Farmers
+            <IcoFarmer /> Farmers ({farmers.length})
+          </button>
+          <button style={TAB_BTN(activeTab === 'land_docs')} onClick={() => setActiveTab('land_docs')}>
+            <IcoCert /> Land Docs ({landDocs.length})
           </button>
           <button style={TAB_BTN(activeTab === 'advisor')} onClick={() => setActiveTab('advisor')}>
             <IcoAI /> AI Advisor
@@ -351,31 +612,72 @@ export default function ShipmentDetailPage({
                 </p>
                 <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
                   <button onClick={() => router.push(`/shipments/import?shipment=${shipmentId}`)}
-                    style={{ background: '#1a56db', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 20px', cursor: 'pointer', fontSize: 14, fontWeight: 500, fontFamily: 'inherit' }}>
+                    style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 20px', cursor: 'pointer', fontSize: 14, fontWeight: 500, fontFamily: 'inherit' }}>
                     Upload CSV
                   </button>
                   <button onClick={() => setShowAddFarmer(true)}
-                    style={{ background: '#fff', color: '#1a56db', border: '1px solid #1a56db', borderRadius: 8, padding: '10px 20px', cursor: 'pointer', fontSize: 14, fontWeight: 500, fontFamily: 'inherit' }}>
+                    style={{ background: '#fff', color: '#0f4c3a', border: '1px solid #0f4c3a', borderRadius: 8, padding: '10px 20px', cursor: 'pointer', fontSize: 14, fontWeight: 500, fontFamily: 'inherit' }}>
                     Add Farmer
                   </button>
                 </div>
               </div>
             ) : (
               <>
+                {/* Search, filter & export toolbar */}
+                <div style={{ padding: '12px 20px', borderBottom: '1px solid #f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: '#fff' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 220 }}>
+                    <div style={{ position: 'relative', flex: 1, maxWidth: 280 }}>
+                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', display: 'flex' }}>
+                        <MagnifyingGlass size={14} weight="duotone" />
+                      </span>
+                      <input
+                        placeholder="Search farmer or village…"
+                        value={farmerSearch}
+                        onChange={e => setFarmerSearch(e.target.value)}
+                        style={{ width: '100%', padding: '7px 10px 7px 30px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 12, outline: 'none' }}
+                      />
+                    </div>
+                    <select
+                      value={farmerStatus}
+                      onChange={e => setFarmerStatus(e.target.value)}
+                      style={{ padding: '7px 10px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 12, background: '#fff', color: '#334155' }}
+                    >
+                      <option value="all">All Status</option>
+                      <option value="compliant">Compliant</option>
+                      <option value="pending">Pending</option>
+                      <option value="risk">At Risk</option>
+                      <option value="failed">Failed</option>
+                    </select>
+                  </div>
+                  <button
+                    onClick={exportFarmersCsv}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc', fontSize: 12, fontWeight: 600, color: '#334155', cursor: 'pointer' }}
+                  >
+                    <DownloadSimple size={14} weight="duotone" /> Export CSV
+                  </button>
+                </div>
+
                 {/* Table header */}
-                <div id="nx-farm-thead" style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr 100px', padding: '10px 20px', background: '#fafbfd', borderBottom: '1px solid #f0f4ff', gap: 8 }}>
-                  {['Farmer','Village','Area (ha)','Satellite','Risk'].map(h => (
-                    <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
+                <div id="nx-farm-thead" style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr 90px 44px', padding: '10px 20px', background: '#fafbfd', borderBottom: '1px solid #f7f7f4', gap: 8 }}>
+                  {['Farmer','Village','Area (ha)','Satellite','Risk',''].map((h, i) => (
+                    <span key={i} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
                   ))}
                 </div>
-                {farmers.map(f => {
+                {farmers
+                  .filter(f => {
+                    const q = farmerSearch.trim().toLowerCase();
+                    const matchQ = !q || f.farmer_name.toLowerCase().includes(q) || (f.village ?? '').toLowerCase().includes(q);
+                    const matchS = farmerStatus === 'all' || (f.satellite_status ?? 'pending') === farmerStatus;
+                    return matchQ && matchS;
+                  })
+                  .map(f => {
                   const [rBg, rFg] = RISK_COLORS[f.risk_level ?? 'Low'] ?? RISK_COLORS.Low;
-                  const satOk = f.satellite_status === 'clear' || f.satellite_status === 'passed';
+                  const satOk = f.satellite_status === 'compliant' || f.satellite_status === 'clear' || f.satellite_status === 'passed';
                   const satIcon = satOk ? <IcoCheck /> : f.satellite_status === 'pending' ? <IcoWarning /> : <IcoDanger />;
                   const satColor = satOk ? '#16a34a' : f.satellite_status === 'pending' ? '#d97706' : '#dc2626';
                   return (
                     <div key={f.id} id="nx-farm-row"
-                      style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr 100px', padding: '12px 20px', gap: 8, borderBottom: '1px solid #f8fafc', alignItems: 'center', transition: 'background 0.1s', cursor: 'pointer' }}
+                      style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr 90px 44px', padding: '12px 20px', gap: 8, borderBottom: '1px solid #f8fafc', alignItems: 'center', transition: 'background 0.1s', cursor: 'pointer' }}
                       onClick={() => router.push(`/farmers/${f.id}`)}
                       onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
                       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
@@ -386,9 +688,16 @@ export default function ShipmentDetailPage({
                         {satIcon}
                         <span style={{ textTransform: 'capitalize' }}>{f.satellite_status ?? 'pending'}</span>
                       </span>
-                      <span style={{ display: 'inline-block', padding: '3px 10px', background: rBg, color: rFg, borderRadius: 20, fontSize: 11, fontWeight: 700 }}>
+                      <span style={{ display: 'inline-block', padding: '3px 10px', background: rBg, color: rFg, borderRadius: 20, fontSize: 11, fontWeight: 700, width: 'fit-content' }}>
                         {f.risk_level ?? 'Low'}
                       </span>
+                      <button
+                        onClick={e => { e.stopPropagation(); handleDeleteFarmer(f.id, f.farmer_name); }}
+                        title="Remove farmer"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 7, border: '1px solid #fecaca', background: '#fff', color: '#dc2626', cursor: 'pointer' }}
+                      >
+                        <Trash size={13} weight="duotone" />
+                      </button>
                     </div>
                   );
                 })}
@@ -500,8 +809,8 @@ export default function ShipmentDetailPage({
                               const pColor = pStr === 'High' ? '#dc2626' : pStr === 'Medium' ? '#d97706' : '#16a34a';
                               const pBg    = pStr === 'High' ? '#fee2e2' : pStr === 'Medium' ? '#fef3c7' : '#dcfce7';
                               return (
-                                <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px', background: '#fafbfd', borderRadius: 10, border: '1px solid #f0f4ff' }}>
-                                  <span style={{ flexShrink: 0, marginTop: 2, width: 20, height: 20, borderRadius: '50%', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, color: '#1a56db' }}>{i + 1}</span>
+                                <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px', background: '#fafbfd', borderRadius: 10, border: '1px solid #f7f7f4' }}>
+                                  <span style={{ flexShrink: 0, marginTop: 2, width: 20, height: 20, borderRadius: '50%', background: '#eaf2ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, color: '#0f4c3a' }}>{i + 1}</span>
                                   <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                                       <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{String(item.title ?? '')}</span>
@@ -547,9 +856,63 @@ export default function ShipmentDetailPage({
                   Upgrade to Pro to unlock AI-powered EUDR compliance analysis, risk summaries, and actionable recommendations for each shipment.
                 </p>
                 <button onClick={() => router.push('/plans')}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 28px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 14px rgba(26,86,219,0.35)' }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 28px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 14px rgba(26,86,219,0.35)' }}>
                   Upgrade to Pro →
                 </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── LAND DOCS TAB ────────────────────────────────────────────────── */}
+        {activeTab === 'land_docs' && (
+          <div style={{ ...C, padding: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+              <div>
+                <h2 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '0 0 4px' }}>Land Tenure &amp; Legality Documents</h2>
+                <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
+                  Upload RTC / 7-12 extracts, Khasra/Khatauni, or Land Lease Deeds. Uploaded documents count toward your EU Filing check.
+                </p>
+              </div>
+              <label style={{
+                padding: '9px 16px',
+                borderRadius: 9,
+                background: docUploading ? '#94a3b8' : '#0f4c3a',
+                color: '#fff',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: docUploading ? 'wait' : 'pointer',
+              }}>
+                {docUploading ? 'Uploading & Scanning…' : '+ Upload Land Document'}
+                <input type="file" accept="image/*,.pdf" onChange={handleLandDocUpload} disabled={docUploading} style={{ display: 'none' }} />
+              </label>
+            </div>
+
+            {docOcrNote && (
+              <div style={{ padding: '10px 14px', borderRadius: 10, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: 12, marginBottom: 14 }}>
+                {docOcrNote}
+              </div>
+            )}
+
+            {landDocs.length === 0 ? (
+              <div style={{ padding: '32px 16px', textAlign: 'center', background: '#f8fafc', borderRadius: 12, border: '1px dashed #cbd5e1', color: '#64748b', fontSize: 13 }}>
+                No land documents uploaded yet. Upload an RTC, 7/12 extract, or deed above.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {landDocs.map(d => (
+                  <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff' }}>
+                    <div>
+                      <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#0f172a' }}>{d.filename}</p>
+                      <p style={{ margin: '2px 0 0', fontSize: 11, color: '#64748b' }}>
+                        {d.format || 'FILE'} · Uploaded {new Date(d.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 99, background: '#dcfce7', color: '#15803d' }}>
+                      Attached
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -563,7 +926,7 @@ export default function ShipmentDetailPage({
               Generate your DDS certificate for this shipment to submit via EU TRACES NT.
             </p>
             <button onClick={() => router.push(`/dds?shipment=${shipmentId}`)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>
               <IcoCert /> Generate DDS certificate
             </button>
           </div>
@@ -587,9 +950,9 @@ export default function ShipmentDetailPage({
         @media (max-width: 767px) {
           #nx-ship-pad   { padding: 12px 14px !important; }
           #nx-stats-grid { grid-template-columns: repeat(2,1fr) !important; gap: 8px !important; }
-          #nx-ship-header{ padding: 0 14px !important; }
+          #nx-ship-header{ padding: 10px 14px !important; }
           #nx-farm-thead,
-          #nx-farm-row   { grid-template-columns: 2fr 1fr 100px !important; }
+          #nx-farm-row   { grid-template-columns: 1.8fr 1fr 78px 36px !important; padding: 10px 12px !important; }
           #nx-farm-thead > span:nth-child(3),
           #nx-farm-row   > span:nth-child(3),
           #nx-farm-thead > span:nth-child(4),
@@ -597,7 +960,6 @@ export default function ShipmentDetailPage({
         }
         @media (max-width: 479px) {
           #nx-stats-grid { grid-template-columns: 1fr 1fr !important; }
-          #nx-ship-header{ height: 54px !important; }
         }
       `}</style>
     </div>

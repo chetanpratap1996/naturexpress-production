@@ -41,6 +41,7 @@ const nextConfig: NextConfig = {
         source: '/(dashboard|shipments|farmers|dds|suppliers|team|settings|login|auth|supplier-portal|upgrade|plans|satellite|documents|assessment|results|profile)(.*)',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
         ],
       },
 

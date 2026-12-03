@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isValidCronRequest } from '@/lib/apiAuth'
 
 // Vercel Cron: runs daily at 5:00 AM UTC (10:30 AM IST)
 // Calls the Supabase Edge Function that sends DDS deadline reminders
@@ -6,9 +7,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 export async function GET(request: Request) {
-  // Verify this is called by Vercel Cron (not random internet traffic)
-  const authHeader = request.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isValidCronRequest(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

@@ -1,9 +1,24 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import WhatsAppPresetButton from '@/components/WhatsAppPresetButton';
+import { toast } from 'sonner';
+import {
+  Plus,
+  MagnifyingGlass,
+  UsersThree,
+  GlobeHemisphereEast,
+  EnvelopeSimple,
+  Phone,
+  Trash,
+  X,
+  WarningCircle,
+  ArrowsClockwise,
+  DownloadSimple,
+} from '@phosphor-icons/react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Supplier {
@@ -36,18 +51,17 @@ const EMPTY_FORM: NewSupplierForm = {
   email: '', phone: '', risk_tag: 'low', notes: '',
 };
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
 const Ico = {
-  Plus:    () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
-  Search:  () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
-  Supplier:() => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
-  Globe:   () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
-  Mail:    () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
-  Phone:   () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.77 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l.9-.9a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
-  Trash:   () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>,
-  Close:   () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  Plus:    () => <Plus size={14} weight="bold" />,
+  Search:  () => <MagnifyingGlass size={15} weight="duotone" />,
+  Supplier:() => <UsersThree size={20} weight="duotone" />,
+  Globe:   () => <GlobeHemisphereEast size={13} weight="duotone" />,
+  Mail:    () => <EnvelopeSimple size={13} weight="duotone" />,
+  Phone:   () => <Phone size={13} weight="duotone" />,
+  Trash:   () => <Trash size={13} weight="duotone" />,
+  Close:   () => <X size={18} weight="bold" />,
   Spin:    () => <div style={{ width:14, height:14, border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'#fff', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>,
-  Err:     () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+  Err:     () => <WarningCircle size={16} weight="duotone" />,
 };
 
 // ─── Risk badge ───────────────────────────────────────────────────────────────
@@ -99,25 +113,42 @@ export default function SuppliersPage() {
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
 
-  const load = useCallback(async () => {
-    if (!user?.id) return;
-    const uid = user.id;
-    setPageLoading(true); setError(null);
+  const userId = user?.id;
+
+  const fetchSuppliers = useCallback(async (uid: string) => {
     const { data, error: e } = await supabase
       .from('suppliers')
       .select('id,name,country,product_type,contact_person,email,phone,risk_tag,notes,created_at,deleted_at')
       .eq('user_id', uid)
       .is('deleted_at', null)
       .order('created_at', { ascending: false });
-    if (e) setError(e.message);
-    else setSuppliers(data ?? []);
+    if (e) return { data: null as Supplier[] | null, error: e.message };
+    return { data: (data ?? []) as Supplier[], error: null };
+  }, []);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setPageLoading(true); setError(null);
+    const res = await fetchSuppliers(userId);
+    if (res.error) setError(res.error);
+    else setSuppliers(res.data ?? []);
     setPageLoading(false);
-  }, [user?.id]);
+  }, [userId, fetchSuppliers]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchSuppliers(userId).then(res => {
+      if (!active) return;
+      if (res.error) setError(res.error);
+      else setSuppliers(res.data ?? []);
+      setPageLoading(false);
+    });
+    return () => { active = false; };
+  }, [userId, fetchSuppliers]);
 
-  const filtered = suppliers.filter(s => {
-    const q = search.toLowerCase();
+  const filtered = useMemo(() => suppliers.filter(s => {
+    const q = search.trim().toLowerCase();
     const matchSearch = !q ||
       (s.name ?? '').toLowerCase().includes(q) ||
       (s.country ?? '').toLowerCase().includes(q) ||
@@ -125,15 +156,32 @@ export default function SuppliersPage() {
       (s.contact_person ?? '').toLowerCase().includes(q);
     const matchRisk = riskFilter === 'all' || s.risk_tag === riskFilter;
     return matchSearch && matchRisk;
-  });
+  }), [suppliers, search, riskFilter]);
 
-  const stats = {
-    total:    suppliers.length,
-    low:      suppliers.filter(s => s.risk_tag === 'low').length,
-    medium:   suppliers.filter(s => s.risk_tag === 'medium').length,
-    high:     suppliers.filter(s => s.risk_tag === 'high').length,
-    countries: new Set(suppliers.map(s => s.country)).size,
-  };
+  const stats = useMemo(() => ({
+    total:      suppliers.length,
+    low:        suppliers.filter(s => s.risk_tag === 'low').length,
+    medium:     suppliers.filter(s => s.risk_tag === 'medium').length,
+    high:       suppliers.filter(s => s.risk_tag === 'high').length,
+    unverified: suppliers.filter(s => !s.risk_tag || s.risk_tag === 'unverified').length,
+    countries:  new Set(suppliers.map(s => s.country).filter(Boolean)).size,
+  }), [suppliers]);
+
+  function exportCsv() {
+    const headers = ['Name', 'Country', 'Product', 'Contact', 'Email', 'Phone', 'Risk', 'Notes'];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      headers.join(','),
+      ...filtered.map(s => [esc(s.name), esc(s.country), esc(s.product_type), esc(s.contact_person), esc(s.email), esc(s.phone), esc(s.risk_tag || 'unverified'), esc(s.notes)].join(',')),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'naturexpress-suppliers.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function handleSave() {
     if (!user?.id) return;
@@ -162,12 +210,23 @@ export default function SuppliersPage() {
   }
 
   async function softDelete(id: string, name: string) {
-    if (!user?.id) return;
-    const uid = user.id;
-    if (!confirm(`Remove supplier "${name}"?`)) return;
-    await supabase.from('suppliers').update({ deleted_at: new Date().toISOString() }).eq('id', id).eq('user_id', uid);
-    await supabase.from('audit_log').insert({ user_id: uid, action: 'supplier_deleted', details: { id, name } });
+    if (!userId) return;
+    const removed = suppliers.find(s => s.id === id);
+    const { error: delErr } = await supabase.from('suppliers').update({ deleted_at: new Date().toISOString() }).eq('id', id).eq('user_id', userId);
+    if (delErr) { toast.error(delErr.message); return; }
+    await supabase.from('audit_log').insert({ user_id: userId, action: 'supplier_deleted', details: { id, name } });
     setSuppliers(prev => prev.filter(s => s.id !== id));
+    toast.success(`Removed "${name}"`, {
+      action: removed ? {
+        label: 'Undo',
+        onClick: async () => {
+          const { error: resErr } = await supabase.from('suppliers').update({ deleted_at: null }).eq('id', id).eq('user_id', userId);
+          if (resErr) { toast.error('Failed to restore supplier'); return; }
+          setSuppliers(prev => [removed, ...prev]);
+          toast.success(`Restored "${name}"`);
+        },
+      } : undefined,
+    });
   }
 
   function openModal() { setForm(EMPTY_FORM); setFormErr(null); setOpen(true); }
@@ -177,13 +236,13 @@ export default function SuppliersPage() {
   if (!user) return null;
 
   return (
-    <div id="nx-suppliers-page" style={{ minHeight: '100vh', background: '#f8faff', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div id="nx-suppliers-page" style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ──────────────────────────────────────────────────── */}
       <div id="nx-suppliers-header" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px' }}>
         <div id="nx-sup-header" style={{ maxWidth: 1280, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#1a56db,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: '#0f4c3a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
               <Ico.Supplier />
             </div>
             <div style={{ minWidth: 0 }}>
@@ -192,16 +251,27 @@ export default function SuppliersPage() {
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(`Hi! Please submit your EUDR farm GPS & polygon boundary using our NatureXpress Field Collector: ${typeof window !== 'undefined' ? window.location.origin : 'https://eudr.naturexpress.in'}/supplier-portal`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', background: '#16a34a', color: '#fff', borderRadius: 10, fontSize: 13, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
-            >
-              WhatsApp Field Link
-            </a>
+            <button onClick={load} disabled={pageLoading} title="Refresh suppliers"
+              style={{ display: 'flex', alignItems: 'center', padding: '8px 10px', border: '1px solid #e5e4de', borderRadius: 10, background: '#fafaf8', color: '#5c635e', cursor: pageLoading ? 'not-allowed' : 'pointer' }}>
+              <ArrowsClockwise size={14} weight="bold" style={pageLoading ? { animation: 'nx-spin 0.8s linear infinite' } : undefined} />
+            </button>
+            {filtered.length > 0 && (
+              <button onClick={exportCsv}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', border: '1px solid #e5e4de', borderRadius: 10, fontSize: 12, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                <DownloadSimple size={14} weight="duotone" /> <span id="nx-sup-btn-label">Export CSV</span>
+              </button>
+            )}
+            <WhatsAppPresetButton
+              showPresetMenu
+              label="WhatsApp 1-Tap"
+              phone={suppliers[0]?.phone}
+              context={{
+                recipientName: suppliers[0]?.name,
+                companyName: user?.companyName,
+              }}
+            />
             <button onClick={openModal}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(15,76,58,0.25)', whiteSpace: 'nowrap', flexShrink: 0 }}>
               <Ico.Plus /> <span id="nx-sup-btn-label">New Supplier</span>
             </button>
           </div>
@@ -213,7 +283,7 @@ export default function SuppliersPage() {
         {/* ── Stats strip ─────────────────────────────────────────── */}
         <div id="nx-suppliers-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 12 }}>
           {[
-            { label: 'Total Suppliers', val: stats.total,     color: '#1a56db', bg: '#eff6ff' },
+            { label: 'Total Suppliers', val: stats.total,     color: '#0f4c3a', bg: '#eaf2ee' },
             { label: 'Low Risk',        val: stats.low,       color: '#16a34a', bg: '#f0fdf4' },
             { label: 'Medium Risk',     val: stats.medium,    color: '#d97706', bg: '#fff7ed' },
             { label: 'High Risk',       val: stats.high,      color: '#dc2626', bg: '#fef2f2' },
@@ -231,15 +301,27 @@ export default function SuppliersPage() {
           <div id="nx-suppliers-search" style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
             <div style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }}><Ico.Search /></div>
             <input type="text" placeholder="Search by name, country, product, or contact…" value={search} onChange={e => setSearch(e.target.value)}
-              style={{ width: '100%', padding: '10px 14px 10px 40px', border: '1.5px solid #e2e8f0', borderRadius: 11, fontSize: 13, color: '#0f172a', background: '#fff', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
-              onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+              style={{ width: '100%', padding: '10px 36px 10px 40px', border: '1.5px solid #e2e8f0', borderRadius: 11, fontSize: 13, color: '#0f172a', background: '#fff', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
+              onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(15,76,58,0.1)'; }}
               onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
+            {search && (
+              <button type="button" onClick={() => setSearch('')} aria-label="Clear search"
+                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', padding: 2 }}>
+                <X size={14} weight="bold" />
+              </button>
+            )}
           </div>
-          <div style={{ display: 'flex', background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 11, padding: 3, gap: 2, flexShrink: 0 }}>
-            {['all', 'low', 'medium', 'high', 'unverified'].map(r => (
-              <button key={r} onClick={() => setRiskFilter(r)}
-                style={{ padding: '7px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, textTransform: 'capitalize', fontFamily: 'inherit', transition: 'all 0.15s', background: riskFilter === r ? 'linear-gradient(135deg,#1a56db,#3b82f6)' : 'transparent', color: riskFilter === r ? '#fff' : '#64748b', boxShadow: riskFilter === r ? '0 1px 6px rgba(26,86,219,0.3)' : 'none' }}>
-                {r}
+          <div style={{ display: 'flex', background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 11, padding: 3, gap: 2, flexShrink: 0, overflowX: 'auto' }}>
+            {[
+              { key: 'all', count: stats.total },
+              { key: 'low', count: stats.low },
+              { key: 'medium', count: stats.medium },
+              { key: 'high', count: stats.high },
+              { key: 'unverified', count: stats.unverified },
+            ].map(r => (
+              <button key={r.key} onClick={() => setRiskFilter(r.key)}
+                style={{ padding: '7px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, textTransform: 'capitalize', fontFamily: 'inherit', transition: 'all 0.15s', background: riskFilter === r.key ? '#0f4c3a' : 'transparent', color: riskFilter === r.key ? '#fff' : '#64748b', boxShadow: riskFilter === r.key ? '0 1px 6px rgba(15,76,58,0.25)' : 'none', whiteSpace: 'nowrap' }}>
+                {r.key} <span style={{ opacity: 0.75, fontVariantNumeric: 'tabular-nums' }}>({r.count})</span>
               </button>
             ))}
           </div>
@@ -249,7 +331,7 @@ export default function SuppliersPage() {
         {error && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '12px 16px', fontSize: 13, color: '#b91c1c' }}>
             <Ico.Err /><span>{error}</span>
-            <button onClick={load} style={{ marginLeft: 'auto', fontSize: 12, color: '#1a56db', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>Retry →</button>
+            <button onClick={load} style={{ marginLeft: 'auto', fontSize: 12, color: '#0f4c3a', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>Retry →</button>
           </div>
         )}
 
@@ -257,7 +339,7 @@ export default function SuppliersPage() {
         <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
           {pageLoading ? (
             <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {[1,2,3,4].map(i => <div key={i} style={{ height: 56, background: '#f8faff', borderRadius: 8, animation: 'nx-pulse 1.5s ease infinite' }} />)}
+              {[1,2,3,4].map(i => <div key={i} style={{ height: 56, background: '#f7f7f4', borderRadius: 8, animation: 'nx-pulse 1.5s ease infinite' }} />)}
             </div>
           ) : filtered.length === 0 ? (
             <div style={{ padding: '60px 24px', textAlign: 'center' }}>
@@ -265,7 +347,7 @@ export default function SuppliersPage() {
               <p style={{ fontSize: 16, fontWeight: 700, color: '#374151', margin: '0 0 8px' }}>{search || riskFilter !== 'all' ? 'No matching suppliers' : 'No suppliers yet'}</p>
               <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 22px', lineHeight: 1.6 }}>{search ? `No results for "${search}".` : 'Add your first supplier to track your supply chain.'}</p>
               {!search && riskFilter === 'all' && (
-                <button onClick={openModal} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                <button onClick={openModal} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
                   <Ico.Plus /> Add First Supplier
                 </button>
               )}
@@ -276,7 +358,7 @@ export default function SuppliersPage() {
               <div id="nx-sup-desk-table" style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                   <thead>
-                    <tr style={{ background: '#f8faff', borderBottom: '1px solid #e2e8f0' }}>
+                    <tr style={{ background: '#f7f7f4', borderBottom: '1px solid #e2e8f0' }}>
                       {['Supplier', 'Country', 'Product', 'Contact', 'Email / Phone', 'Risk', 'Added', ''].map(h => (
                         <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>{h}</th>
                       ))}
@@ -286,7 +368,7 @@ export default function SuppliersPage() {
                     {filtered.map((s, idx) => (
                       <tr key={s.id}
                         style={{ borderBottom: idx < filtered.length - 1 ? '1px solid #f1f5f9' : 'none', transition: 'background 0.1s' }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f8faff'; }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f7f7f4'; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = ''; }}>
                         <td style={{ padding: '14px 16px' }}>
                           <p style={{ fontWeight: 700, color: '#0f172a', margin: 0, fontSize: 13 }}>{s.name}</p>
@@ -311,11 +393,23 @@ export default function SuppliersPage() {
                           {new Date(s.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
                         <td style={{ padding: '14px 16px' }}>
-                          <button onClick={() => softDelete(s.id, s.name)}
-                            title="Remove supplier"
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', cursor: 'pointer' }}>
-                            <Ico.Trash />
-                          </button>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <WhatsAppPresetButton
+                              compact
+                              preset="farmer_gps"
+                              label="WhatsApp GPS"
+                              phone={s.phone}
+                              context={{
+                                recipientName: s.name,
+                                companyName: user?.companyName,
+                              }}
+                            />
+                            <button onClick={() => softDelete(s.id, s.name)}
+                              title="Remove supplier"
+                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', cursor: 'pointer' }}>
+                              <Ico.Trash />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -390,14 +484,14 @@ export default function SuppliersPage() {
               <div style={{ gridColumn: '1 / -1' }}>
                 <Field label="Supplier Name *">
                   <input value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Coorg Estates Pvt Ltd" style={inputStyle}
-                    onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                    onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
                     onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
                 </Field>
               </div>
 
               <Field label="Country *">
                 <input value={form.country} onChange={e => set('country', e.target.value)} placeholder="e.g. India" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
@@ -409,19 +503,19 @@ export default function SuppliersPage() {
 
               <Field label="Contact Person">
                 <input value={form.contact_person} onChange={e => set('contact_person', e.target.value)} placeholder="Full name" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
               <Field label="Email">
                 <input type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="contact@supplier.com" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
               <Field label="Phone">
                 <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="+91 98765 43210" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
@@ -438,7 +532,7 @@ export default function SuppliersPage() {
                 <Field label="Notes">
                   <textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Certifications, audit status, sourcing region, etc." rows={3}
                     style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.5 }}
-                    onFocus={e => { e.target.style.borderColor = '#1a56db'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                    onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
                     onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
                 </Field>
               </div>
@@ -451,7 +545,7 @@ export default function SuppliersPage() {
                 Cancel
               </button>
               <button onClick={handleSave} disabled={saving}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 24px', background: saving ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 12px rgba(26,86,219,0.35)', transition: 'all 0.15s' }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 24px', background: saving ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 12px rgba(26,86,219,0.35)', transition: 'all 0.15s' }}>
                 {saving ? <><Ico.Spin /> Saving…</> : <><Ico.Plus /> Add Supplier</>}
               </button>
             </div>

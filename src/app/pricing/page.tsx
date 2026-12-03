@@ -3,11 +3,11 @@ import PricingClient from './PricingClient';
 
 export const metadata: Metadata = {
   title: 'Pricing — NatureXpress EUDR',
-  description: 'Free plan to get started. Pro at ₹4,999/month for full EUDR compliance — 200 shipments, 5,000 farmers, satellite checks, DDS statements, TRACES NT XML, and AI Compliance Advisor.',
+  description: 'Quarterly and annual EUDR compliance plans for Indian exporters. Growth at ₹24,999/quarter and Pro Annual at ₹89,000/year — up to 2,500 unique farms, 5,000 Sentinel-2 checks, and EU Buyer Passports.',
   alternates: { canonical: 'https://eudr.naturexpress.in/pricing' },
   openGraph: {
     title: 'Pricing — NatureXpress EUDR Compliance Platform',
-    description: 'Start free. Pro plan from ₹4,999/month — full EUDR compliance for Indian coffee and spice exporters. Satellite-verified DDS, TRACES NT XML, supplier portal.',
+    description: 'Simple quarterly & annual plans (Growth ₹24,999/qtr, Pro ₹89,000/yr) — zero onboarding fees.',
     url: 'https://eudr.naturexpress.in/pricing',
     siteName: 'NatureXpress EUDR',
     type: 'website',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Pricing — NatureXpress EUDR',
-    description: 'Start free. Pro from ₹4,999/month. Full EUDR compliance for Indian exporters.',
+    description: 'Growth at ₹24,999/quarter and Pro Annual at ₹89,000/year. Full EUDR compliance for Indian exporters.',
     images: ['/images/og-default.png'],
   },
 };

@@ -3,8 +3,22 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
+import { supabase } from '@/lib/supabase';
 import { INDIA_COMMODITY_CONVERSIONS } from '@/lib/eudrVerificationEngine';
-import { Shield, Plus, Users, Warehouse, Scale, Lock, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import WhatsAppPresetButton from '@/components/WhatsAppPresetButton';
+import { toast } from 'sonner';
+import {
+  ShieldCheck,
+  Plus,
+  UsersThree,
+  Warehouse,
+  Scales,
+  LockKey,
+  CheckCircle,
+  Warning,
+  CircleNotch,
+  ArrowsClockwise,
+} from '@phosphor-icons/react';
 
 interface AggregatorFarmer {
   id: string;
@@ -50,6 +64,7 @@ export default function AggregatorsPage() {
   const [aggregators, setAggregators] = useState<Aggregator[]>([]);
   const [loading, setLoading] = useState(true);
   const [migrationNote, setMigrationNote] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [newAgg, setNewAgg] = useState({ name: '', role: 'mandi_aggregator', district: '', state: 'Karnataka', blindIdMode: true });
@@ -61,16 +76,22 @@ export default function AggregatorsPage() {
   const [newSilo, setNewSilo] = useState({ siloName: '', presetId: 'coffee_cherry_green' });
   const [intake, setIntake] = useState({ siloId: '', aggregatorFarmerId: '', rawWeightKg: '', weighbridgeRef: '' });
 
-  const loadData = useCallback(async (userId: string) => {
+  const loadData = useCallback(async (_userId: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/aggregators?userId=${encodeURIComponent(userId)}`);
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/aggregators', {
+        headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+      });
       const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to load aggregators');
       if (json.migrationRequired) setMigrationNote(json.warning || 'Run add_aggregators_and_silos.sql in Supabase.');
       setAggregators(json.aggregators ?? []);
       if (json.aggregators?.length && !selectedAggId) {
         setSelectedAggId(json.aggregators[0].id);
       }
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Failed to load aggregators');
     } finally {
       setLoading(false);
     }
@@ -84,17 +105,28 @@ export default function AggregatorsPage() {
   async function postAction(payload: Record<string, unknown>) {
     if (!user?.id) return;
     setBusy(true);
+    setActionError(null);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/aggregators', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
         body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Operation failed');
+      if (payload.action === 'create_aggregator') {
+        setNewAgg(p => ({ ...p, name: '', district: '' }));
+        toast.success('Aggregator registered');
+      } else {
+        toast.success('Updated aggregator record');
+      }
       await loadData(user.id);
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Error');
+      setActionError(e instanceof Error ? e.message : 'Operation failed');
     } finally {
       setBusy(false);
     }
@@ -103,38 +135,72 @@ export default function AggregatorsPage() {
   const activeAgg = aggregators.find((a) => a.id === selectedAggId) || aggregators[0] || null;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 font-sans">
-      <header className="bg-white border-b border-slate-200 py-4 px-6 sticky top-0 z-30 shadow-sm">
+    <div className="min-h-screen bg-[#f7f7f4] pb-20 font-sans">
+      <header className="bg-white border-b border-[#e5e4de] py-4 px-6 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-emerald-600 p-2 rounded-lg text-white">
-              <Warehouse size={22} />
+            <div className="bg-[#0f4c3a] p-2 rounded-xl text-white">
+              <Warehouse size={22} weight="duotone" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Middleman, Aggregator &amp; Clean Silos</h1>
+              <h1 className="text-base font-bold text-slate-900">Aggregators &amp; Silos</h1>
               <p className="text-xs text-slate-500">
-                Two-lane EU segregation, Blind-ID farmer privacy, conversion factors &amp; Declaration-in-Excess pools
+                Manage aggregators, segregated lots &amp; conversion factors
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">
-            <Shield size={14} /> EU Silo FAQ Compliant (Zero Mass-Balance Mixing)
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => user?.id && loadData(user.id)}
+              disabled={loading}
+              title="Refresh aggregators"
+              className="p-2 border border-[#e5e4de] bg-[#fafaf8] text-slate-600 rounded-xl hover:bg-slate-100 disabled:opacity-50"
+            >
+              <ArrowsClockwise size={14} weight="bold" className={loading ? 'animate-spin' : ''} />
+            </button>
+            <WhatsAppPresetButton
+              compact
+              preset="field_capture"
+              label="WhatsApp Collector Link"
+              context={{ companyName: user?.companyName }}
+            />
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-8 space-y-6">
+        {actionError && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-between gap-3 text-sm text-red-800">
+            <div className="flex items-center gap-2.5">
+              <Warning size={18} weight="duotone" className="shrink-0" />
+              <span>{actionError}</span>
+            </div>
+            <button onClick={() => setActionError(null)} className="text-xs font-semibold text-red-700 hover:underline">
+              Dismiss
+            </button>
+          </div>
+        )}
         {migrationNote && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 flex items-center gap-2">
-            <AlertTriangle size={16} />
+            <Warning size={17} weight="duotone" />
             <span>Database note: {migrationNote}</span>
           </div>
         )}
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-blue-900">
+            <span className="font-bold">Two-lane EU segregation:</span> Keep satellite-verified EU-clean coffee/cocoa physically separated from unverified lots. Any unverified intake automatically locks the silo to prevent contamination.
+          </div>
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-emerald-900">
+            <span className="font-bold">Declaration-in-Excess pools:</span> Link all verified catchment plots contributing to a clean silo so your EU Buyer DDS declares every eligible plot without mass-balance mixing.
+          </div>
+        </div>
+
         {/* Register Middleman / Aggregator */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
           <h2 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-            <Plus size={16} className="text-blue-600" /> Register Middleman / Curing Works / FPO
+            <Plus size={16} weight="bold" className="text-blue-600" /> Register Middleman / Curing Works / FPO
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             <input
@@ -165,9 +231,9 @@ export default function AggregatorsPage() {
                 checked={newAgg.blindIdMode}
                 onChange={(e) => setNewAgg((p) => ({ ...p, blindIdMode: e.target.checked }))}
               />
-              <Lock size={13} className="text-emerald-600" /> Blind-ID Privacy
+              <LockKey size={14} weight="duotone" className="text-emerald-600" /> Blind-ID Privacy
             </label>
-            <button
+              <button
               disabled={busy || !newAgg.name.trim()}
               onClick={() =>
                 postAction({
@@ -176,7 +242,7 @@ export default function AggregatorsPage() {
                   ...newAgg,
                 })
               }
-              className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-bold hover:bg-black disabled:opacity-50"
+              className="px-4 py-2 bg-[#0f4c3a] text-white rounded-xl text-sm font-bold hover:bg-[#0b3b2d] disabled:opacity-50 transition-colors"
             >
               {busy ? 'Saving…' : 'Add Aggregator'}
             </button>
@@ -185,7 +251,7 @@ export default function AggregatorsPage() {
 
         {loading ? (
           <div className="p-12 text-center text-slate-500 text-sm flex items-center justify-center gap-2">
-            <Loader2 size={18} className="animate-spin text-blue-600" /> Loading aggregators &amp; silos…
+            <CircleNotch size={18} weight="bold" className="animate-spin text-blue-600" /> Loading aggregators &amp; silos…
           </div>
         ) : aggregators.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 text-sm">
@@ -201,8 +267,8 @@ export default function AggregatorsPage() {
                   onClick={() => setSelectedAggId(agg.id)}
                   className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${
                     activeAgg?.id === agg.id
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-[#0f4c3a] text-white border-[#0f4c3a]'
+                      : 'bg-white text-slate-700 border-[#e5e4de] hover:bg-slate-50'
                   }`}
                 >
                   {agg.name} ({agg.aggregator_farmers?.length || 0} plots · {agg.clean_silos?.length || 0} silos)
@@ -216,7 +282,7 @@ export default function AggregatorsPage() {
                 <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <Users size={16} className="text-emerald-600" /> Verified Farmer Catchment Pool
+                      <UsersThree size={17} weight="duotone" className="text-emerald-600" /> Verified Farmer Catchment Pool
                     </h3>
                     {activeAgg.blind_id_mode && (
                       <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -292,7 +358,7 @@ export default function AggregatorsPage() {
                 {/* Right: Clean EU Silos & 10-Second Intake */}
                 <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Scale size={16} className="text-blue-600" /> Clean EU Silos &amp; 10-Second Lot Intake
+                    <Scales size={17} weight="duotone" className="text-blue-600" /> Clean EU Silos &amp; 10-Second Lot Intake
                   </h3>
 
                   {/* Create Silo */}
@@ -395,7 +461,7 @@ export default function AggregatorsPage() {
                             </p>
                           </div>
                           <span className="text-xs font-bold flex items-center gap-1 text-emerald-700">
-                            <CheckCircle2 size={15} /> {s.status}
+                            <CheckCircle size={15} weight="duotone" /> {s.status}
                           </span>
                         </div>
                       );

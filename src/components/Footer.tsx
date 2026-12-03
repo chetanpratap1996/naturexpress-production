@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Phone, Lock, ShieldCheck, Globe, Server } from 'lucide-react';
+import { Phone, LockKey, ShieldCheck, GlobeHemisphereEast, HardDrives } from '@phosphor-icons/react';
 import { SUPPORT_HOURS } from '@/lib/support-hours';
 
 const PLATFORM_LINKS = [
@@ -74,7 +74,7 @@ export default function Footer() {
                 href="tel:+918077170715"
                 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-blue-700 transition-colors"
               >
-                <Phone className="w-3.5 h-3.5 text-blue-700" />
+                <Phone size={14} weight="duotone" className="text-blue-700" />
                 +91 80771 70715
               </a>
               <span className="text-[11px] text-slate-500">{SUPPORT_HOURS.short}</span>
@@ -82,13 +82,13 @@ export default function Footer() {
 
             <div className="flex flex-wrap gap-2 pt-1">
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-600">
-                <Lock className="w-3 h-3" /> AES-256
+                <LockKey size={13} weight="duotone" /> AES-256
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-600">
-                <ShieldCheck className="w-3 h-3" /> GDPR
+                <ShieldCheck size={13} weight="duotone" /> GDPR
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-600">
-                <Globe className="w-3 h-3" /> EU 2023/1115
+                <GlobeHemisphereEast size={13} weight="duotone" /> EU 2023/1115
               </span>
             </div>
           </div>
@@ -133,11 +133,11 @@ export default function Footer() {
           <p>© 2026 Pratwi Solutions Private Limited. All Rights Reserved.</p>
           <div className="flex flex-wrap items-center gap-5">
             <span className="inline-flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <LockKey size={14} weight="duotone" className="text-slate-400" />
               Data encrypted end-to-end
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Server className="w-3.5 h-3.5 text-slate-400" />
+              <HardDrives size={14} weight="duotone" className="text-slate-400" />
               Hosted on secure cloud infrastructure
             </span>
           </div>

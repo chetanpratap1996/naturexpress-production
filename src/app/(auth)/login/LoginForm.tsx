@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import { EnvelopeSimple } from '@phosphor-icons/react';
 
 const inp: React.CSSProperties = {
   width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
@@ -22,6 +23,7 @@ export default function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [magicSent,  setMagicSent]  = useState(false);
   const [magicEmail, setMagicEmail] = useState('');
+  const [resetMsg,   setResetMsg]   = useState('');
   const [tab,        setTab]        = useState<'password' | 'magic'>('password');
 
   useEffect(() => {
@@ -63,22 +65,13 @@ export default function LoginForm() {
 
         <div style={{ background: '#fff', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(15,23,42,0.08)' }}>
 
-          <a href="/" style={{ display: 'inline-block', marginBottom: 28, textDecoration: 'none' }}>
+          <a href="/" style={{ display: 'inline-block', marginBottom: 24, textDecoration: 'none' }}>
             <img
-              src="/images/naturexpress-eudr-logo.png"
+              src="/images/og-image.png"
               alt="NatureXpress EUDR"
-              height={48}
-              style={{ height: 48, width: 'auto', objectFit: 'contain', display: 'block' }}
-              onError={e => {
-                const img = e.currentTarget as HTMLImageElement;
-                img.style.display = 'none';
-                const fallback = img.nextSibling as HTMLElement | null;
-                if (fallback) fallback.style.display = 'block';
-              }}
+              height={52}
+              style={{ height: 52, width: 'auto', objectFit: 'contain', display: 'block' }}
             />
-            <span style={{ display: 'none', fontSize: 18, fontWeight: 800, color: '#1a56db', letterSpacing: '-0.02em' }}>
-              NatureXpress EUDR
-            </span>
           </a>
 
           <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
@@ -108,6 +101,11 @@ export default function LoginForm() {
               {error}
             </div>
           )}
+          {resetMsg && (
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#15803d', marginBottom: 16 }}>
+              {resetMsg}
+            </div>
+          )}
 
           {tab === 'password' && (
             <form onSubmit={handlePasswordLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -125,9 +123,21 @@ export default function LoginForm() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
                   <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>Password</label>
-                  <a href="/forgot-password" style={{ fontSize: 12, color: '#1a56db', textDecoration: 'none' }}>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!email.trim()) { setError('Enter your email above first to receive a reset link.'); return; }
+                      setError(''); setResetMsg('');
+                      const { error: rErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+                        redirectTo: `${window.location.origin}/settings`,
+                      });
+                      if (rErr) setError(rErr.message);
+                      else setResetMsg('Password reset link sent! Check your inbox.');
+                    }}
+                    style={{ fontSize: 12, color: '#1a56db', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
+                  >
                     Forgot password?
-                  </a>
+                  </button>
                 </div>
                 <input
                   type="password" required autoComplete="current-password" value={password}
@@ -180,10 +190,8 @@ export default function LoginForm() {
 
           {tab === 'magic' && magicSent && (
             <div style={{ textAlign: 'center', padding: '8px 0' }}>
-              <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#ecfdf5', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-                </svg>
+              <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#ecfdf5', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: '#16a34a' }}>
+                <EnvelopeSimple size={24} weight="duotone" />
               </div>
               <p style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '0 0 6px' }}>Check your email</p>
               <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px' }}>

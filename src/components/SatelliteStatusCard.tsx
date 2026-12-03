@@ -1,5 +1,7 @@
 'use client';
 
+import { Broadcast } from '@phosphor-icons/react';
+
 // All types defined locally - zero external dependencies
 interface FarmerData {
   id: string;
@@ -57,11 +59,12 @@ export default function SatelliteStatusCard({
       {/* Header */}
       <div style={{ padding: '13px 16px', borderBottom: '1px solid #f0f4ff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: scanning ? 'linear-gradient(135deg,#f0f4ff,#e8eeff)' : '#fff' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke={scanning ? '#1a56db' : '#94a3b8'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
-            style={{ animation: scanning ? 'nx-spin 3s linear infinite' : 'none' }}>
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a13 13 0 0 0 0 17M20.5 3.5a13 13 0 0 1 0 17"/>
-          </svg>
+          <Broadcast
+            size={18}
+            weight="duotone"
+            color={scanning ? '#1a56db' : '#94a3b8'}
+            style={{ animation: scanning ? 'nx-spin 3s linear infinite' : 'none' }}
+          />
           <div>
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
               Satellite Status {scanning && <span style={{ fontSize: 10, color: '#1a56db', fontWeight: 500 }}>● Live</span>}

@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { createHmac } from 'crypto';
+import { requireAuth } from '@/lib/apiAuth';
 
-// ── Plan duration helper ──────────────────────────────────────────────────────
+const PLAN_PRICES: Record<string, Record<string, number>> = {
+  Growth: { quarterly: 2499900 },
+  Pro:    { annual: 8900000 },
+};
+
 function planEndsAt(billingPeriod: string): string {
   const d = new Date();
   if (billingPeriod === 'annual') {
     d.setFullYear(d.getFullYear() + 1);
+  } else if (billingPeriod === 'quarterly') {
+    d.setMonth(d.getMonth() + 3);
   } else {
     d.setMonth(d.getMonth() + 1);
   }
@@ -15,102 +21,154 @@ function planEndsAt(billingPeriod: string): string {
 
 export async function POST(req: NextRequest) {
   try {
-    // ── Auth: verify Supabase JWT ────────────────────────────────────────────
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const token = authHeader.slice(7);
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const { user, supabase } = auth;
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    );
-    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
-    if (authErr || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // ── Parse body ───────────────────────────────────────────────────────────
     const body = await req.json();
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
-      plan,
-      billing_period,
     } = body as {
-      razorpay_order_id:  string;
+      razorpay_order_id: string;
       razorpay_payment_id: string;
       razorpay_signature: string;
-      plan:               string;
-      billing_period:     string;
     };
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !plan || !billing_period) {
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // ── Verify Razorpay signature (HMAC-SHA256) ───────────────────────────────
-    // Razorpay signs: razorpay_order_id + "|" + razorpay_payment_id
-    const keySecret = process.env.RAZORPAY_KEY_SECRET!;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!keySecret) {
+      return NextResponse.json({ error: 'Payment gateway not configured' }, { status: 500 });
+    }
+
+    // ── 1. Verify Razorpay HMAC-SHA256 signature ─────────────────────────────
     const expectedSig = createHmac('sha256', keySecret)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
 
     if (expectedSig !== razorpay_signature) {
-      console.error('[razorpay/verify] Signature mismatch', {
-        expected: expectedSig,
-        received: razorpay_signature,
-      });
       return NextResponse.json({ error: 'Payment verification failed — invalid signature' }, { status: 400 });
     }
 
-    // ── Signature valid — activate plan ──────────────────────────────────────
-    const now = new Date().toISOString();
-    const endsAt = planEndsAt(billing_period);
+    // ── 2. Load the server-created order record (never trust client plan/period) ─
+    const { data: payRow, error: payErr } = await supabase
+      .from('payments')
+      .select('id, user_id, status, amount_requested, gateway_response')
+      .eq('gateway_order_id', razorpay_order_id)
+      .eq('user_id', user.id)
+      .single();
 
-    const { error: userErr } = await supabase.from('users').update({
-      plan,
-      billing_period,
-      plan_started_at: now,
-      plan_ends_at:    endsAt,
-      updated_at:      now,
-    }).eq('id', user.id);
+    if (payErr || !payRow) {
+      return NextResponse.json({ error: 'Order record not found for this user' }, { status: 404 });
+    }
+
+    const meta = (payRow.gateway_response ?? {}) as { plan?: string; billing_period?: string };
+    let verifiedPlan = meta.plan;
+    let verifiedPeriod = meta.billing_period as 'quarterly' | 'annual' | 'monthly' | undefined;
+
+    // Fallback: fetch order notes directly from Razorpay if not stored in metadata
+    if (!verifiedPlan || !verifiedPeriod) {
+      const keyId = process.env.RAZORPAY_KEY_ID;
+      if (keyId) {
+        const orderRes = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpay_order_id)}`, {
+          headers: { Authorization: 'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64') },
+        });
+        if (orderRes.ok) {
+          const rzpOrder = await orderRes.json();
+          verifiedPlan = rzpOrder?.notes?.plan;
+          verifiedPeriod = rzpOrder?.notes?.billing_period;
+        }
+      }
+    }
+
+    if (!verifiedPlan || !verifiedPeriod || !PLAN_PRICES[verifiedPlan]) {
+      return NextResponse.json({ error: 'Unable to verify purchased plan for this order' }, { status: 400 });
+    }
+
+    const expectedAmount = PLAN_PRICES[verifiedPlan][verifiedPeriod];
+    if (!expectedAmount || Number(payRow.amount_requested) !== expectedAmount) {
+      return NextResponse.json({ error: 'Order amount mismatch' }, { status: 400 });
+    }
+
+    const now = new Date().toISOString();
+    const endsAt = planEndsAt(verifiedPeriod);
+
+    // ── 3. Activate plan & reset usage period idempotently ────────────────────
+    let { error: userErr } = await supabase
+      .from('users')
+      .update({
+        plan: verifiedPlan,
+        billing_period: verifiedPeriod,
+        plan_started_at: now,
+        plan_ends_at: endsAt,
+        checks_used_in_period: 0,
+        usage_period_start: now,
+        updated_at: now,
+      })
+      .eq('id', user.id);
+
+    if (userErr && userErr.message?.includes('checks_used_in_period')) {
+      const retry = await supabase
+        .from('users')
+        .update({
+          plan: verifiedPlan,
+          billing_period: verifiedPeriod,
+          plan_started_at: now,
+          plan_ends_at: endsAt,
+          updated_at: now,
+        })
+        .eq('id', user.id);
+      userErr = retry.error;
+    }
 
     if (userErr) {
-      console.error('[razorpay/verify] Failed to update user plan:', userErr);
       return NextResponse.json({ error: 'Plan activation failed' }, { status: 500 });
     }
 
-    // ── Update payment row ────────────────────────────────────────────────────
-    await supabase.from('payments')
-      .update({
-        gateway_txn_id:    razorpay_payment_id,
-        gateway_response:  { razorpay_order_id, razorpay_payment_id, razorpay_signature },
-        status:            'captured',
-        confirmed_at:      now,
-        updated_at:        now,
-      })
-      .eq('gateway_order_id', razorpay_order_id)
-      .eq('user_id', user.id);
+    if (payRow.status !== 'captured') {
+      await supabase
+        .from('payments')
+        .update({
+          gateway_txn_id: razorpay_payment_id,
+          gateway_response: {
+            plan: verifiedPlan,
+            billing_period: verifiedPeriod,
+            razorpay_order_id,
+            razorpay_payment_id,
+            razorpay_signature,
+          },
+          status: 'captured',
+          amount_captured: expectedAmount,
+          confirmed_at: now,
+          updated_at: now,
+        })
+        .eq('id', payRow.id);
 
-    // ── Audit log ─────────────────────────────────────────────────────────────
-    await supabase.from('audit_log').insert({
-      user_id:    user.id,
-      action:     'PLAN_UPGRADED',
-      table_name: 'users',
-      record_id:  user.id,
-      new_values: {
-        plan,
-        billing_period,
-        razorpay_order_id,
-        razorpay_payment_id,
-        plan_ends_at: endsAt,
-      },
+      await supabase.from('audit_log').insert({
+        user_id: user.id,
+        action: 'PLAN_UPGRADED',
+        table_name: 'users',
+        record_id: user.id,
+        new_values: {
+          plan: verifiedPlan,
+          billing_period: verifiedPeriod,
+          razorpay_order_id,
+          razorpay_payment_id,
+          plan_ends_at: endsAt,
+        },
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      plan: verifiedPlan,
+      billing_period: verifiedPeriod,
+      plan_ends_at: endsAt,
     });
-
-    return NextResponse.json({ success: true, plan, billing_period, plan_ends_at: endsAt });
   } catch (err) {
     console.error('[razorpay/verify] Unexpected error:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

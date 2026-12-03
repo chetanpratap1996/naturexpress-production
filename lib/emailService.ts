@@ -3,14 +3,9 @@
 // CRITICAL: This must be a client component to avoid server-side evaluation issues
 import { Resend } from 'resend';
 
-// Safe environment variable access
+// Client-safe email helper (never reads or exposes Resend API keys in browser bundles)
 const getResendKey = () => {
-  if (typeof window === 'undefined') {
-    // Server-side - should never happen with "use client" but safety first
-    return null;
-  }
-  // Client-side - check if key is available
-  return process.env.NEXT_PUBLIC_RESEND_API_KEY || null;
+  return null;
 };
 
 // Lazy initialization - only create Resend when actually needed

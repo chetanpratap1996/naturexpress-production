@@ -2,6 +2,7 @@
 
 import LegalFooter from '@/components/LegalFooter';
 import LegalHeader from '@/components/LegalHeader';
+import { Check, ShieldCheck } from '@phosphor-icons/react';
 
 // ─── Reusable components ───────────────────────────────────────────────────────
 function SectionBadge({ label, color, bg, border }: { label: string; color: string; bg: string; border: string }) {
@@ -15,7 +16,7 @@ function SectionBadge({ label, color, bg, border }: { label: string; color: stri
 function CheckItem({ text, color = '#059669' }: { text: string; color?: string }) {
   return (
     <li style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', background: '#f0fdf4', borderRadius: 9, fontSize: 13, color: '#166534', listStyle: 'none' }}>
-      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}><polyline points="20 6 9 17 4 12"/></svg>
+      <Check size={14} weight="bold" color={color} style={{ flexShrink: 0, marginTop: 2 }} />
       {text}
     </li>
   );
@@ -91,7 +92,7 @@ export default function PrivacyPage() {
           <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.025) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px', pointerEvents: 'none' }} />
           <div style={{ position: 'relative', maxWidth: 680, margin: '0 auto' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 100, padding: '5px 14px', marginBottom: 20 }}>
-              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <ShieldCheck size={14} weight="duotone" color="#6ee7b7" />
               <span style={{ fontSize: 11, fontWeight: 700, color: '#6ee7b7', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Privacy Policy</span>
             </div>
             <h1 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(30px,4.5vw,52px)', fontWeight: 900, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.04em', lineHeight: 1.08 }}>

@@ -1,78 +1,124 @@
-import {
-  Satellite,
-  Map,
-  FileCheck2,
-  ShieldAlert,
-  BarChart3,
-  Upload,
-} from 'lucide-react';
+'use client';
 
-const FEATURES = [
+import { motion } from 'motion/react';
+import {
+  ShieldCheck,
+  DeviceMobile,
+  Warehouse,
+  WhatsappLogo,
+  LockKey,
+  GlobeHemisphereEast,
+} from '@phosphor-icons/react';
+
+const BENTO_FEATURES = [
   {
-    icon: Satellite,
-    title: 'Satellite Risk Detection',
-    desc: 'ESA Sentinel-2 monitoring verifies zero deforestation per GPS coordinate or polygon against the December 31, 2020 legal cutoff.',
+    title: 'Pre-Purchase Risk Gate',
+    desc: 'Screen aggregator GeoJSON, KML, CSV, or Excel lots against Sentinel-2 and mass-balance yield ceilings before paying an advance.',
+    badge: 'Capital Protection',
+    icon: ShieldCheck,
+    span: 'md:col-span-2',
+    dark: true,
   },
   {
-    icon: Map,
-    title: 'Farm-to-Shipment Traceability',
-    desc: 'Link smallholder plots and estates directly to export containers. Validate WGS 84 geometry and maintain structured supplier records.',
+    title: 'Offline Field Capture PWA',
+    desc: 'Walk farm boundaries offline with HDOP ≤15m spike filtering and IndexedDB sync.',
+    badge: 'Zero Signal Needed',
+    icon: DeviceMobile,
+    span: 'md:col-span-1',
+    dark: false,
   },
   {
-    icon: FileCheck2,
-    title: 'Auto DDS & TRACES NT XML',
-    desc: 'Generate Due Diligence Statements and export TRACES NT-ready XML and GeoJSON packages without manual XML formatting.',
+    title: 'Two-Lane Silo Segregation',
+    desc: 'Physically separate verified EU-clean lots from unverified intake with automatic contamination locks.',
+    badge: 'Aggregators & Mills',
+    icon: Warehouse,
+    span: 'md:col-span-1',
+    dark: false,
   },
   {
-    icon: ShieldAlert,
-    title: 'Pre-Submission Risk Engine',
-    desc: 'Automated compliance checks flag missing polygons, overlapping plots, or deforestation alerts before you submit to EU customs.',
+    title: 'WhatsApp 1-Tap Collection',
+    desc: 'Send magic GPS capture links to suppliers and village collectors over WhatsApp—no app install required.',
+    badge: '98% Field Adoption',
+    icon: WhatsappLogo,
+    span: 'md:col-span-1',
+    dark: false,
   },
   {
-    icon: BarChart3,
-    title: 'Audit-Ready Analytics',
-    desc: 'Track shipment readiness, farmer verification percentages, and parcel-level risk status across all EU destinations in one view.',
+    title: '5-Year Article 12 Vault',
+    desc: 'Every TRACES NT XML, RFC 7946 GeoJSON, and land record is stamped with 5-year EUDR retention.',
+    badge: 'Audit-Proof',
+    icon: LockKey,
+    span: 'md:col-span-1',
+    dark: false,
   },
   {
-    icon: Upload,
-    title: 'Bulk CSV & Supplier Magic Links',
-    desc: 'Import hundreds of farmer records at once via CSV/Excel, or collect live GPS coordinates from field teams via mobile magic links.',
+    title: 'EU Buyer Verification Passport',
+    desc: 'Share a live, verifiable compliance link with European importers and customs brokers in one click.',
+    badge: 'Instant Trust',
+    icon: GlobeHemisphereEast,
+    span: 'md:col-span-3',
+    dark: false,
   },
 ];
 
 export default function FeaturesGrid() {
   return (
-    <section className="bg-slate-50 py-16 sm:py-24 border-b border-slate-200">
+    <section id="platform" className="bg-white py-16 sm:py-24 border-b border-[#e5e4de]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl mx-auto text-center mb-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-700 mb-3">
-            Platform Capabilities
+        <div className="max-w-2xl mb-12">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#0f4c3a] mb-2">
+            Platform Architecture
           </p>
-          <h2 className="font-[family-name:var(--font-outfit)] text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-4">
-            One compliance workspace. Farm to EU customs.
+          <h2 className="font-[family-name:var(--font-outfit)] text-2xl sm:text-4xl font-extrabold text-[#0d1411] tracking-tight mb-3">
+            Built for Indian agricultural reality. Engineered for EU customs.
           </h2>
           <p className="text-base text-slate-600">
-            Engineered for Indian coffee, cocoa, soy, timber, and rubber exporters selling
-            into the European Union.
+            Every edge case—from multi-tier mandi aggregators to shade-grown Chikmagalur coffee—is handled natively.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((feature) => {
-            const FeatureIcon = feature.icon;
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {BENTO_FEATURES.map((f, i) => {
+            const Icon = f.icon;
             return (
-              <div
-                key={feature.title}
-                className="bg-white border border-slate-200 rounded-xl p-6 hover:border-slate-300 transition-colors"
+              <motion.div
+                key={f.title}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.4, delay: i * 0.05 }}
+                whileHover={{ y: -4 }}
+                className={`${f.span} rounded-2xl p-6 border transition-shadow ${
+                  f.dark
+                    ? 'bg-[#0d1411] text-white border-white/10 shadow-lg'
+                    : 'bg-[#f7f7f4] text-[#0d1411] border-[#e5e4de] hover:bg-white hover:shadow-md'
+                }`}
               >
-                <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700 mb-4">
-                  <FeatureIcon className="w-5 h-5" />
+                <div className="flex items-center justify-between mb-4">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                      f.dark ? 'bg-emerald-500/15 text-emerald-400' : 'bg-[#eaf2ee] text-[#0f4c3a]'
+                    }`}
+                  >
+                    <Icon size={22} weight="duotone" />
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                      f.dark
+                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/20'
+                        : 'bg-white text-[#0f4c3a] border border-[#e5e4de]'
+                    }`}
+                  >
+                    {f.badge}
+                  </span>
                 </div>
-                <h3 className="font-[family-name:var(--font-outfit)] text-base font-bold text-slate-900 mb-2">
-                  {feature.title}
+                <h3 className="font-[family-name:var(--font-outfit)] text-lg font-extrabold mb-2">
+                  {f.title}
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{feature.desc}</p>
-              </div>
+                <p className={`text-sm leading-relaxed ${f.dark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {f.desc}
+                </p>
+              </motion.div>
             );
           })}
         </div>

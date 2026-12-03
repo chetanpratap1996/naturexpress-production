@@ -28,7 +28,7 @@ export const LANDING_FAQS = [
     a: 'EUDR Article 4 requires operators and traders to retain due diligence records and supporting geolocation evidence for at least 5 years. NatureXpress archives your shipments, DDS XML files, and satellite logs in AES-256 encrypted storage.',
   },
   {
-    q: 'What is included in the Free plan and how does billing work?',
-    a: 'The Free plan includes 3 shipments, up to 50 farmers total, 10 satellite checks, and 3 DDS statements with no credit card required. Paid plans (Pro at ₹4,999/month or ₹47,990/year) accept UPI, cards, and net banking via Razorpay with GST invoices issued on every payment.',
+    q: 'Can I test the platform before subscribing, and how does billing work?',
+    a: 'Yes — you can run a complimentary 5-plot Pre-Purchase Satellite Check on your own farm coordinates with no credit card required. Paid plans are Growth (₹24,999/quarter) and Pro Annual (₹89,000/year), payable via UPI, cards, and net banking through Razorpay with GST invoices issued on every payment.',
   },
 ];

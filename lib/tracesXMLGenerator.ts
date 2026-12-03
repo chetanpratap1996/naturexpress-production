@@ -25,6 +25,14 @@ export interface TracesXMLData {
   buyerAddress?: string;
   buyerCountry?: string;
 
+  // Regulation (EU) 2025/2650 & 2025/1093: Upstream DDS Reference Chaining & Country Tier
+  countryRiskTier?: 'Low' | 'Standard' | 'High';
+  upstreamDdsReferences?: Array<{
+    referenceNumber: string;
+    verificationNumber?: string;
+    netMassKg?: number;
+  }>;
+
   // Farmer geolocation data
   farmers: {
     farmer_name?: string;
@@ -164,9 +172,26 @@ export function generateTracesXML(data: TracesXMLData): string {
   ${buyerSection}
   <RiskAssessment>
     <RiskLevel>${calculateRiskLevel(farmers)}</RiskLevel>
+    <CountryRiskTier>${esc(data.countryRiskTier || 'Low')}</CountryRiskTier>
+    <Article13Simplified>${(data.countryRiskTier || 'Low') === 'Low' ? 'true' : 'false'}</Article13Simplified>
     <AssessmentDate>${now}</AssessmentDate>
-    <MitigationMeasures>Cloud-masked Copernicus Sentinel-2 satellite imagery &amp; polygon verification conducted for all production plots</MitigationMeasures>
-  </RiskAssessment>
+    <MitigationMeasures>Multi-sensor Sentinel-2 + Sentinel-1 SAR radar imagery &amp; polygon verification conducted for all production plots</MitigationMeasures>
+  </RiskAssessment>${
+    data.upstreamDdsReferences && data.upstreamDdsReferences.length > 0
+      ? `
+  <UpstreamDDSReferences>${data.upstreamDdsReferences
+    .map(
+      (u) => `
+    <AssociatedStatement>
+      <ReferenceNumber>${esc(u.referenceNumber)}</ReferenceNumber>${
+        u.verificationNumber ? `<VerificationNumber>${esc(u.verificationNumber)}</VerificationNumber>` : ''
+      }${u.netMassKg ? `<AllocatedMassKg>${u.netMassKg}</AllocatedMassKg>` : ''}
+    </AssociatedStatement>`
+    )
+    .join('')}
+  </UpstreamDDSReferences>`
+      : ''
+  }
 
   <Geolocations>
     <TotalPlots>${farmers.length}</TotalPlots>
@@ -232,7 +257,22 @@ export function generateTracesSOAPEnvelope(data: TracesXMLData): string {
             <eudr:country>${esc(data.originCountry || 'IN')}</eudr:country>
             <eudr:geometryGeojson>${geojsonBase64}</eudr:geometryGeojson>
           </eudr:producers>
-        </eudr:commodities>
+        </eudr:commodities>${
+          data.upstreamDdsReferences && data.upstreamDdsReferences.length > 0
+            ? `
+        <eudr:associatedStatements>${data.upstreamDdsReferences
+          .map(
+            (u) => `
+          <eudr:associatedStatement>
+            <eudr:referenceNumber>${esc(u.referenceNumber)}</eudr:referenceNumber>${
+              u.verificationNumber ? `<eudr:verificationNumber>${esc(u.verificationNumber)}</eudr:verificationNumber>` : ''
+            }
+          </eudr:associatedStatement>`
+          )
+          .join('')}
+        </eudr:associatedStatements>`
+            : ''
+        }
       </eudr:statement>
     </eudr:SubmitDdsRequest>
   </soapenv:Body>
@@ -262,4 +302,46 @@ export function generateTracesFilename(refNumber: string, ext: 'xml' | 'geojson'
   const date = new Date().toISOString().split('T')[0];
   const safeRef = refNumber.replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 20);
   return `EUDR_DDS_${safeRef}_${date}.${ext}`;
+}
+
+/**
+ * Split oversized GeoJSON FeatureCollections to stay strictly under EU TRACES NT's
+ * 25 MB (~1,000,000 coordinate points) payload ceiling.
+ */
+export function chunkGeoJSONForTraces(
+  geojson: ReturnType<typeof generateTracesGeoJSON>,
+  maxBytes = 24 * 1024 * 1024
+): Array<ReturnType<typeof generateTracesGeoJSON>> {
+  const fullJson = JSON.stringify(geojson);
+  const byteLen = typeof Buffer !== 'undefined'
+    ? Buffer.byteLength(fullJson, 'utf-8')
+    : new TextEncoder().encode(fullJson).length;
+
+  if (byteLen <= maxBytes || geojson.features.length <= 1) {
+    return [geojson];
+  }
+
+  const chunks: Array<ReturnType<typeof generateTracesGeoJSON>> = [];
+  let currentFeatures: typeof geojson.features = [];
+  let currentBytes = 128;
+
+  for (const feature of geojson.features) {
+    const featStr = JSON.stringify(feature);
+    const featBytes = typeof Buffer !== 'undefined'
+      ? Buffer.byteLength(featStr, 'utf-8')
+      : new TextEncoder().encode(featStr).length;
+
+    if (currentFeatures.length > 0 && currentBytes + featBytes + 2 > maxBytes) {
+      chunks.push({ type: 'FeatureCollection', features: currentFeatures });
+      currentFeatures = [];
+      currentBytes = 128;
+    }
+    currentFeatures.push(feature);
+    currentBytes += featBytes + 1;
+  }
+
+  if (currentFeatures.length > 0) {
+    chunks.push({ type: 'FeatureCollection', features: currentFeatures });
+  }
+  return chunks;
 }

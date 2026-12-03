@@ -2,6 +2,7 @@
 
 import LegalFooter from '@/components/LegalFooter';
 import LegalHeader from '@/components/LegalHeader';
+import { ArrowRight, Check } from '@phosphor-icons/react';
 
 // ─── Data ──────────────────────────────────────────────────────────────────────
 const STATS = [
@@ -87,7 +88,7 @@ export default function AboutPage() {
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <a href="/signup" style={{ padding: '13px 28px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 12, fontSize: 14, fontWeight: 700, textDecoration: 'none', boxShadow: '0 6px 24px rgba(26,86,219,0.55)', display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'Outfit,sans-serif' }}>
                 Start Free — 3 Shipments Included
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                <ArrowRight size={15} weight="bold" />
               </a>
               <a href="mailto:sales@naturexpress.in?subject=Demo Request" style={{ padding: '13px 24px', background: 'rgba(255,255,255,0.08)', color: '#fff', borderRadius: 12, fontSize: 14, fontWeight: 600, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.22)', fontFamily: 'Inter,sans-serif' }}>
                 Request a Demo
@@ -260,7 +261,7 @@ export default function AboutPage() {
           <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.025) 1.5px, transparent 1.5px)', backgroundSize: '28px 28px', pointerEvents: 'none' }} />
           <div style={{ position: 'relative', maxWidth: 580, margin: '0 auto' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 100, padding: '5px 14px', marginBottom: 20 }}>
-              <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <Check size={12} weight="bold" color="#34d399" />
               <span style={{ fontSize: 11, fontWeight: 700, color: '#34d399', letterSpacing: '0.1em' }}>FREE PLAN AVAILABLE — NO CREDIT CARD</span>
             </div>
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(26px,4vw,44px)', fontWeight: 900, color: '#fff', margin: '0 0 16px', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
@@ -275,7 +276,7 @@ export default function AboutPage() {
                 onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-2px)'; el.style.boxShadow = '0 10px 32px rgba(26,86,219,0.65)'; }}
                 onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 28px rgba(26,86,219,0.55)'; }}>
                 Start Free — 3 Shipments
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                <ArrowRight size={15} weight="bold" />
               </a>
               <a href="mailto:sales@naturexpress.in" style={{ padding: '14px 24px', background: 'rgba(255,255,255,0.08)', color: '#fff', borderRadius: 12, fontSize: 14, fontWeight: 600, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.22)', fontFamily: 'Inter,sans-serif' }}>
                 Talk to Sales

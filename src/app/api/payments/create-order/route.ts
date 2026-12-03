@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 // ── Plan price map (paise — Razorpay uses smallest currency unit) ─────────────
-const PLAN_PRICES: Record<string, { monthly: number; annual: number }> = {
-  Pro:        { monthly: 499900,  annual: 4799000 }, // ₹4,999/mo | ₹47,990/yr
-  Enterprise: { monthly: 0,       annual: 0 },       // custom — handled via email
+const PLAN_PRICES: Record<string, Record<string, number>> = {
+  Growth:     { quarterly: 2499900 }, // ₹24,999/quarter
+  Pro:        { annual: 8900000 },    // ₹89,000/year
+  Enterprise: { annual: 0 },          // custom — handled via sales
 };
 
 export async function POST(req: NextRequest) {
@@ -27,13 +28,13 @@ export async function POST(req: NextRequest) {
 
     // ── Parse body ───────────────────────────────────────────────────────────
     const body = await req.json();
-    const { plan, billing_period } = body as { plan: string; billing_period: 'monthly' | 'annual' };
+    const { plan, billing_period } = body as { plan: string; billing_period: 'quarterly' | 'annual' };
 
-    if (!plan || !billing_period) {
-      return NextResponse.json({ error: 'plan and billing_period are required' }, { status: 400 });
+    if (!plan || (billing_period !== 'quarterly' && billing_period !== 'annual')) {
+      return NextResponse.json({ error: 'Valid plan and billing_period (quarterly | annual) are required' }, { status: 400 });
     }
-    if (!PLAN_PRICES[plan]) {
-      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
+    if (!PLAN_PRICES[plan] || !(billing_period in PLAN_PRICES[plan])) {
+      return NextResponse.json({ error: 'Invalid plan or billing period' }, { status: 400 });
     }
 
     const amount = PLAN_PRICES[plan][billing_period];
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
       user_id:           user.id,
       gateway:           'razorpay',
       gateway_order_id:  rzpOrder.id,
+      gateway_response:  { plan, billing_period, receipt: receiptId },
       status:            'initiated',
       currency:          'INR',
       amount_requested:  amount,

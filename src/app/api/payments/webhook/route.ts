@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { createHmac } from 'crypto';
+import { createHmac, timingSafeEqual } from 'crypto';
 
 // Razorpay sends X-Razorpay-Signature header for webhook verification
 // Secret is set in your Razorpay Dashboard → Settings → Webhooks
@@ -24,19 +24,28 @@ export async function POST(req: NextRequest) {
     .update(rawBody)
     .digest('hex');
 
-  if (expectedSig !== razorpaySignature) {
+  const sigValid =
+    expectedSig.length === razorpaySignature.length &&
+    timingSafeEqual(Buffer.from(expectedSig, 'hex'), Buffer.from(razorpaySignature, 'hex'));
+
+  if (!sigValid) {
     console.error('[webhook] Invalid signature');
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
   // ── Parse event ──────────────────────────────────────────────────────────
-  const event = JSON.parse(rawBody) as {
+  let event: {
     event: string;
     payload: {
       payment?: { entity: Record<string, unknown> };
       order?:   { entity: Record<string, unknown> };
     };
   };
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+  }
 
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -54,24 +63,58 @@ export async function POST(req: NextRequest) {
 
       const orderId = payment.order_id as string;
       const paymentId = payment.id as string;
-      const amountCaptured = payment.amount as number;
+      const amountCaptured = Number(payment.amount ?? 0);
+      const notes = (payment.notes ?? {}) as { plan?: string; billing_period?: string; user_id?: string };
 
-      // Find the payment row by gateway_order_id
       const { data: payRow } = await supabase
         .from('payments')
-        .select('id, user_id, status')
+        .select('id, user_id, status, amount_requested, gateway_response')
         .eq('gateway_order_id', orderId)
         .single();
 
       if (payRow && payRow.status !== 'captured') {
+        const now = new Date().toISOString();
         await supabase.from('payments').update({
           gateway_txn_id:   paymentId,
           gateway_response: payment,
           status:           'captured',
           amount_captured:  amountCaptured,
-          confirmed_at:     new Date().toISOString(),
-          updated_at:       new Date().toISOString(),
+          confirmed_at:     now,
+          updated_at:       now,
         }).eq('id', payRow.id);
+
+        // Also activate user plan in case client closed tab before /api/payments/verify ran
+        const meta = (payRow.gateway_response ?? {}) as { plan?: string; billing_period?: string };
+        const plan = meta.plan || notes.plan;
+        const billingPeriod = meta.billing_period || notes.billing_period || 'monthly';
+        const targetUserId = payRow.user_id || notes.user_id;
+
+        if (plan && targetUserId && amountCaptured >= Number(payRow.amount_requested || 0)) {
+          const ends = new Date();
+          if (billingPeriod === 'annual') ends.setFullYear(ends.getFullYear() + 1);
+          else if (billingPeriod === 'quarterly') ends.setMonth(ends.getMonth() + 3);
+          else ends.setMonth(ends.getMonth() + 1);
+
+          const { error: uErr } = await supabase.from('users').update({
+            plan,
+            billing_period: billingPeriod,
+            plan_started_at: now,
+            plan_ends_at: ends.toISOString(),
+            checks_used_in_period: 0,
+            usage_period_start: now,
+            updated_at: now,
+          }).eq('id', targetUserId);
+
+          if (uErr && uErr.message?.includes('checks_used_in_period')) {
+            await supabase.from('users').update({
+              plan,
+              billing_period: billingPeriod,
+              plan_started_at: now,
+              plan_ends_at: ends.toISOString(),
+              updated_at: now,
+            }).eq('id', targetUserId);
+          }
+        }
       }
       break;
     }

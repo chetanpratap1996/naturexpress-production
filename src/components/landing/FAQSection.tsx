@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { Plus, Minus } from '@phosphor-icons/react';
 import { LANDING_FAQS } from './faqData';
 
 export default function FAQSection() {
@@ -39,7 +39,7 @@ export default function FAQSection() {
                     {item.q}
                   </span>
                   <span className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                    {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    {isOpen ? <Minus size={16} weight="bold" /> : <Plus size={16} weight="bold" />}
                   </span>
                 </button>
                 {isOpen && (

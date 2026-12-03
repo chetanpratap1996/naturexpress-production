@@ -326,3 +326,130 @@ export function parseKMLText(kmlText: string): ParsedSpatialFeature[] {
   }
   return out;
 }
+
+/**
+ * Convert UTM Easting/Northing (meters) to WGS84 [lng, lat] for Indian/Tropical zones (default 43N).
+ */
+export function utmToWgs84(easting: number, northing: number, zone = 43, northernHemisphere = true): [number, number] {
+  const a = 6378137.0;
+  const e = 0.0818191908426215;
+  const k0 = 0.9996;
+  const e1sq = (e * e) / (1 - e * e);
+
+  const x = easting - 500000.0;
+  const y = northernHemisphere ? northing : northing - 10000000.0;
+  const M = y / k0;
+  const mu = M / (a * (1 - (e * e) / 4 - (3 * Math.pow(e, 4)) / 64 - (5 * Math.pow(e, 6)) / 256));
+
+  const e1 = (1 - Math.sqrt(1 - e * e)) / (1 + Math.sqrt(1 - e * e));
+  const phi1 =
+    mu +
+    ((3 * e1) / 2 - (27 * Math.pow(e1, 3)) / 32) * Math.sin(2 * mu) +
+    ((21 * e1 * e1) / 16 - (55 * Math.pow(e1, 4)) / 32) * Math.sin(4 * mu) +
+    ((151 * Math.pow(e1, 3)) / 96) * Math.sin(6 * mu);
+
+  const N1 = a / Math.sqrt(1 - e * e * Math.sin(phi1) * Math.sin(phi1));
+  const T1 = Math.tan(phi1) * Math.tan(phi1);
+  const C1 = e1sq * Math.cos(phi1) * Math.cos(phi1);
+  const R1 = (a * (1 - e * e)) / Math.pow(1 - e * e * Math.sin(phi1) * Math.sin(phi1), 1.5);
+  const D = x / (N1 * k0);
+
+  const latRad =
+    phi1 -
+    ((N1 * Math.tan(phi1)) / R1) *
+      ((D * D) / 2 -
+        ((5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * e1sq) * Math.pow(D, 4)) / 24 +
+        ((61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * e1sq - 3 * C1 * C1) * Math.pow(D, 6)) / 720);
+
+  const lonOrigin = (zone - 1) * 6 - 180 + 3;
+  const lngRad =
+    (D -
+      ((1 + 2 * T1 + C1) * Math.pow(D, 3)) / 6 +
+      ((5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * e1sq + 24 * T1 * T1) * Math.pow(D, 5)) / 120) /
+    Math.cos(phi1);
+
+  return [round6(lonOrigin + (lngRad * 180) / Math.PI), round6((latRad * 180) / Math.PI)];
+}
+
+export interface AutoHealResult {
+  geometry: EUDRGeometry;
+  fixesApplied: string[];
+  areaHa: number;
+  centroid: { lat: number; lng: number };
+}
+
+/**
+ * 1-Click Geometry Auto-Healer:
+ * - Detects & reprojects UTM coordinates (>1000) to WGS84
+ * - Detects & fixes swapped [lat, lng] pairs (e.g. India lat 8..37 vs lng 68..97)
+ * - Untangles self-intersecting bow-tie rings via angular sort around centroid
+ * - Closes open rings, removes duplicate vertices, enforces RFC 7946 CCW & 6-decimal precision
+ */
+export function autoHealGeometry(geom: EUDRGeometry, utmZone = 43): AutoHealResult {
+  const fixesApplied: string[] = [];
+
+  const healCoord = (pt: number[]): [number, number] => {
+    let [x, y] = pt;
+    if (Math.abs(x) > 180 || Math.abs(y) > 90) {
+      fixesApplied.push('Reprojected UTM coordinates to WGS 84 (EPSG:4326)');
+      return utmToWgs84(x, y, utmZone, true);
+    }
+    // Heuristic for India/Tropical Asia: if first coord is 6..38 and second is 68..98, they were swapped [lat, lng]
+    if (x >= 6 && x <= 38 && y >= 68 && y <= 98) {
+      fixesApplied.push('Swapped [lat, lng] to RFC 7946 [lng, lat] order');
+      [x, y] = [y, x];
+    }
+    return [round6(x), round6(y)];
+  };
+
+  if (geom.type === 'Point') {
+    const [lng, lat] = healCoord(geom.coordinates);
+    return {
+      geometry: { type: 'Point', coordinates: [lng, lat] },
+      fixesApplied: Array.from(new Set(fixesApplied)),
+      areaHa: 1.0,
+      centroid: { lat, lng },
+    };
+  }
+
+  const rawRing = geom.type === 'Polygon' ? geom.coordinates[0] : geom.coordinates[0][0];
+  let pts = rawRing.map(healCoord);
+
+  // Check for self-intersection before healing
+  const hasSelfIntersection = (ring: number[][]) => {
+    if (ring.length < 4) return false;
+    for (let i = 0; i < ring.length - 1; i++) {
+      for (let j = i + 2; j < ring.length - 1; j++) {
+        if (i === 0 && j === ring.length - 2) continue;
+        if (segmentsIntersect(ring[i], ring[i + 1], ring[j], ring[j + 1])) return true;
+      }
+    }
+    return false;
+  };
+
+  let normalized = normalizePolygonRing(pts);
+  if (normalized.length !== rawRing.length) {
+    fixesApplied.push('Closed polygon ring & removed duplicate vertices');
+  }
+
+  if (hasSelfIntersection(normalized)) {
+    // Untangle bow-tie by sorting unique vertices by angle around centroid
+    const unique = normalized.slice(0, -1);
+    const cx = unique.reduce((s, p) => s + p[0], 0) / unique.length;
+    const cy = unique.reduce((s, p) => s + p[1], 0) / unique.length;
+    const sorted = [...unique].sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+    normalized = normalizePolygonRing(sorted);
+    fixesApplied.push('Untangled self-intersecting bow-tie polygon');
+  }
+
+  const healedPoly: GeoJSONPolygon = { type: 'Polygon', coordinates: [normalized] };
+  const areaHa = computePolygonAreaHectares(normalized);
+  const centroid = computeCentroid(healedPoly);
+
+  return {
+    geometry: healedPoly,
+    fixesApplied: Array.from(new Set(fixesApplied)),
+    areaHa,
+    centroid,
+  };
+}

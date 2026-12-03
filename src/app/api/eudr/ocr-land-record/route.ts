@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { requireAuth } from '@/lib/apiAuth';
 
 export const dynamic = 'force-dynamic';
 
+const MAX_IMAGE_BASE64_BYTES = 7_500_000; // ~5.5MB raw image
+
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+
     const { imageBase64, mimeType = 'image/jpeg', gpsAreaHa } = (await req.json()) as {
       imageBase64?: string;
       mimeType?: string;
@@ -14,8 +20,11 @@ export async function POST(req: NextRequest) {
     if (!imageBase64) {
       return NextResponse.json({ error: 'imageBase64 is required' }, { status: 400 });
     }
+    if (imageBase64.length > MAX_IMAGE_BASE64_BYTES) {
+      return NextResponse.json({ error: 'Image payload too large (max ~5MB)' }, { status: 413 });
+    }
 
-    const apiKey = process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json({ error: 'GEMINI_API_KEY is not configured' }, { status: 500 });
     }

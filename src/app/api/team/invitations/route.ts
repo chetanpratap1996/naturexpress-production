@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { sendTeamInvitationEmail } from '@/lib/serverEmail';
 
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -52,10 +53,15 @@ export async function POST(req: NextRequest) {
     if (!email || !/\S+@\S+\.\S+/.test(email)) {
       return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
     }
+    const allowedRoles = ['member', 'admin', 'viewer'] as const;
+    const normalizedRole = role ? String(role).toLowerCase() : 'member';
+    if (!allowedRoles.includes(normalizedRole as (typeof allowedRoles)[number])) {
+      return NextResponse.json({ error: 'Invalid role (must be member, admin, or viewer)' }, { status: 400 });
+    }
 
     const { data: userRow } = await ctx.supabase
       .from('users')
-      .select('plan')
+      .select('plan, company_name')
       .eq('id', ctx.user.id)
       .single();
 
@@ -69,7 +75,7 @@ export async function POST(req: NextRequest) {
       .insert({
         invited_by: ctx.user.id,
         email: email.trim().toLowerCase(),
-        role: role || 'member',
+        role: normalizedRole,
         status: 'pending',
         expires_at: expiresAt,
       })
@@ -80,7 +86,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ invitation: data });
+    let emailSent = false;
+    try {
+      const mailRes = await sendTeamInvitationEmail({
+        to: email.trim().toLowerCase(),
+        inviterCompany: userRow.company_name || 'Your team on NatureXpress EUDR',
+        role: role || 'member',
+      });
+      emailSent = Boolean(mailRes.success && !mailRes.simulated);
+    } catch (mailErr) {
+      console.warn('[team/invitations] Email delivery warning:', mailErr);
+    }
+
+    return NextResponse.json({ invitation: data, emailSent });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
@@ -94,6 +112,10 @@ export async function PATCH(req: NextRequest) {
     const { id, status } = (await req.json()) as { id?: string; status?: string };
     if (!id || !status) {
       return NextResponse.json({ error: 'id and status are required' }, { status: 400 });
+    }
+    const allowedStatuses = ['pending', 'accepted', 'revoked'] as const;
+    if (!allowedStatuses.includes(status as (typeof allowedStatuses)[number])) {
+      return NextResponse.json({ error: 'Invalid status (must be pending, accepted, or revoked)' }, { status: 400 });
     }
 
     const { error } = await ctx.supabase

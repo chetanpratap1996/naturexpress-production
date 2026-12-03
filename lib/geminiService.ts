@@ -18,15 +18,11 @@ const GENERATION_CONFIG = {
 // ============================================================================
 
 const getClient = (): GoogleGenerativeAI => {
-  let apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
-
-  if (!apiKey && typeof window !== 'undefined') {
-    apiKey = localStorage.getItem('gemini_api_key') || '';
-  }
+  const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
     throw new Error(
-      'GEMINI_API_KEY not configured. Please add it to your .env.local file or configure it in settings.'
+      'GEMINI_API_KEY not configured. Please add it to your server environment variables.'
     );
   }
 
@@ -485,9 +481,9 @@ export function setGeminiApiKey(apiKey: string): void {
 
 export function getGeminiApiKey(): string | null {
   if (typeof window !== 'undefined') {
-    return localStorage.getItem('gemini_api_key');
+    return null;
   }
-  return process.env.NEXT_PUBLIC_GEMINI_API_KEY || process.env.GEMINI_API_KEY || null;
+  return process.env.GEMINI_API_KEY || null;
 }
 
 // ============================================================================

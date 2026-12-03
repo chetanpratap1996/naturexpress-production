@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { LockKey, RocketLaunch } from '@phosphor-icons/react';
 
 interface Props {
   /** If true, the feature is accessible — render children. */
@@ -15,20 +16,9 @@ interface Props {
   children?: React.ReactNode;
 }
 
-const LockIcon = () => (
-  <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-    <rect x="3" y="11" width="18" height="11" rx="2"/>
-    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-  </svg>
-);
+const LockIcon = () => <LockKey size={22} weight="duotone" />;
 
-const RocketIcon = () => (
-  <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-    <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2"/>
-    <path d="M12 8L9.5 10.5c-.83.83-.83 2.17 0 3l1 1c.83.83 2.17.83 3 0L16 12"/>
-    <path d="M14 3s3 2 5 5c-2 3-5 5-8 6L8 11c1-3 3-6 6-8z"/>
-  </svg>
-);
+const RocketIcon = () => <RocketLaunch size={15} weight="duotone" />;
 
 /**
  * Wraps a feature section. If `allowed` is false, renders a blurred preview

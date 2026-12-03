@@ -3,186 +3,220 @@
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
+import {
+  SquaresFour,
+  ShieldCheck,
+  Package,
+  UploadSimple,
+  MapTrifold,
+  FileText,
+  FolderOpen,
+  Handshake,
+  Warehouse,
+  DeviceMobile,
+  UsersThree,
+  GearSix,
+  RocketLaunch,
+  List,
+  X,
+  CaretRight,
+  MagnifyingGlass,
+} from '@phosphor-icons/react';
 
-// ─── All icons white on dark bg, sized 18px, Heroicon style ──────────────────
 const Icon = {
-  Dashboard: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>,
-  Ship: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20M6 20l1-7h10l1 7M3 9l9-5 9 5M12 4v8" /><path d="M8 13v-2m8 2v-2" /></svg>,
-  Farmer: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="7" r="3" /><path d="M5.5 21v-2a6.5 6.5 0 0 1 13 0v2" /><path d="M17 9l2 1.5M7 9l-2 1.5" /></svg>,
-  Document: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>,
-  Handshake: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>,
-  Team: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
-  Gear: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>,
-  Upload: () => <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>,
-  Rocket: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2" /><path d="M12 8L9.5 10.5c-.83.83-.83 2.17 0 3l1 1c.83.83 2.17.83 3 0L16 12" /><path d="M14 3s3 2 5 5c-2 3-5 5-8 6L8 11c1-3 3-6 6-8z" /><circle cx="11" cy="13" r="1" fill="currentColor" /></svg>,
-  Out: () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>,
-  Menu: () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" /></svg>,
-  X: () => <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>,
-  Chevron: () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>,
+  Dashboard:   () => <SquaresFour size={18} weight="duotone" />,
+  PrePurchase: () => <ShieldCheck size={18} weight="duotone" />,
+  Ship:        () => <Package size={18} weight="duotone" />,
+  Upload:      () => <UploadSimple size={18} weight="duotone" />,
+  Farmer:      () => <MapTrifold size={18} weight="duotone" />,
+  Document:    () => <FileText size={18} weight="duotone" />,
+  Vault:       () => <FolderOpen size={18} weight="duotone" />,
+  Handshake:   () => <Handshake size={18} weight="duotone" />,
+  Warehouse:   () => <Warehouse size={18} weight="duotone" />,
+  Mobile:      () => <DeviceMobile size={18} weight="duotone" />,
+  Team:        () => <UsersThree size={18} weight="duotone" />,
+  Gear:        () => <GearSix size={18} weight="duotone" />,
+  Rocket:      () => <RocketLaunch size={16} weight="duotone" />,
+  Menu:        () => <List size={20} weight="bold" />,
+  X:           () => <X size={20} weight="bold" />,
+  Chevron:     () => <CaretRight size={13} weight="bold" />,
 };
 
-const NAV = [
-  { href: '/dashboard', label: 'Overview', Icon: Icon.Dashboard },
-  { href: '/shipments/list', label: 'Shipments', Icon: Icon.Ship },
-  { href: '/farmers', label: 'Farms & Map', Icon: Icon.Farmer },
-  { href: '/aggregators', label: 'Aggregators & Silos', Icon: Icon.Handshake },
-  { href: '/pre-purchase', label: 'Pre-Purchase Check', Icon: Icon.Upload },
-  { href: '/dds', label: 'EU Filings', Icon: Icon.Document },
-  { href: '/documents', label: 'Document Vault', Icon: Icon.Document },
-  { href: '/suppliers', label: 'Suppliers', Icon: Icon.Handshake },
-  { href: '/team', label: 'Team', Icon: Icon.Team },
-  { href: '/settings', label: 'Settings', Icon: Icon.Gear },
+const NAV_GROUPS: Array<{
+  title: string;
+  items: Array<{ href: string; label: string; Icon: () => React.ReactNode; id?: string }>;
+}> = [
+  {
+    title: 'Workspace',
+    items: [
+      { href: '/dashboard', label: 'Overview', Icon: Icon.Dashboard },
+      { href: '/pre-purchase', label: 'Pre-Purchase', Icon: Icon.PrePurchase },
+      { href: '/shipments/list', label: 'Shipments', Icon: Icon.Ship },
+    ],
+  },
+  {
+    title: 'Traceability',
+    items: [
+      { href: '/shipments/import', label: 'Import Farms', Icon: Icon.Upload, id: 'nx-tour-supplier-btn' },
+      { href: '/farmers', label: 'Farms & Map', Icon: Icon.Farmer },
+      { href: '/field-capture', label: 'Field Capture', Icon: Icon.Mobile },
+    ],
+  },
+  {
+    title: 'Compliance',
+    items: [
+      { href: '/dds', label: 'EU Filings (DDS)', Icon: Icon.Document },
+      { href: '/documents', label: 'Document Vault', Icon: Icon.Vault },
+    ],
+  },
+  {
+    title: 'Network & Admin',
+    items: [
+      { href: '/suppliers', label: 'Suppliers', Icon: Icon.Handshake },
+      { href: '/aggregators', label: 'Aggregators', Icon: Icon.Warehouse },
+      { href: '/team', label: 'Team', Icon: Icon.Team },
+      { href: '/settings', label: 'Settings', Icon: Icon.Gear },
+    ],
+  },
 ];
 
-// Navy blue palette — matches landing page blue brand
+// Botanical Precision & Sovereign Ivory light rail palette
 const S = {
-  bg: '#0f1e3d',   // deep navy
-  hover: '#162548',   // navy hover
-  active: '#1a56db',   // brand blue
-  activeSh: 'rgba(26,86,219,0.35)',
-  border: '#1e3055',
-  text: '#c8d8f5',   // light blue-white
-  muted: '#6b83b0',
-  logo: '#60a5fa',
+  bg: '#ffffff',
+  hover: '#f4f3ee',
+  active: '#eaf2ee',
+  activeText: '#0f4c3a',
+  border: '#e5e4de',
+  text: '#37413b',
+  muted: '#7a827c',
+  primary: '#0f4c3a',
 };
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useApp();
+  const { user } = useApp();
   const [open, setOpen] = useState(false);
 
   if (!user) return null;
 
   const active = (href: string) => href === '/dashboard' ? pathname === href : pathname.startsWith(href);
 
-  const planChip: Record<string, [string, string]> = {
-    Free: ['#1e3a5f', '#93c5fd'],
-    Basic: ['#1e3a5f', '#60a5fa'],
-    Pro: ['#3b0764', '#d8b4fe'],
-    Enterprise: ['#78350f', '#fcd34d'],
-  };
-  const [chipBg, chipText] = planChip[user.plan] ?? planChip.Free;
-
   const Sidebar = () => (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
 
-      {/* ── Logo area ──── */}
-      <div style={{ padding: '20px 16px 16px', borderBottom: `1px solid ${S.border}` }}>
-        {/* Actual logo image */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <img
-            src="/images/naturexpress-eudr-logo.png"
-            alt="NatureXpress EUDR"
-            width={148}
-            height={36}
-            style={{ height: 36, width: 'auto', objectFit: 'contain', display: 'block' }}
-            onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-          />
+      {/* ── Logo + Quick Jump ──── */}
+      <div style={{ flexShrink: 0, padding: '16px 14px 12px', borderBottom: `1px solid ${S.border}` }}>
+        <div
+          onClick={() => { router.push('/dashboard'); setOpen(false); }}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, cursor: 'pointer' }}
+        >
+          <div style={{
+            width: 34, height: 34, borderRadius: 9,
+            background: '#f4f3ee',
+            border: `1px solid ${S.border}`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: 4, flexShrink: 0,
+          }}>
+            <img src="/naturexpress_icon.png" alt="NatureXpress" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          </div>
+          <div style={{ lineHeight: 1.15 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 14, fontWeight: 800, color: '#141815', letterSpacing: '-0.02em' }}>NatureXpress</span>
+              <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 5px', borderRadius: 4, background: S.active, color: S.primary, letterSpacing: '0.04em' }}>EUDR</span>
+            </div>
+            <span style={{ fontSize: 10, color: S.muted }}>Compliance Cloud</span>
+          </div>
         </div>
 
-        {/* User chip */}
-        <div style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 10, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 8, transition: 'all 0.2s', cursor: 'pointer' }}
-          onMouseEnter={e => { e.currentTarget.style.background = '#1e3055'; e.currentTarget.style.borderColor = '#2a4a8a'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = S.hover; e.currentTarget.style.borderColor = S.border; }}>
-          <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'linear-gradient(135deg, #1a56db, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
-            {(user.companyName || user.email || 'U').charAt(0).toUpperCase()}
-          </div>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <p style={{ fontSize: 11, fontWeight: 600, color: '#e2ebff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 90 }}>
-              {user.companyName || user.email}
-            </p>
-            <span style={{ fontSize: 9, fontWeight: 700, background: chipBg, color: chipText, padding: '2px 6px', borderRadius: 5, lineHeight: 1, letterSpacing: '0.02em' }}>
-              {user.plan}
-            </span>
-          </div>
+        <div
+          onClick={() => window.dispatchEvent(new Event('nx:open-palette'))}
+          style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 9, padding: '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', color: S.muted, fontSize: 12, transition: 'border-color 0.15s' }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = '#c8d6ce'; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = S.border; }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <MagnifyingGlass size={13} weight="bold" color={S.muted} />
+            Quick Jump…
+          </span>
+          <span style={{ fontSize: 10, fontWeight: 700, background: '#ffffff', border: `1px solid ${S.border}`, color: S.text, padding: '2px 6px', borderRadius: 5 }}>Ctrl+K</span>
         </div>
       </div>
 
       {/* ── Nav ──────────── */}
-      <nav style={{ flex: 1, overflowY: 'auto', padding: '16px 12px' }}>
-        {NAV.map(({ href, label, Icon: NavIcon }) => {
-          const isActive = active(href);
-          return (
-            <button key={href}
-              onClick={() => { router.push(href); setOpen(false); }}
-              style={{
-                width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                padding: '9px 11px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                marginBottom: 2, textAlign: 'left', transition: 'all 0.13s',
-                background: isActive ? S.active : 'transparent',
-                color: isActive ? '#ffffff' : S.text,
-                fontWeight: isActive ? 600 : 400, fontSize: 13,
-                boxShadow: isActive ? `0 2px 12px ${S.activeSh}` : 'none',
-              }}
-              onMouseEnter={e => { if (!isActive) { const el = e.currentTarget; el.style.background = S.hover; el.style.color = '#e2ebff'; } }}
-              onMouseLeave={e => { if (!isActive) { const el = e.currentTarget; el.style.background = 'transparent'; el.style.color = S.text; } }}
-            >
-              {/* Icon always visible — white on dark */}
-              <span style={{ flexShrink: 0, opacity: isActive ? 1 : 0.85, color: isActive ? '#ffffff' : '#a8c0e8' }}>
-                <NavIcon />
-              </span>
-              <span style={{ flex: 1 }}>{label}</span>
-              {isActive && <span style={{ opacity: 0.7 }}><Icon.Chevron /></span>}
-            </button>
-          );
-        })}
-
-        {/* Primary Upload CTA */}
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${S.border}` }}>
-          <button
-            id="nx-tour-supplier-btn"
-            onClick={() => { router.push('/farmers/upload'); setOpen(false); }}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', borderRadius: 8, border: `1px solid ${S.border}`, background: 'rgba(59,130,246,0.1)', color: '#93c5fd', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.13s' }}
-            onMouseEnter={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.2)'; el.style.color = '#fff'; }}
-            onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'rgba(59,130,246,0.1)'; el.style.color = '#93c5fd'; }}
-          >
-            <span style={{ color: '#60a5fa' }}><Icon.Upload /></span>
-            Import Farms
-          </button>
-        </div>
+      <nav style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '10px 10px 18px' }}>
+        {NAV_GROUPS.map((group, gi) => (
+          <div key={group.title} style={{ marginTop: gi === 0 ? 0 : 12, paddingTop: gi === 0 ? 0 : 10, borderTop: gi === 0 ? 'none' : `1px solid ${S.hover}` }}>
+            <p style={{ margin: '0 0 4px 10px', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: S.muted }}>
+              {group.title}
+            </p>
+            {group.items.map(({ href, label, Icon: NavIcon, id }) => {
+              const isActive = active(href);
+              return (
+                <button key={href}
+                  id={id}
+                  onClick={() => { router.push(href); setOpen(false); }}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '7px 10px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                    borderLeft: isActive ? `3px solid ${S.primary}` : '3px solid transparent',
+                    marginBottom: 2, textAlign: 'left', transition: 'all 0.13s',
+                    background: isActive ? S.active : 'transparent',
+                    color: isActive ? S.activeText : S.text,
+                    fontWeight: isActive ? 700 : 500, fontSize: 13,
+                  }}
+                  onMouseEnter={e => { if (!isActive) { const el = e.currentTarget; el.style.background = S.hover; el.style.color = '#141815'; } }}
+                  onMouseLeave={e => { if (!isActive) { const el = e.currentTarget; el.style.background = 'transparent'; el.style.color = S.text; } }}
+                >
+                  <span style={{ flexShrink: 0, color: isActive ? S.primary : '#5c635e' }}>
+                    <NavIcon />
+                  </span>
+                  <span style={{ flex: 1 }}>{label}</span>
+                  {isActive && <span style={{ color: S.primary }}><Icon.Chevron /></span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      {/* ── Bottom ─────── */}
-      <div style={{ padding: '16px 12px', borderTop: `1px solid ${S.border}` }}>
-        {user.plan === 'Free' && (
+      {/* ── Upgrade CTA (Free plan only) ─────── */}
+      {user.plan === 'Free' && (
+        <div style={{ flexShrink: 0, padding: '10px 12px calc(10px + env(safe-area-inset-bottom, 0px))', borderTop: `1px solid ${S.border}` }}>
           <button
             onClick={() => { router.push('/plans'); setOpen(false); }}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px', borderRadius: 8, border: 'none', background: 'linear-gradient(135deg, #1a56db, #3b82f6)', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', marginBottom: 6, boxShadow: '0 2px 10px rgba(26,86,219,0.35)' }}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 12px', borderRadius: 8, border: 'none', background: S.primary, color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
           >
             <Icon.Rocket /> Upgrade plan
           </button>
-        )}
-        <button
-          onClick={() => { logout(); setOpen(false); }}
-          style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 11px', borderRadius: 8, border: 'none', background: 'transparent', color: S.muted, fontSize: 12, cursor: 'pointer', transition: 'all 0.13s' }}
-          onMouseEnter={e => { const el = e.currentTarget; el.style.background = 'rgba(239,68,68,0.1)'; el.style.color = '#fca5a5'; }}
-          onMouseLeave={e => { const el = e.currentTarget; el.style.background = 'transparent'; el.style.color = S.muted; }}
-        >
-          <Icon.Out /> Sign out
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 
   return (
     <>
       {/* Desktop */}
-      <aside style={{ position: 'fixed', top: 0, left: 0, height: '100vh', width: 220, background: S.bg, zIndex: 30, borderRight: `1px solid ${S.border}`, boxShadow: '2px 0 20px rgba(0,0,0,0.2)' }} className="nx-desk">
+      <aside style={{ position: 'fixed', top: 0, left: 0, height: '100dvh', width: 220, background: S.bg, zIndex: 30, borderRight: `1px solid ${S.border}` }} className="nx-desk">
         <Sidebar />
       </aside>
 
       {/* Mobile topbar */}
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 56, background: S.bg, borderBottom: `1px solid ${S.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', zIndex: 40 }} className="nx-mob-bar">
-        <img src="/images/naturexpress-eudr-logo.png" alt="NatureXpress" width={130} height={32} style={{ height: 32, width: 'auto', objectFit: 'contain', display: 'block' }} />
-        <button id="nx-hamburger" onClick={() => setOpen(o => !o)} style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 8, color: '#a8c0e8', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ width: 28, height: 28, borderRadius: 8, background: '#f4f3ee', border: `1px solid ${S.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 3 }}>
+            <img src="/naturexpress_icon.png" alt="NatureXpress" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          </div>
+          <span style={{ fontSize: 14, fontWeight: 800, color: '#141815', letterSpacing: '-0.02em' }}>NatureXpress</span>
+        </div>
+        <button id="nx-hamburger" onClick={() => setOpen(o => !o)} style={{ background: S.hover, border: `1px solid ${S.border}`, borderRadius: 8, color: S.text, cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}>
           {open ? <Icon.X /> : <Icon.Menu />}
         </button>
       </div>
 
       {open && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 30 }} onClick={() => setOpen(false)} className="nx-overlay" />}
 
-      <aside style={{ position: 'fixed', top: 0, left: 0, height: '100vh', width: 240, background: S.bg, zIndex: 40, borderRight: `1px solid ${S.border}`, transform: open ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform 0.2s ease', boxShadow: '4px 0 24px rgba(0,0,0,0.3)' }} className="nx-drawer">
+      <aside style={{ position: 'fixed', top: 0, left: 0, height: '100dvh', width: 240, background: S.bg, zIndex: 40, borderRight: `1px solid ${S.border}`, transform: open ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform 0.2s ease', boxShadow: '4px 0 24px rgba(0,0,0,0.3)' }} className="nx-drawer">
         <Sidebar />
       </aside>
 

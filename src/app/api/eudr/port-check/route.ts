@@ -1,21 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireAuth } from '@/lib/apiAuth';
 import { runPortBlockSimulation } from '@/lib/eudrVerificationEngine';
 import { inferHsCodeFromProduct } from '@/lib/eudrCatalog';
 
 export const dynamic = 'force-dynamic';
 
-function getSupabaseAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new Error('Supabase configuration missing');
-  }
-  return createClient(url, key);
-}
-
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const { user, supabase } = auth;
+
     const body = await req.json();
     const { shipmentId, hsCode, netMassKg, originCountry } = body as {
       shipmentId?: string;
@@ -28,12 +23,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'shipmentId is required' }, { status: 400 });
     }
 
-    const supabase = getSupabaseAdmin();
-
     const { data: shipment, error: shipErr } = await supabase
       .from('shipments')
-      .select('id,product_type,total_weight_kg,net_weight_kg,origin_country')
+      .select('id,user_id,product_type,total_weight_kg,net_weight_kg,origin_country')
       .eq('id', shipmentId)
+      .eq('user_id', user.id)
       .single();
 
     if (shipErr || !shipment) {

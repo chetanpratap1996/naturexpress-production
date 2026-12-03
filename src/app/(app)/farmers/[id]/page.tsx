@@ -5,6 +5,18 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
+import { parseGeoJSONText, parseKMLText } from '@/lib/geojsonUtils';
+import KisanLedgerPanel from '@/components/KisanLedgerPanel';
+import {
+  CaretLeft,
+  CaretRight,
+  Check,
+  X,
+  Broadcast,
+  MapPin,
+  ArrowsClockwise,
+  Package,
+} from '@phosphor-icons/react';
 
 interface FarmerDetail {
   id: string;
@@ -51,7 +63,7 @@ interface LinkedShipment {
 const FarmerMap = dynamic(
   () => import('@/components/FarmerMap').catch(() => {
     const Fallback = ({ height }: { height: number }) => (
-      <div style={{ height, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ height, background: '#f7f7f4', borderRadius: 12, border: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Map component loading…</p>
       </div>
     );
@@ -60,9 +72,9 @@ const FarmerMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div style={{ height: 320, background: '#f0f4ff', borderRadius: 12, border: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ height: 320, background: '#f7f7f4', borderRadius: 12, border: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ width: 32, height: 32, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 10px' }} />
+          <div style={{ width: 32, height: 32, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite', margin: '0 auto 10px' }} />
           <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Loading map…</p>
         </div>
       </div>
@@ -70,30 +82,32 @@ const FarmerMap = dynamic(
   }
 );
 
-// ─── SVG icons ────────────────────────────────────────────────────────────────
-const IcoBack    = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>;
-const IcoCheck   = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>;
-const IcoX       = () => <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
-const IcoSat     = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg>;
-const IcoPin     = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>;
-const IcoRefresh = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>;
-const IcoShip    = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
+const IcoBack    = () => <CaretLeft size={16} weight="bold" />;
+const IcoCheck   = () => <Check size={13} weight="bold" />;
+const IcoX       = () => <X size={13} weight="bold" />;
+const IcoSat     = () => <Broadcast size={14} weight="duotone" />;
+const IcoPin     = () => <MapPin size={14} weight="duotone" />;
+const IcoRefresh = () => <ArrowsClockwise size={14} weight="bold" />;
+const IcoShip    = () => <Package size={14} weight="duotone" />;
 
 // ─── Status palette ───────────────────────────────────────────────────────────
 const SAT_CFG: Record<string, { bg: string; text: string; dot: string; border: string; label: string }> = {
   compliant: { bg: '#dcfce7', text: '#15803d', dot: '#22c55e', border: '#bbf7d0', label: 'Compliant' },
   risk:      { bg: '#ffedd5', text: '#c2410c', dot: '#f97316', border: '#fde68a', label: 'At Risk'   },
   failed:    { bg: '#fee2e2', text: '#b91c1c', dot: '#ef4444', border: '#fecaca', label: 'Failed'    },
-  pending:   { bg: '#dbeafe', text: '#1d4ed8', dot: '#60a5fa', border: '#bfdbfe', label: 'Pending'   },
+  pending:   { bg: '#dbeafe', text: '#1d4ed8', dot: '#60a5fa', border: '#cce0d6', label: 'Pending'   },
 };
 
 // ─── Risk score computation ───────────────────────────────────────────────────
 function computeRiskScore(f: FarmerDetail): { score: number; factors: { label: string; points: number; pass: boolean; desc: string }[] } {
+  const needsPoly = Number(f.land_area_hectares || 0) > 4;
+  const hasPoly = Boolean(f.geometry_geojson && (f.geometry_geojson.type === 'Polygon' || f.geometry_geojson.type === 'MultiPolygon'));
   const factors = [
-    { label: 'GPS Recorded',           points: 20, pass: !!(f.gps_latitude && f.gps_longitude),        desc: 'Farm GPS coordinates recorded in the system' },
-    { label: 'GPS Verified',           points: 15, pass: !!f.gps_verified,                             desc: 'GPS coordinates manually verified on-ground' },
-    { label: 'Satellite Check Done',   points: 20, pass: f.satellite_status !== 'pending',              desc: 'Sentinel-2 satellite analysis has been run' },
-    { label: 'No Deforestation',       points: 30, pass: !f.deforestation_detected,                    desc: 'No forest cover loss detected after Dec 31, 2020' },
+    { label: 'GPS Recorded',           points: 15, pass: !!(f.gps_latitude && f.gps_longitude),        desc: 'Farm GPS coordinates recorded in the system' },
+    { label: 'GPS Verified',           points: 10, pass: !!f.gps_verified,                             desc: 'GPS coordinates manually verified on-ground' },
+    { label: 'Article 9 Geometry',     points: 20, pass: !needsPoly || hasPoly,                        desc: needsPoly ? 'Plot >4 ha requires GeoJSON Polygon boundary' : 'Point coordinates valid for plots ≤4 ha' },
+    { label: 'Satellite Check Done',   points: 15, pass: f.satellite_status !== 'pending',              desc: 'Sentinel-2 satellite analysis has been run' },
+    { label: 'No Deforestation',       points: 25, pass: !f.deforestation_detected,                    desc: 'No forest cover loss detected after Dec 31, 2020' },
     { label: 'Compliant Status',       points: 10, pass: f.satellite_status === 'compliant',            desc: 'Satellite check returned compliant result' },
     { label: 'Certification Present',  points: 5,  pass: !!(f.certification && f.certification.trim()), desc: 'Farmer holds a relevant crop certification' },
   ];
@@ -113,6 +127,11 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
   const [running,  setRunning]  = useState(false);
   const [satMsg,   setSatMsg]   = useState<string | null>(null);
   const [drawMode, setDrawMode] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({
+    farmer_id: '', phone: '', survey_number: '', village: '', district: '', certification: '',
+  });
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
@@ -182,17 +201,17 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
   }
 
   if (loading || fetching) return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 36, height: 36, border: '3px solid #c7d7fd', borderTopColor: '#1a56db', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/>
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 
   if (error || !farmer) return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', padding: 32, fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', padding: 32, fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ maxWidth: 640, margin: '0 auto', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 14, padding: '16px 20px', fontSize: 14, color: '#b91c1c', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>{error ?? 'Farmer not found'}</span>
-        <button onClick={() => router.push('/farmers')} style={{ fontSize: 13, color: '#1a56db', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to farmers</button>
+        <button onClick={() => router.push('/farmers')} style={{ fontSize: 13, color: '#0f4c3a', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to farmers</button>
       </div>
     </div>
   );
@@ -203,7 +222,7 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
   const riskBg    = riskScore >= 80 ? '#f0fdf4' : riskScore >= 50 ? '#fff7ed' : '#fef2f2';
   const riskLabel = riskScore >= 80 ? 'Low Risk' : riskScore >= 50 ? 'Medium Risk' : 'High Risk';
 
-  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
+  const C: React.CSSProperties = { background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
 
   // Map expects an array of farmers with required fields
   const mapFarmers = [{
@@ -245,17 +264,97 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
     } else {
       setFarmer(prev => prev ? { ...prev, geometry_geojson: poly, geometry_type: 'Polygon', gps_latitude: centroid.lat, gps_longitude: centroid.lng, land_area_hectares: areaHa > 0 ? areaHa : prev.land_area_hectares, gps_verified: true } : prev);
       setDrawMode(false);
-      setSatMsg('Farm polygon saved! Re-running satellite check is recommended.');
+      setSatMsg('Farm polygon saved — running satellite verification & compliance update automatically.');
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!session?.access_token) return;
+        fetch('/api/satellite/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ farmerIds: [farmer.id] }),
+        }).catch(() => {});
+      });
     }
+  }
+
+  function openEditModal() {
+    if (!farmer) return;
+    setEditForm({
+      farmer_id: farmer.farmer_id ?? '',
+      phone: farmer.phone ?? '',
+      survey_number: farmer.survey_number ?? '',
+      village: farmer.village ?? '',
+      district: farmer.district ?? '',
+      certification: farmer.certification ?? '',
+    });
+    setEditOpen(true);
+  }
+
+  async function saveFarmerEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!farmer) return;
+    setSavingEdit(true);
+    const { error: upErr } = await supabase
+      .from('shipment_farmers')
+      .update({
+        farmer_id: editForm.farmer_id.trim() || null,
+        phone: editForm.phone.trim() || null,
+        survey_number: editForm.survey_number.trim() || null,
+        village: editForm.village.trim() || null,
+        district: editForm.district.trim() || null,
+        certification: editForm.certification.trim() || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', farmer.id);
+    setSavingEdit(false);
+    if (upErr) {
+      setSatMsg(`Save failed: ${upErr.message}`);
+    } else {
+      setFarmer(prev => prev ? { ...prev, ...editForm } : prev);
+      setEditOpen(false);
+      setSatMsg('Plot details updated.');
+      if (farmer.shipment_id) {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (!session?.access_token) return;
+          fetch(`/api/shipments/${farmer.shipment_id}/autopilot`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }).catch(() => {});
+        });
+      }
+    }
+  }
+
+  function handleBoundaryUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const text = String(reader.result || '').trim();
+        const feats = text.startsWith('<') ? parseKMLText(text) : parseGeoJSONText(text);
+        const polyFeat = feats.find(f => f.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon'));
+        if (!polyFeat || polyFeat.geometry.type !== 'Polygon') {
+          setSatMsg('No Polygon geometry found in uploaded file.');
+          return;
+        }
+        await handleSavePolygon(polyFeat.geometry, { lat: polyFeat.lat, lng: polyFeat.lng }, polyFeat.areaHa);
+      } catch {
+        setSatMsg('Failed to parse GeoJSON/KML file.');
+      }
+    };
+    reader.readAsText(file);
   }
 
   const locationStr = [farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ') || '—';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
 
       {/* ── Top bar ───────────────────────────────────────────────────────── */}
-      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e4eaf4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+      <header style={{ minHeight: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '10px 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={() => router.push('/farmers')}
             style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px', borderRadius: 8 }}
@@ -263,19 +362,29 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
             onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}>
             <IcoBack /> Farmers
           </button>
-          <svg width="5" height="5" viewBox="0 0 5 5" fill="#cbd5e1"><circle cx="2.5" cy="2.5" r="2.5"/></svg>
+          <CaretRight size={12} weight="bold" color="#cbd5e1" />
           <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>{farmer.farmer_name}</h1>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px', borderRadius: 100, background: satCfg.bg, border: `1px solid ${satCfg.border}`, fontSize: 11, fontWeight: 700, color: satCfg.text }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: satCfg.dot }}/>
             {satCfg.label}
           </span>
         </div>
-        <button onClick={runSatelliteCheck} disabled={running}
-          style={{ display: 'flex', alignItems: 'center', gap: 7, background: running ? '#94a3b8' : 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: running ? 'wait' : 'pointer', boxShadow: running ? 'none' : '0 2px 8px rgba(26,86,219,0.22)', fontFamily: 'inherit', transition: 'all 0.15s' }}>
-          {running
-            ? <><div style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/> Running…</>
-            : <><IcoSat /> Run Satellite Check</>}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <button onClick={openEditModal}
+            style={{ background: '#fff', color: '#334155', border: '1px solid #cbd5e1', borderRadius: 9, padding: '8px 13px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Edit Details
+          </button>
+          <label style={{ background: '#eaf2ee', color: '#1d4ed8', border: '1px solid #cce0d6', borderRadius: 9, padding: '8px 13px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Upload GeoJSON/KML
+            <input type="file" accept=".geojson,.json,.kml" onChange={handleBoundaryUpload} style={{ display: 'none' }} />
+          </label>
+          <button onClick={runSatelliteCheck} disabled={running}
+            style={{ display: 'flex', alignItems: 'center', gap: 7, background: running ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: running ? 'wait' : 'pointer', boxShadow: running ? 'none' : '0 2px 8px rgba(26,86,219,0.22)', fontFamily: 'inherit', transition: 'all 0.15s' }}>
+            {running
+              ? <><div style={{ width: 14, height: 14, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/> Running…</>
+              : <><IcoSat /> Run Satellite Check</>}
+          </button>
+        </div>
       </header>
 
       <div id="nx-fd-pad" style={{ maxWidth: 1200, margin: '0 auto', padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -283,12 +392,12 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
         {/* ── Hero strip ────────────────────────────────────────────────────── */}
         <div id="nx-fd-hero" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
           {[
-            { label: 'Land Area',     val: `${Number(farmer.land_area_hectares).toFixed(2)} ha`,                              color: '#1a56db', bg: '#eff6ff' },
+            { label: 'Land Area',     val: `${Number(farmer.land_area_hectares).toFixed(2)} ha`,                              color: '#0f4c3a', bg: '#eaf2ee' },
             { label: 'GPS Location',  val: `${Number(farmer.gps_latitude).toFixed(4)}, ${Number(farmer.gps_longitude).toFixed(4)}`, color: '#7c3aed', bg: '#f5f3ff' },
             { label: 'Deforestation', val: farmer.deforestation_detected ? 'Detected' : 'None Detected',                     color: farmer.deforestation_detected ? '#b91c1c' : '#15803d', bg: farmer.deforestation_detected ? '#fef2f2' : '#f0fdf4' },
             { label: 'Risk Score',    val: `${riskScore}/100 — ${riskLabel}`,                                                 color: riskColor, bg: riskBg },
           ].map(h => (
-            <div key={h.label} style={{ background: '#fff', border: '1px solid #e4eaf4', borderRadius: 14, padding: '14px 18px' }}>
+            <div key={h.label} style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, padding: '14px 18px' }}>
               <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 6px' }}>{h.label}</p>
               <p style={{ fontSize: 15, fontWeight: 700, color: h.color, margin: 0, lineHeight: 1.3 }}>{h.val}</p>
             </div>
@@ -317,14 +426,14 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
 
             {/* Map */}
             <div style={{ ...C, overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ color: '#1a56db' }}><IcoPin /></div>
+                  <div style={{ color: '#0f4c3a' }}><IcoPin /></div>
                   <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farm Plot Location</p>
                   <span style={{ fontSize: 11, color: '#64748b', marginLeft: 4 }}>{locationStr}</span>
                 </div>
                 <button type="button" onClick={() => setDrawMode(d => !d)}
-                  style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #bfdbfe', background: drawMode ? '#1a56db' : '#eff6ff', color: drawMode ? '#fff' : '#1a56db', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                  style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #cce0d6', background: drawMode ? '#0f4c3a' : '#eaf2ee', color: drawMode ? '#fff' : '#0f4c3a', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                   {drawMode ? 'View Map' : hasPolygon ? 'Edit Polygon' : '+ Draw Polygon'}
                 </button>
               </div>
@@ -350,13 +459,13 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
 
             {/* Satellite section */}
             <div style={{ ...C, overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ color: '#1a56db' }}><IcoSat /></div>
+                  <div style={{ color: '#0f4c3a' }}><IcoSat /></div>
                   <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Satellite Verification</p>
                 </div>
                 <button onClick={runSatelliteCheck} disabled={running}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', background: running ? '#f1f5f9' : '#eff6ff', border: `1px solid ${running ? '#e2e8f0' : '#bfdbfe'}`, borderRadius: 8, fontSize: 12, fontWeight: 700, color: running ? '#94a3b8' : '#1a56db', cursor: running ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', background: running ? '#f1f5f9' : '#eaf2ee', border: `1px solid ${running ? '#e2e8f0' : '#cce0d6'}`, borderRadius: 8, fontSize: 12, fontWeight: 700, color: running ? '#94a3b8' : '#0f4c3a', cursor: running ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
                   <IcoRefresh />{running ? 'Running…' : 'Re-run Check'}
                 </button>
               </div>
@@ -379,7 +488,7 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
                       <span style={{ fontSize: 15, fontWeight: 700, color: satCfg.text }}>{satCfg.label}</span>
                     </div>
                   </div>
-                  <div style={{ flex: '1 1 200px', padding: '14px 16px', background: '#f8fafc', border: '1px solid #e4eaf4', borderRadius: 12 }}>
+                  <div style={{ flex: '1 1 200px', padding: '14px 16px', background: '#f8fafc', border: '1px solid #e5e4de', borderRadius: 12 }}>
                     <p style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 6px' }}>Last Checked</p>
                     <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', margin: 0 }}>
                       {farmer.satellite_checked_at
@@ -397,7 +506,7 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
                 <p style={{ fontSize: 11, color: '#94a3b8', margin: 0, lineHeight: 1.5 }}>
                   Satellite data source: <strong style={{ color: '#64748b' }}>Sentinel-2</strong>
                   {' · '}EUDR cutoff date: <strong style={{ color: '#64748b' }}>December 31, 2020</strong>
-                  {' · '}Realtime updates via Supabase subscriptions
+                  {farmer.satellite_checked_at ? `Last checked: ${new Date(farmer.satellite_checked_at).toLocaleDateString('en-IN')}` : 'Pending initial satellite check'}
                 </p>
                 {farmer.satellite_status === 'pending' && (
                   <div style={{ padding: '10px 14px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, fontSize: 12, color: '#92400e', lineHeight: 1.6 }}>
@@ -410,7 +519,7 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
 
             {/* Farmer details card */}
             <div style={{ ...C, overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff' }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f7f7f4' }}>
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Farmer Details</p>
               </div>
               <div id="nx-fd-details" style={{ padding: '16px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
@@ -452,7 +561,7 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
 
             {/* Deforestation risk score panel */}
             <div style={{ ...C, overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff' }}>
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid #f7f7f4' }}>
                 <p style={{ margin: '0 0 2px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Compliance Risk Score</p>
                 <p style={{ margin: 0, fontSize: 11, color: '#64748b' }}>Based on 6 EUDR compliance factors</p>
               </div>
@@ -495,8 +604,8 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
             {/* Linked shipment card */}
             {shipment && (
               <div style={{ ...C, overflow: 'hidden' }}>
-                <div style={{ padding: '14px 18px', borderBottom: '1px solid #f0f4ff', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ color: '#1a56db' }}><IcoShip /></div>
+                <div style={{ padding: '14px 18px', borderBottom: '1px solid #f7f7f4', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ color: '#0f4c3a' }}><IcoShip /></div>
                   <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Linked Shipment</p>
                 </div>
                 <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -518,7 +627,7 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
                     ))}
                   </div>
                   <button onClick={() => router.push(`/shipments/${shipment.id}`)}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(26,86,219,0.3)', marginTop: 4 }}>
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(26,86,219,0.3)', marginTop: 4 }}>
                     <IcoShip /> View Full Shipment →
                   </button>
                 </div>
@@ -544,9 +653,46 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
             </div>
           </div>
         </div>
+
+        {/* Kisan Digital Passport, Bankable Income Dossier & Farm Khata */}
+        <div style={{ marginTop: 20 }}>
+          <KisanLedgerPanel farmerId={farmer.id} />
+        </div>
       </div>
 
       {/* ── Enterprise responsive CSS — 5 breakpoints ──────────────────────── */}
+      {editOpen && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <form onSubmit={saveFarmerEdit} style={{ background: '#fff', borderRadius: 16, padding: 24, maxWidth: 460, width: '100%', boxShadow: '0 20px 50px rgba(15,23,42,0.25)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>Edit Plot Details</h2>
+              <button type="button" onClick={() => setEditOpen(false)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}>×</button>
+            </div>
+            {[
+              { key: 'farmer_id', label: 'Farmer ID' },
+              { key: 'phone', label: 'Phone' },
+              { key: 'survey_number', label: 'Survey / Plot No.' },
+              { key: 'village', label: 'Village' },
+              { key: 'district', label: 'District' },
+              { key: 'certification', label: 'Certification' },
+            ].map(f => (
+              <div key={f.key}>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 4 }}>{f.label}</label>
+                <input
+                  value={editForm[f.key as keyof typeof editForm]}
+                  onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))}
+                  style={{ width: '100%', padding: '8px 10px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13 }}
+                />
+              </div>
+            ))}
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+              <button type="button" onClick={() => setEditOpen(false)} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+              <button type="submit" disabled={savingEdit} style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: '#0f4c3a', color: '#fff', fontSize: 13, fontWeight: 700, cursor: savingEdit ? 'wait' : 'pointer' }}>{savingEdit ? 'Saving…' : 'Save Changes'}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
       <style>{`
         @keyframes nx-spin { to { transform: rotate(360deg); } }
         @keyframes nx-ping { 75%,100% { transform: scale(2.2); opacity: 0; } }

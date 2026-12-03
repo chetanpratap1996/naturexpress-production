@@ -1,22 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireAuth } from '@/lib/apiAuth';
+import {
+  injectWSSecurityIntoSoapEnvelope,
+  parseTracesSoapResponse,
+} from '@/lib/tracesSoapClient';
+import { sealAuditBundleInDb } from '@/lib/auditLocker';
 
 export const dynamic = 'force-dynamic';
 
-function getSupabaseAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error('Supabase configuration missing');
-  return createClient(url, key);
-}
-
 /**
  * Direct EU TRACES NT EUDR Operator API bridge (Acceptance / Production).
- * Requires EU-established Operator credentials (TRACES_USERNAME + TRACES_WEB_SERVICE_KEY).
+ * Uses OASIS WS-Security UsernameToken + PasswordDigest inside SOAP 1.1 Header.
  * Non-EU Indian exporters without an EU entity use the Buyer Handoff Passport instead.
  */
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const { user, supabase } = auth;
+
     const { ddsId, environment = 'acceptance' } = (await req.json()) as {
       ddsId?: string;
       environment?: 'acceptance' | 'production';
@@ -26,11 +28,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'ddsId is required' }, { status: 400 });
     }
 
-    const supabase = getSupabaseAdmin();
     const { data: dds, error: ddsErr } = await supabase
       .from('dds_submissions')
-      .select('id,reference_number,xml_content,passport_token,status')
+      .select('id,user_id,shipment_id,reference_number,hs_code,net_mass_kg,xml_content,geojson_payload,passport_token,status')
       .eq('id', ddsId)
+      .eq('user_id', user.id)
       .single();
 
     if (ddsErr || !dds) {
@@ -39,6 +41,19 @@ export async function POST(req: NextRequest) {
 
     if (!dds.xml_content) {
       return NextResponse.json({ error: 'DDS XML payload is empty' }, { status: 400 });
+    }
+
+    // Enforce TRACES NT 25 MB payload limit check before sending
+    const payloadBytes = Buffer.byteLength(dds.xml_content, 'utf-8');
+    if (payloadBytes > 24.5 * 1024 * 1024) {
+      return NextResponse.json(
+        {
+          submitted: false,
+          mode: 'payload_too_large',
+          error: `DDS payload (${(payloadBytes / (1024 * 1024)).toFixed(2)} MB) exceeds TRACES NT 25 MB limit. Split into smaller batches or run GeoJSON simplification.`,
+        },
+        { status: 413 }
+      );
     }
 
     const tracesUser = process.env.TRACES_USERNAME;
@@ -58,41 +73,79 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const signedSoapEnvelope = injectWSSecurityIntoSoapEnvelope(dds.xml_content, tracesUser, tracesKey);
+
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/xml; charset=utf-8',
-        'X-TRACES-Username': tracesUser,
-        'X-TRACES-WebServiceKey': tracesKey,
+        'Content-Type': 'text/xml; charset=utf-8',
+        SOAPAction: '"http://ec.europa.eu/sanco/tracesnt/eudr/submission/v1/submitDds"',
       },
-      body: dds.xml_content,
-      signal: AbortSignal.timeout(25_000),
+      body: signedSoapEnvelope,
+      signal: AbortSignal.timeout(30_000),
     });
 
     const responseText = await res.text();
-    if (!res.ok) {
+    const parsed = parseTracesSoapResponse(responseText);
+
+    if (!res.ok || !parsed.success) {
       return NextResponse.json(
         {
           submitted: false,
           mode: 'traces_rejected',
           status: res.status,
-          error: `TRACES NT (${environment}) returned HTTP ${res.status}`,
+          faultCode: parsed.faultCode,
+          error: parsed.faultString || `TRACES NT (${environment}) returned HTTP ${res.status}`,
+          actionableHint: parsed.actionableHint,
           details: responseText.slice(0, 600),
         },
         { status: 502 }
       );
     }
 
-    await supabase
+    const nowIso = new Date().toISOString();
+    const sealed = await sealAuditBundleInDb(supabase, {
+      ddsId: dds.id,
+      shipmentId: dds.shipment_id || dds.id,
+      userId: user.id,
+      referenceNumber: dds.reference_number,
+      tracesReferenceNumber: parsed.tracesReferenceNumber || parsed.ddsIdentifier || null,
+      geojson: dds.geojson_payload || null,
+      farmersEvidence: [],
+      massBalanceSummary: { hsCode: dds.hs_code, netMassKg: dds.net_mass_kg },
+    });
+
+    const updatePayload: Record<string, unknown> = {
+      status: 'Submitted',
+      updated_at: nowIso,
+      traces_submitted_at: nowIso,
+      audit_bundle_hash: sealed.sha256Hash,
+    };
+    if (parsed.tracesReferenceNumber || parsed.ddsIdentifier) {
+      updatePayload.traces_reference_number = parsed.tracesReferenceNumber || parsed.ddsIdentifier;
+    }
+
+    const { error: updateErr } = await supabase
       .from('dds_submissions')
-      .update({ status: 'Submitted', updated_at: new Date().toISOString() })
+      .update(updatePayload)
       .eq('id', ddsId);
+
+    if (updateErr && (updateErr.message?.includes('traces_') || updateErr.message?.includes('audit_bundle_hash'))) {
+      await supabase
+        .from('dds_submissions')
+        .update({ status: 'Submitted', updated_at: nowIso })
+        .eq('id', ddsId);
+    }
 
     return NextResponse.json({
       submitted: true,
       environment,
       referenceNumber: dds.reference_number,
-      tracesResponsePreview: responseText.slice(0, 400),
+      tracesReferenceNumber: parsed.tracesReferenceNumber || null,
+      verificationNumber: parsed.verificationNumber || null,
+      ddsIdentifier: parsed.ddsIdentifier || null,
+      tracesStatus: parsed.status,
+      auditSealHash: sealed.sha256Hash,
     });
   } catch (err) {
     console.error('[api/traces/submit] Error:', err);

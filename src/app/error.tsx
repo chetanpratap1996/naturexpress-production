@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { WarningCircle, ArrowsClockwise } from '@phosphor-icons/react';
 
 export default function GlobalError({
   error,
@@ -53,21 +54,10 @@ export default function GlobalError({
             alignItems: 'center',
             justifyContent: 'center',
             margin: '0 auto 20px',
+            color: '#ef4444',
           }}
         >
-          <svg
-            width="28"
-            height="28"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="#ef4444"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
+          <WarningCircle size={32} weight="duotone" />
         </div>
 
         {/* Heading */}
@@ -169,18 +159,7 @@ export default function GlobalError({
               (e.currentTarget as HTMLButtonElement).style.transform = '';
             }}
           >
-            <svg
-              width="14"
-              height="14"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="#fff"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            >
-              <polyline points="23 4 23 10 17 10" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
+            <ArrowsClockwise size={16} weight="bold" color="#fff" />
             Try again
           </button>
 

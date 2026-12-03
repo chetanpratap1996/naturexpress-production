@@ -1,41 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/apiAuth';
+import { sendServerShipmentCreatedEmail } from '@/lib/serverEmail';
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const { user } = auth;
+
     const body = await request.json();
     const { to, companyName, shipmentName, farmerCount, shipmentId } = body;
 
-    if (!to || !companyName || !shipmentName) {
-      return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
-      );
+    if (!companyName || !shipmentName) {
+      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Import dynamically to avoid module resolution issues
-    const { sendShipmentCreatedEmail } = await import('@/lib/emailService');
+    const recipient = user.email;
+    if (!recipient) {
+      return NextResponse.json({ error: 'Recipient email unavailable' }, { status: 400 });
+    }
+    if (to && String(to).trim().toLowerCase() !== recipient.toLowerCase()) {
+      return NextResponse.json({ error: 'Forbidden: can only send notifications to your own account email' }, { status: 403 });
+    }
 
-    const result = await sendShipmentCreatedEmail({
-      to,
+    const result = await sendServerShipmentCreatedEmail({
+      to: recipient,
       companyName,
       shipmentName,
-      farmerCount,
-      shipmentId,
+      farmerCount: Number(farmerCount || 0),
+      shipmentId: String(shipmentId || ''),
     });
 
     if (result.success) {
-      return NextResponse.json({ success: true, data: result.data });
-    } else {
-      return NextResponse.json(
-        { error: 'Failed to send email', details: result.error },
-        { status: 500 }
-      );
+      return NextResponse.json({ success: true, data: result.data, simulated: result.simulated });
     }
-  } catch (error) {
-    console.error('Email API error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to send email', details: result.error }, { status: 500 });
+  } catch (error: unknown) {
+    console.error('Error in shipment-created email API:', error);
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Internal error' }, { status: 500 });
   }
 }
