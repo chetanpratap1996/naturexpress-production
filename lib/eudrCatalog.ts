@@ -57,12 +57,18 @@ export const EUDR_ANNEX_I_HS_CODES: AnnexIHSCode[] = [
   { code: '9403.50', commodity: 'Wood', label: '9403.50 — Wooden furniture (bedroom)' },
   { code: '9403.60', commodity: 'Wood', label: '9403.60 — Other wooden furniture' },
 
-  // Cocoa
+  // Cocoa (Annex I headings 1801–1806)
   { code: '1801.00', commodity: 'Cocoa', label: '1801.00 — Cocoa beans, whole or broken, raw or roasted' },
+  { code: '1802.00', commodity: 'Cocoa', label: '1802.00 — Cocoa shells, husks, skins and other cocoa waste' },
   { code: '1803.10', commodity: 'Cocoa', label: '1803.10 — Cocoa paste, not defatted' },
+  { code: '1803.20', commodity: 'Cocoa', label: '1803.20 — Cocoa paste, wholly or partly defatted' },
   { code: '1804.00', commodity: 'Cocoa', label: '1804.00 — Cocoa butter, fat and oil' },
   { code: '1805.00', commodity: 'Cocoa', label: '1805.00 — Cocoa powder, unsweetened' },
-  { code: '1806.32', commodity: 'Cocoa', label: '1806.32 — Chocolate and cocoa food preparations' },
+  { code: '1806.10', commodity: 'Cocoa', label: '1806.10 — Cocoa powder with added sugar or sweetening matter' },
+  { code: '1806.20', commodity: 'Cocoa', label: '1806.20 — Other chocolate preparations in blocks/slabs >2 kg' },
+  { code: '1806.31', commodity: 'Cocoa', label: '1806.31 — Chocolate bars/blocks, filled' },
+  { code: '1806.32', commodity: 'Cocoa', label: '1806.32 — Chocolate and cocoa food preparations, not filled' },
+  { code: '1806.90', commodity: 'Cocoa', label: '1806.90 — Other chocolate and food preparations containing cocoa' },
 
   // Oil Palm
   { code: '1511.10', commodity: 'Oil Palm', label: '1511.10 — Crude palm oil' },
@@ -145,6 +151,61 @@ export function getCountryBenchmark(countryCodeOrName: string | null | undefined
     euInspectionRatePct: 3,
     summary: 'Standard-Risk origin: Full Article 10 risk assessment & Article 11 mitigation required (3% EU check rate).',
   };
+}
+
+export interface CommodityComplianceNote {
+  commodity: EUDRCommodity;
+  title: string;
+  keyRule: string;
+  deadlineNote: string;
+  dataRequirement: string;
+}
+
+/**
+ * Commodity-specific EUDR guidance reflecting Reg. (EU) 2025/2650 & Reg. (EU) 2025/1093.
+ * India "Low-Risk" waives ZERO geolocation, cutoff, legality, or DDS data requirements.
+ */
+export const COMMODITY_COMPLIANCE_NOTES: Partial<Record<EUDRCommodity, CommodityComplianceNote>> = {
+  Coffee: {
+    commodity: 'Coffee',
+    title: 'Shade-Grown Coffee (Agroforestry)',
+    keyRule: 'Sentinel-1 SAR + same-season 2020 phenology mitigates seasonal leaf-drop / shade-pruning false positives.',
+    deadlineNote: 'Dec 30, 2026 application (Reg. (EU) 2025/2650). India low-risk waives zero plot data.',
+    dataRequirement: '6-decimal GPS point (<4 ha) or closed RFC 7946 Polygon (>4 ha) + Dec 31, 2020 baseline.',
+  },
+  Rubber: {
+    commodity: 'Rubber',
+    title: 'Pooled Rubber & Latex Supply Chains',
+    keyRule: 'Smallholder latex pooling requires strict two-lane segregation & lot mass balance across collection centers.',
+    deadlineNote: 'Dec 30, 2026 application (Reg. (EU) 2025/2650). India low-risk waives zero plot data.',
+    dataRequirement: 'Plot-level geolocation linked to every merged lot (zero unverified farm mixing).',
+  },
+  Wood: {
+    commodity: 'Wood',
+    title: 'Timber, Plywood & Wooden Furniture',
+    keyRule: 'NO June 2027 extension for wood/timber/furniture exporters — full felling-plot geolocation required.',
+    deadlineNote: 'Mandatory Dec 30, 2026 deadline (NO June 2027 grace extension for in-scope timber/furniture).',
+    dataRequirement: 'Plot polygons (>4 ha), species/HS code (Ch. 44 / 9403), and felling legality evidence.',
+  },
+  Cocoa: {
+    commodity: 'Cocoa',
+    title: 'Cocoa Beans, Butter & Preparations',
+    keyRule: 'Full plot-level traceability required from smallholder cocoa plots through fermentation/drying lots.',
+    deadlineNote: 'Dec 30, 2026 application (Reg. (EU) 2025/2650). India low-risk waives zero plot data.',
+    dataRequirement: '6-decimal WGS84 coordinates, >4 ha polygon rings, and Dec 31, 2020 deforestation-free proof.',
+  },
+};
+
+export function inferCommodityFromHsCode(hsCode: string | null | undefined): EUDRCommodity | 'Unknown' {
+  const clean = (hsCode || '').replace(/\./g, '').trim();
+  if (clean.startsWith('0901') || clean.startsWith('2101')) return 'Coffee';
+  if (clean.startsWith('40')) return 'Rubber';
+  if (clean.startsWith('44') || clean.startsWith('47') || clean.startsWith('48') || clean.startsWith('9403')) return 'Wood';
+  if (clean.startsWith('18')) return 'Cocoa';
+  if (clean.startsWith('1511') || clean.startsWith('1513') || clean.startsWith('3823')) return 'Oil Palm';
+  if (clean.startsWith('1201') || clean.startsWith('1507') || clean.startsWith('2304')) return 'Soya';
+  if (clean.startsWith('0102') || clean.startsWith('0201') || clean.startsWith('0202')) return 'Cattle';
+  return 'Unknown';
 }
 
 export function inferHsCodeFromProduct(productType: string | null | undefined): string {

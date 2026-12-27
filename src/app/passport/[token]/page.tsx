@@ -5,11 +5,14 @@ import dynamic from 'next/dynamic';
 import { runPortBlockSimulation } from '@/lib/eudrVerificationEngine';
 import { computeAuditSha256, downloadAuditDossierPDF } from '@/lib/auditDossierGenerator';
 import { isPlotEudrGeometryValid, type EUDRGeometry } from '@/lib/geojsonUtils';
+import { COMMODITY_COMPLIANCE_NOTES, inferCommodityFromHsCode } from '@/lib/eudrCatalog';
 
 const FarmerMap = dynamic(() => import('@/components/FarmerMap'), { ssr: false });
 
 interface PassportData {
+  is_demo_preview?: boolean;
   reference_number: string;
+  traces_reference_number?: string | null;
   status: string;
   hs_code: string;
   net_mass_kg: number;
@@ -46,8 +49,17 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
   const [data, setData] = useState<PassportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [whiteLabelBrand, setWhiteLabelBrand] = useState<string | null>(null);
+  const [whiteLabelAccent, setWhiteLabelAccent] = useState<string | null>(null);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const b = sp.get('brand')?.trim();
+      const acc = sp.get('accent')?.trim().replace(/^#/, '');
+      if (b && b.length <= 64) setWhiteLabelBrand(b);
+      if (acc && /^[0-9a-fA-F]{6}$/.test(acc)) setWhiteLabelAccent(`#${acc}`);
+    }
     fetch(`/api/passport/${encodeURIComponent(token)}`)
       .then(r => r.json())
       .then(json => {
@@ -98,18 +110,25 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
       }).valid
   ).length;
   const allCompliant = data.farmers.length > 0 && compliantCount === data.farmers.length;
+  const displayBrand = whiteLabelBrand || data.operator.company_name;
+  const hasTracesFiling = Boolean(data.traces_reference_number);
+  const headerBg = whiteLabelAccent
+    ? `linear-gradient(120deg, #0d1411, ${whiteLabelAccent})`
+    : 'linear-gradient(120deg,#0f172a,#0f4c3a,#15803d)';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', fontFamily: 'Inter,system-ui,sans-serif', padding: '28px 20px' }}>
-      <div style={{ maxWidth: 960, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: 'Inter,system-ui,sans-serif', padding: '24px 16px' }}>
+      <div style={{ maxWidth: 960, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* Header */}
-        <div style={{ background: 'linear-gradient(120deg,#0f172a,#1e3a8a,#1d4ed8)', borderRadius: 18, padding: '26px 28px', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ background: headerBg, borderRadius: 18, padding: '24px 24px', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: allCompliant ? 'rgba(34,197,94,0.2)' : 'rgba(251,191,36,0.2)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 99, padding: '4px 12px', fontSize: 11, fontWeight: 700, marginBottom: 10 }}>
               {allCompliant ? '✓ EUDR DEFORESTATION-FREE VERIFIED' : '⚠ PENDING VERIFICATION'}
             </div>
-            <h1 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 800 }}>EUDR Compliance Passport</h1>
-            <p style={{ margin: 0, fontSize: 13, color: '#bfdbfe' }}>
+            <h1 style={{ margin: '0 0 4px', fontSize: 'clamp(19px,4vw,24px)', fontWeight: 800 }}>
+              {displayBrand} · EUDR Compliance Passport
+            </h1>
+            <p style={{ margin: 0, fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>
               Ref: {data.reference_number} · HS {data.hs_code} · {data.net_mass_kg.toLocaleString()} kg → {data.buyer_country}
             </p>
           </div>
@@ -145,7 +164,7 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
                   referenceNumber: data.reference_number,
                   hsCode: data.hs_code,
                   netMassKg: data.net_mass_kg,
-                  exporterName: data.operator.company_name,
+                  exporterName: displayBrand,
                   exporterLocation: data.operator.location,
                   exporterEori: data.operator.eori,
                   buyerName: data.buyer_name,
@@ -163,13 +182,33 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
           </div>
         </div>
 
+        {/* Sample Demo Banner (honest labeling) */}
+        {data.is_demo_preview && (
+          <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 14, padding: '12px 18px', fontSize: 12.5, color: '#1e3a8a', lineHeight: 1.5 }}>
+            <strong>SAMPLE DEMO PREVIEW:</strong> Illustrative coordinates &amp; layout for live walkthroughs. Live Copernicus/Sentinel-2 verification runs on your own coordinates after CDSE OAuth setup. All downloads (GeoJSON, DDS XML, PDF) generate real valid files.
+          </div>
+        )}
+
+        {/* EU TRACES-NT Honest Handoff Notice */}
+        <div style={{ background: hasTracesFiling ? '#f0fdf4' : '#fffbeb', border: `1px solid ${hasTracesFiling ? '#bbf7d0' : '#fde68a'}`, borderRadius: 14, padding: '14px 18px', fontSize: 12.5, color: hasTracesFiling ? '#166534' : '#92400e', lineHeight: 1.55 }}>
+          {hasTracesFiling ? (
+            <>
+              <strong>EU TRACES-NT DDS Filed:</strong> Reference <code>{data.traces_reference_number}</code> is attached. Downstream EU operators can reference this DDS number directly in their EU submission.
+            </>
+          ) : (
+            <>
+              <strong>EU Buyer Handoff Passport (No Direct Non-EU Filing):</strong> Under EU Regulation 2023/1115, only an EU-established Operator/Importer with EU entity credentials can submit directly into TRACES-NT. Download the <strong>RFC 7946 GeoJSON</strong>, <strong>DDS XML</strong>, and <strong>Audit Dossier PDF</strong> above to hand off directly to your EU buyer ({data.buyer_name}).
+            </>
+          )}
+        </div>
+
         {/* Summary Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
           {[
-            { label: 'Exporter / Operator', val: data.operator.company_name, sub: data.operator.eori ? `EORI: ${data.operator.eori}` : data.operator.location },
+            { label: 'Exporter / Supplier', val: displayBrand, sub: data.operator.eori ? `EORI: ${data.operator.eori}` : `${data.operator.location} · Buyer Handoff` },
             { label: 'EU Buyer', val: data.buyer_name, sub: data.buyer_country },
             { label: 'Verified Plots', val: `${compliantCount} / ${data.farmers.length}`, sub: `${totalArea.toFixed(2)} ha total area` },
-            { label: 'Origin Risk Tier', val: 'India — Low Risk', sub: 'Article 13 Simplified Due Diligence (Reg 2025/1093)' },
+            { label: 'Origin Risk Tier', val: 'India — Low Risk', sub: 'Art. 13 Simplified (Reg. 2025/1093) — Zero data waived' },
           ].map(c => (
             <div key={c.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '16px 18px' }}>
               <p style={{ margin: '0 0 4px', fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>{c.label}</p>
@@ -178,6 +217,19 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
             </div>
           ))}
         </div>
+
+        {/* Commodity-Specific Regulatory Note */}
+        {(() => {
+          const commodity = inferCommodityFromHsCode(data.hs_code);
+          const note = commodity === 'Unknown' ? undefined : COMMODITY_COMPLIANCE_NOTES[commodity];
+          if (!note) return null;
+          return (
+            <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, padding: '12px 18px', fontSize: 12, color: '#334155', lineHeight: 1.55 }}>
+              <strong style={{ color: '#0f4c3a' }}>{note.title}:</strong> {note.keyRule}{' '}
+              <span style={{ color: '#64748b' }}>({note.deadlineNote} {note.dataRequirement})</span>
+            </div>
+          );
+        })()}
 
         {/* 6-Gate Port Readiness Summary */}
         {(() => {
@@ -195,7 +247,11 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
                 <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>EUDR 6-Gate Compliance Verification ({sim.score}%)</h2>
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 99, background: sim.readyForPort ? '#dcfce7' : '#fef3c7', color: sim.readyForPort ? '#15803d' : '#b45309' }}>
-                  {sim.readyForPort ? '✓ Ready for EU TRACES NT Filing' : 'Review Required'}
+                  {sim.readyForPort
+                    ? hasTracesFiling
+                      ? '✓ Ready for EU TRACES-NT Filing'
+                      : '✓ Ready for EU Buyer TRACES-NT Handoff'
+                    : 'Review Required'}
                 </span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 10 }}>

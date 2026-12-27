@@ -1,4 +1,5 @@
-// Real Sentinel Hub satellite verification
+// @deprecated Legacy single-day Sentinel Hub service — do NOT use for EUDR verification.
+// Use lib/satelliteVerifyCore.ts (multi-sensor Sentinel-2 + Sentinel-1 Statistical API).
 interface SentinelAuthResponse {
   access_token: string;
   expires_in: number;
@@ -170,10 +171,10 @@ export async function checkSatelliteDeforestation(
         confidence = 95;
       }
     } else {
-      // Fallback: Use geographic risk assessment
+      // Never silently mark unverifiable plots as compliant
       const isHighRiskRegion = checkHighRiskRegion(latitude, longitude);
-      status = isHighRiskRegion ? 'risk' : 'compliant';
-      confidence = 70;
+      status = isHighRiskRegion ? 'risk' : 'pending';
+      confidence = 0;
       deforestationDetected = isHighRiskRegion;
     }
 
@@ -186,9 +187,12 @@ export async function checkSatelliteDeforestation(
       ndvi2020: ndvi2020 || undefined,
       ndvi2024: ndvi2024 || undefined,
       forestLossPercent,
-      message: deforestationDetected
-        ? `⚠️ Deforestation detected: ${forestLossPercent.toFixed(1)}% forest loss since 2020`
-        : `✅ No deforestation detected. Forest cover maintained since 2020.`,
+      message:
+        status === 'pending'
+          ? 'Live satellite imagery unavailable. Manual verification required before declaring compliance.'
+          : deforestationDetected
+          ? `⚠️ Deforestation risk detected${forestLossPercent > 0 ? `: ${forestLossPercent.toFixed(1)}% forest loss since 2020` : ' (high-risk region)'}`
+          : `✅ No deforestation detected. Forest cover maintained since 2020.`,
     };
 
   } catch (error) {

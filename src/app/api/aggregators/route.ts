@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
 
       const { data: farmer, error: fErr } = await supabase
         .from('aggregator_farmers')
-        .select('id,aggregator_id,satellite_status,deforestation_detected')
+        .select('id,aggregator_id,satellite_status,deforestation_detected,annual_yield_cap_kg,allocated_kg_ytd')
         .eq('id', aggregatorFarmerId)
         .eq('aggregator_id', silo.aggregator_id)
         .single();
@@ -188,6 +188,14 @@ export async function POST(req: NextRequest) {
 
       const isClean = farmer.satellite_status === 'compliant' && !farmer.deforestation_detected;
       const convertedKg = Math.round(weight * Number(silo.conversion_factor) * 100) / 100;
+      const yieldCap = Number(farmer.annual_yield_cap_kg || 0);
+      const ytd = Number(farmer.allocated_kg_ytd || 0);
+      if (yieldCap > 0 && ytd + convertedKg > yieldCap) {
+        return NextResponse.json(
+          { error: `Intake exceeds farmer annual yield cap (${(ytd + convertedKg).toFixed(2)} kg > ${yieldCap.toFixed(2)} kg)` },
+          { status: 400 }
+        );
+      }
 
       const { data: intake, error: iErr } = await supabase
         .from('silo_intakes')
@@ -240,6 +248,18 @@ export async function POST(req: NextRequest) {
           { error: `Requested ${allocWeight} kg exceeds remaining silo balance (${remaining.toFixed(2)} kg)` },
           { status: 400 }
         );
+      }
+
+      if (shipmentId) {
+        const { data: shipOwner } = await supabase
+          .from('shipments')
+          .select('id')
+          .eq('id', shipmentId)
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (!shipOwner) {
+          return NextResponse.json({ error: 'Target shipment not found or access denied' }, { status: 404 });
+        }
       }
 
       const farmerIds = Array.from(

@@ -163,7 +163,7 @@ ${baseContext}
 Generate a concise **Due Diligence Statement (DDS)** for quick reference and rapid customs processing.
 
 **Document Structure:**
-1. Reference Information: DDS-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}
+1. Reference Information: [DRAFT — NOT FILED IN EU TRACES NT]
 2. Operator Details: ${formData.companyName}, ${formData.exportCountry}
 3. Product Information: ${formData.productType}, ${formData.annualVolume}
 4. Compliance Declarations:
@@ -243,17 +243,16 @@ Generate an official **EUDR Compliance Certificate** for ${formData.companyName}
 **Certificate Structure:**
 
 ---
-**EUROPEAN UNION DEFORESTATION REGULATION**
-**COMPLIANCE CERTIFICATE**
-**Regulation (EU) 2023/1115**
+**INTERNAL EUDR READINESS SUMMARY (DRAFT)**
+**Regulation (EU) 2023/1115 — NOT AN OFFICIAL EU COMPLIANCE CERTIFICATE**
 ---
 
-### Certificate Details
-- Certificate Number: EUDR-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}
+### Summary Details
+- Internal Draft ID: [PENDING OFFICIAL TRACES NT FILING]
 - Issue Date: ${new Date().toISOString().split('T')[0]}
-- Valid Until: ${new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]}
-- Type: ${complianceResult.score >= 70 ? 'FULL COMPLIANCE' : 'PROVISIONAL'}
-- Issuing Authority: ${formData.hasThirdPartyCert ? formData.certificationBody : 'Self-Declaration'}
+- Valid Until: N/A (Subject to EU Operator verification)
+- Readiness Band: ${complianceResult.score >= 70 ? 'PRELIMINARY REVIEW' : 'ACTION REQUIRED'}
+- Issuing Authority: Self-Assessment Draft (NatureXpress)
 
 ### Operator Information
 - Legal Name: ${formData.companyName}
@@ -334,7 +333,7 @@ Signature: _________________
 Date: _____________________
 
 ---
-**Certificate Verification Code:** EUDR-${Math.random().toString(36).substr(2, 12).toUpperCase()}
+**Verification Code:** [NONE — UNFILED DRAFT]
 **Verification URL:** [URL]
 
 **IMPORTANT:** This certificate does not guarantee customs acceptance. EU authorities retain verification rights.
@@ -408,10 +407,10 @@ function generateFallbackXML(
   transactionData: DDSRequestData,
   companyName: string
 ): string {
-  const refNumber = `DDS-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+  const refNumber = `DRAFT-${new Date().getFullYear()}-UNFILED`;
   
   return `<?xml version="1.0" encoding="UTF-8"?>
-<EUDR_DueDiligenceStatement xmlns="http://ec.europa.eu/traces/eudr/v1" version="1.0">
+<EUDR_DueDiligenceStatement xmlns="http://ec.europa.eu/tracesnt/certificate/eudr/due-diligence-statement/v4" version="4.0-draft">
   <Header>
     <ReferenceNumber>${refNumber}</ReferenceNumber>
     <SubmissionDate>${new Date().toISOString()}</SubmissionDate>

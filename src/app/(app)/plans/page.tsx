@@ -167,16 +167,37 @@ export default function PlansPage() {
       </header>
 
       <div style={{ maxWidth: 1120, margin: '0 auto', padding: '36px 24px 0' }}>
-        <div style={{ textAlign: 'center', maxWidth: 640, margin: '0 auto 36px' }}>
+        <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 24px' }}>
           <p style={{ fontSize: 11, fontWeight: 800, color: '#0f4c3a', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px' }}>
             Upgrade Your Workspace
           </p>
           <h1 style={{ fontSize: 'clamp(24px,4vw,36px)', fontWeight: 800, color: '#0d1411', margin: '0 0 10px', letterSpacing: '-0.02em' }}>
-            Simple quarterly &amp; annual plans. Zero onboarding fees.
+            Self-serve plans or done-for-you Dec 31 Readiness.
           </h1>
           <p style={{ fontSize: 14, color: '#64748b', margin: 0, lineHeight: 1.6 }}>
             Verify your farm network once and reuse verified plots across every EU export batch. GST invoice issued on all payments via Razorpay.
           </p>
+        </div>
+
+        {/* Dec 31 Readiness Sprint Highlight Banner */}
+        <div style={{ background: '#0d1411', color: '#fff', borderRadius: 18, padding: '20px 24px', marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, border: '1px solid #0f4c3a' }}>
+          <div>
+            <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 800, color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
+              Urgent · Dec 31 Deadline
+            </span>
+            <h2 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 800 }}>
+              Dec 31 Readiness Sprint (₹1.0L – ₹2.5L) &amp; Managed White-Label
+            </h2>
+            <p style={{ margin: 0, fontSize: 13, color: '#cbd5e1' }}>
+              Done-for-you CSV cleanup, satellite verification, EU Buyer Handoff Passport &amp; own-brand setup.
+            </p>
+          </div>
+          <button
+            onClick={() => router.push('/contact?plan=dec31-sprint')}
+            style={{ padding: '11px 18px', borderRadius: 12, border: 'none', background: '#0f4c3a', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
+          >
+            Book Sprint / White-Label →
+          </button>
         </div>
 
         {errMsg && (

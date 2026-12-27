@@ -46,7 +46,7 @@ const COUNTRY_RISK_MAP: Record<string, 'High' | 'Medium' | 'Low'> = {
   "Venezuela": "Medium",
   "Paraguay": "Medium",
   "Argentina": "Medium",
-  "India": "Medium",
+  "India": "Low", // Commission Implementing Regulation (EU) 2025/1093
   "Tanzania": "Medium",
   "Mozambique": "Medium",
   "Zambia": "Medium",
@@ -94,8 +94,8 @@ const COMMODITY_RISK_FACTORS: Record<string, { score: number; reason: string }> 
     reason: "Same as Oil Palm - major deforestation driver." 
   },
   'Leather': { 
-    score: 28, 
-    reason: "Linked to cattle farming, major deforestation driver." 
+    score: 0, 
+    reason: "Cattle hides, skins and leather were excluded from EUDR Annex I under Delegated Regulation (EU) 2026/2102." 
   },
   'Other': { 
     score: 10, 
@@ -303,7 +303,7 @@ export const calculateComplianceScore = (data: ExporterFormData): ComplianceResu
   if (!gpsAvailable) {
     docPenalty += 30;
     gaps.push("Missing Geolocation Coordinates (Mandatory - Article 9)");
-    actions.push("Collect GPS points for smallholders (<4ha) or polygon coordinates for large plots (≥4ha).");
+    actions.push("Collect GPS points for smallholders (≤4 ha) or polygon coordinates for large plots (>4 ha).");
     
     structuredGaps.push({
       id: crypto.randomUUID(),
@@ -327,7 +327,7 @@ export const calculateComplianceScore = (data: ExporterFormData): ComplianceResu
   } else {
     // GPS is available - check if proper format for plot size
     if (data.plotSize === PlotSize.Large) {
-      actions.push("Verify that large plots (≥4ha) are mapped using GeoJSON Polygon format, not single GPS points.");
+      actions.push("Verify that large plots (>4 ha) are mapped using GeoJSON Polygon format, not single GPS points.");
       
       structuredRecommendations.push({
         id: crypto.randomUUID(),

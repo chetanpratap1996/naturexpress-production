@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiAuth';
-import { getSentinelToken, verifySinglePlot } from '@/lib/satelliteVerifyCore';
+import { getSatelliteAuth, verifySinglePlot } from '@/lib/satelliteVerifyCore';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -15,12 +15,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Valid numeric lat and lng are required' }, { status: 400 });
     }
 
-    const token = await getSentinelToken();
-    const result = await verifySinglePlot(lat, lng, token);
+    const satAuth = await getSatelliteAuth();
+    const result = await verifySinglePlot(lat, lng, satAuth.token);
 
     return NextResponse.json({
       ...result,
-      sentinelAvailable: token !== null,
+      authProvider: satAuth.provider,
+      authError: satAuth.error ?? null,
+      sentinelAvailable:
+        satAuth.token !== null &&
+        result.satellite_provider !== 'unavailable' &&
+        result.satellite_provider !== 'unconfigured',
     });
   } catch (err) {
     return NextResponse.json(

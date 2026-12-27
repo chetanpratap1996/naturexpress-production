@@ -178,7 +178,7 @@ export default function TeamPage() {
               <p style={{ fontSize: 14, fontWeight: 700, color: '#92400e', margin: '0 0 4px' }}>Team access requires Pro plan</p>
               <p style={{ fontSize: 13, color: '#b45309', margin: '0 0 12px', lineHeight: 1.5 }}>Upgrade to Pro to invite team members and collaborate on shipments.</p>
               <button onClick={() => router.push('/plans')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: 'linear-gradient(135deg,#d97706,#f59e0b)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(217,119,6,0.3)' }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(15,76,58,0.22)' }}>
                 Upgrade to Pro →
               </button>
             </div>
@@ -275,38 +275,68 @@ export default function TeamPage() {
             </div>
           ) : (
             <div>
-              {/* Header */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '9px 22px', background: '#fafbfd', borderBottom: '1px solid #f7f7f4', gap: 8 }}>
-                {['Email','Role','Sent','Status',''].map(h => (
-                  <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
-                ))}
+              {/* Desktop grid */}
+              <div className="nx-desktop-only">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '9px 22px', background: '#fafaf8', borderBottom: '1px solid #f2f1ec', gap: 8 }}>
+                  {['Email','Role','Sent','Status',''].map(h => (
+                    <span key={h} style={{ fontSize: 10, fontWeight: 700, color: '#7a827c', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{h}</span>
+                  ))}
+                </div>
+                {invitations.map(inv => {
+                  const [sBg, sFg] = STATUS_STYLE[inv.status] ?? STATUS_STYLE.pending;
+                  return (
+                    <div key={inv.id}
+                      style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '13px 22px', gap: 8, borderBottom: '1px solid #f2f1ec', alignItems: 'center', transition: 'background 0.1s' }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#fafaf8'; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
+                      <p style={{ fontSize: 13, fontWeight: 600, color: '#141815', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.email}</p>
+                      <span style={{ fontSize: 12, color: '#5c635e', textTransform: 'capitalize' }}>{inv.role}</span>
+                      <span style={{ fontSize: 11, color: '#7a827c' }}>
+                        {new Date(inv.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      </span>
+                      <span style={{ display: 'inline-block', padding: '3px 10px', background: sBg, color: sFg, borderRadius: 20, fontSize: 11, fontWeight: 700, textTransform: 'capitalize', width: 'fit-content' }}>
+                        {inv.status}
+                      </span>
+                      {inv.status === 'pending' ? (
+                        <button onClick={() => cancelInvite(inv.id)} title="Cancel invitation"
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca39f', padding: 4, display: 'flex', alignItems: 'center', transition: 'color 0.15s' }}
+                          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#b91c1c'; }}
+                          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#9ca39f'; }}>
+                          <IcoX />
+                        </button>
+                      ) : <span />}
+                    </div>
+                  );
+                })}
               </div>
-              {invitations.map(inv => {
-                const [sBg, sFg] = STATUS_STYLE[inv.status] ?? STATUS_STYLE.pending;
-                return (
-                  <div key={inv.id}
-                    style={{ display: 'grid', gridTemplateColumns: '1fr 100px 100px 120px 32px', padding: '13px 22px', gap: 8, borderBottom: '1px solid #f8fafc', alignItems: 'center', transition: 'background 0.1s' }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.email}</p>
-                    <span style={{ fontSize: 12, color: '#475569', textTransform: 'capitalize' }}>{inv.role}</span>
-                    <span style={{ fontSize: 11, color: '#94a3b8' }}>
-                      {new Date(inv.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                    </span>
-                    <span style={{ display: 'inline-block', padding: '3px 10px', background: sBg, color: sFg, borderRadius: 20, fontSize: 11, fontWeight: 700, textTransform: 'capitalize', width: 'fit-content' }}>
-                      {inv.status}
-                    </span>
-                    {inv.status === 'pending' ? (
-                      <button onClick={() => cancelInvite(inv.id)} title="Cancel invitation"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#cbd5e1', padding: 4, display: 'flex', alignItems: 'center', transition: 'color 0.15s' }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#ef4444'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#cbd5e1'; }}>
-                        <IcoX />
-                      </button>
-                    ) : <span />}
-                  </div>
-                );
-              })}
+
+              {/* Mobile card list */}
+              <div className="nx-mobile-only">
+                {invitations.map((inv, idx) => {
+                  const [sBg, sFg] = STATUS_STYLE[inv.status] ?? STATUS_STYLE.pending;
+                  return (
+                    <div key={inv.id} style={{ padding: '13px 16px', borderBottom: idx < invitations.length - 1 ? '1px solid #f2f1ec' : 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontSize: 13, fontWeight: 600, color: '#141815', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.email}</p>
+                        <p style={{ fontSize: 11, color: '#5c635e', margin: '3px 0 0', textTransform: 'capitalize' }}>
+                          {inv.role} · Sent {new Date(inv.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                        <span style={{ display: 'inline-block', padding: '3px 9px', background: sBg, color: sFg, borderRadius: 20, fontSize: 10.5, fontWeight: 700, textTransform: 'capitalize' }}>
+                          {inv.status}
+                        </span>
+                        {inv.status === 'pending' && (
+                          <button onClick={() => cancelInvite(inv.id)} aria-label={`Cancel invitation for ${inv.email}`}
+                            style={{ width: 30, height: 30, borderRadius: 7, border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <IcoX />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

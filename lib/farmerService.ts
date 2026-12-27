@@ -309,21 +309,10 @@ export const farmerService = {
   },
 
   /**
-   * Run deforestation check
+   * @deprecated Mock implementation removed — use /api/satellite/verify for real satellite screening.
    */
-  async runDeforestationCheck(id: string): Promise<boolean> {
-    // Simulate satellite analysis
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-
-    // Mock result (85% pass rate)
-    const passed = Math.random() > 0.15;
-
-    this.updateFarmer(id, {
-      deforestationCheckPassed: passed,
-      lastDeforestationCheck: new Date().toISOString(),
-    });
-
-    return passed;
+  async runDeforestationCheck(_id: string): Promise<boolean> {
+    throw new Error('Mock runDeforestationCheck is disabled. Use /api/satellite/verify for live Sentinel screening.');
   },
 
   /**

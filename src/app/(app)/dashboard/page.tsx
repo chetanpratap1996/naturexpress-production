@@ -10,24 +10,16 @@ import AnimatedNumber from '@/components/AnimatedNumber';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import {
-  Check,
   Package,
   Leaf,
   GlobeHemisphereEast,
   TrendUp,
   CaretRight,
-  CaretDown,
   Plus,
   ArrowsClockwise,
   Clock,
   Warning,
-  UploadSimple,
-  FileText,
-  Broadcast,
-  UsersThree,
-  ArrowUp,
-  GearSix,
-  SignOut,
+  CheckCircle,
   Planet,
 } from '@phosphor-icons/react';
 
@@ -48,19 +40,12 @@ const RefreshIcon = ({ spinning = false }: { spinning?: boolean }) => (
 );
 const ClockIcon = () => <Clock size={11} weight="duotone" color="#94a3b8" />;
 const WarnIcon = () => <Warning size={18} weight="duotone" color="#f59e0b" />;
-const UploadFarmersIcon = () => <UploadSimple size={15} weight="duotone" />;
-const GenerateDDSIcon = () => <FileText size={15} weight="duotone" />;
-const SatCheckIcon = () => <Broadcast size={15} weight="duotone" />;
-const SupplierIcon = () => <UsersThree size={15} weight="duotone" />;
-const UpgradeIcon = () => <ArrowUp size={12} weight="bold" />;
-const SettingsIcon = () => <GearSix size={13} weight="duotone" />;
-const LogoutIcon = () => <SignOut size={13} weight="duotone" />;
 
 // ─── Donut Chart ──────────────────────────────────────────────────────────────
 function DonutChart({ compliant, risk, pending, failed, total }: { compliant: number; risk: number; pending: number; failed: number; total: number }) {
   const score = total > 0 ? Math.round((compliant / total) * 100) : 0;
   const circ = 2 * Math.PI * 38;
-  const scoreColor = score === 100 ? '#16a34a' : score >= 80 ? '#2563eb' : score >= 50 ? '#d97706' : '#dc2626';
+  const scoreColor = score === 100 ? '#15803d' : score >= 80 ? '#0f4c3a' : score >= 50 ? '#b45309' : '#b91c1c';
   if (total === 0) return (
     <div style={{ width: 120, height: 120, borderRadius: '50%', background: '#f8fafc', border: '2px dashed #e2e8f0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: '#94a3b8' }}>
       <Planet size={28} weight="duotone" />
@@ -141,64 +126,10 @@ const Pill = ({ s }: { s: string }) => {
   return <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 700, background: bg, color: col, letterSpacing: '0.03em', whiteSpace: 'nowrap', textTransform: 'capitalize' }}>{s}</span>;
 };
 
-// ─── User Menu ────────────────────────────────────────────────────────────────
-function UserMenu({ companyName, email, plan, planBg, planFg, onLogout, router }: { companyName: string; email: string; plan: string; planBg: string; planFg: string; onLogout?: () => void; router: ReturnType<typeof useRouter> }) {
-  const [open, setOpen] = useState(false);
-  const initial = (companyName || email || 'U')[0].toUpperCase();
-  const showUpgrade = plan === 'Free' || plan === 'Basic';
-  return (
-    <div style={{ position: 'relative' }}>
-      <button onClick={() => setOpen(o => !o)}
-        style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '5px 10px', border: '1.5px solid #e2e8f0', borderRadius: 10, background: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s' }}
-        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#bfdbfe'; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; }}>
-        <div style={{ width: 26, height: 26, borderRadius: 7, background: '#0f4c3a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 11, fontWeight: 700 }}>{initial}</div>
-        <div style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <p id="nx-user-company-name" style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#0f172a', maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{companyName || 'My Company'}</p>
-          <span style={{ fontSize: 9, fontWeight: 700, background: planBg, color: planFg, padding: '2px 6px', borderRadius: 5, lineHeight: 1, letterSpacing: '0.02em' }}>{plan}</span>
-        </div>
-        <CaretDown size={13} weight="bold" color="#94a3b8" />
-      </button>
-      {open && (
-        <>
-          <div style={{ position: 'fixed', inset: 0, zIndex: 49 }} onClick={() => setOpen(false)} />
-          <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 210, background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 13, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 50, overflow: 'hidden' }}>
-            <div style={{ padding: '10px 14px', borderBottom: '1px solid #f1f5f9', background: '#f8faff' }}>
-              <p style={{ fontSize: 12, fontWeight: 700, color: '#0f172a', margin: '0 0 1px' }}>{companyName || 'My Company'}</p>
-              <p style={{ fontSize: 10, color: '#94a3b8', margin: 0 }}>{email}</p>
-            </div>
-            <div style={{ padding: '5px' }}>
-              {showUpgrade && (
-                <button onClick={() => { setOpen(false); router.push('/plans'); }}
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 11px', borderRadius: 8, border: 'none', background: '#0f4c3a', color: '#fff', cursor: 'pointer', fontSize: 12, fontWeight: 700, marginBottom: 3, fontFamily: 'inherit' }}>
-                  <UpgradeIcon /> Upgrade to Pro →
-                </button>
-              )}
-              <button onClick={() => { setOpen(false); router.push('/settings'); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 11px', borderRadius: 7, border: 'none', background: 'none', color: '#374151', cursor: 'pointer', fontSize: 12, fontWeight: 500, textAlign: 'left', fontFamily: 'inherit' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#f8faff'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}>
-                <SettingsIcon /> Settings
-              </button>
-              <div style={{ height: 1, background: '#f1f5f9', margin: '3px 0' }} />
-              <button onClick={() => { setOpen(false); if (onLogout) onLogout(); else router.push('/'); }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 11px', borderRadius: 7, border: 'none', background: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 12, fontWeight: 600, textAlign: 'left', fontFamily: 'inherit' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fef2f2'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}>
-                <LogoutIcon /> Sign out
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, loading, logout } = useApp();
+  const { user, loading } = useApp();
   const [stats, setStats] = useState<Stats>({ totalShipments: 0, totalFarmers: 0, compliantFarmers: 0, pendingFarmers: 0, riskFarmers: 0, failedFarmers: 0, totalDDS: 0, submittedDDS: 0, totalLandHa: 0 });
   const [recent, setRecent] = useState<Shipment[]>([]);
   const [weekTrend, setWeekTrend] = useState<number[]>(Array(7).fill(0));
@@ -305,11 +236,16 @@ export default function DashboardPage() {
   );
 
   const C: React.CSSProperties = { background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, boxShadow: '0 1px 3px rgba(20,24,21,0.03)', transition: 'all 0.25s ease' };
-  const planBadge: Record<string, [string, string]> = { Free: ['#f2f1ec', '#5c635e'], Basic: ['#eaf2ee', '#0f4c3a'], Pro: ['#f4f3ee', '#141815'], Enterprise: ['#fef3c7', '#92400e'] };
-  const [planBg, planFg] = planBadge[user.plan] ?? planBadge.Free;
   const plan = user.plan ?? 'Free';
 
   const satChecksUsed = stats.compliantFarmers + stats.riskFarmers + stats.failedFarmers;
+  const attentionItems = [
+    ...(stats.failedFarmers > 0 ? [{ label: `${stats.failedFarmers} plot${stats.failedFarmers > 1 ? 's' : ''} failed check`, sub: 'Replace or verify plot boundary', href: '/farmers?status=failed', tone: '#991b1b', bg: '#fef2f2', border: '#fecaca', dot: '#dc2626' }] : []),
+    ...(stats.riskFarmers > 0 ? [{ label: `${stats.riskFarmers} plot${stats.riskFarmers > 1 ? 's' : ''} flagged at risk`, sub: 'Inspect satellite evidence', href: '/farmers?status=risk', tone: '#92400e', bg: '#fffbeb', border: '#fde68a', dot: '#d97706' }] : []),
+    ...(stats.pendingFarmers > 0 ? [{ label: `${stats.pendingFarmers} plot${stats.pendingFarmers > 1 ? 's' : ''} awaiting scan`, sub: 'Open map to run verification', href: '/farmers?status=pending', tone: '#37413b', bg: '#fafaf8', border: '#e5e4de', dot: '#64748b' }] : []),
+    ...(needsAction > 0 ? [{ label: `${needsAction} draft shipment${needsAction > 1 ? 's' : ''} open`, sub: 'Review before creating EU filing', href: '/shipments/list', tone: '#0f4c3a', bg: '#eaf2ee', border: '#cce0d6', dot: '#0f4c3a' }] : []),
+    ...((stats.totalFarmers > 0 && stats.totalDDS === 0) ? [{ label: 'No EU filings submitted yet', sub: 'Generate your first DDS dossier', href: '/dds/new', tone: '#0f4c3a', bg: '#eaf2ee', border: '#cce0d6', dot: '#0f4c3a' }] : []),
+  ];
 
   const animBase = { opacity: 0, animation: 'nx-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards' };
 
@@ -338,7 +274,6 @@ export default function DashboardPage() {
             style={{ background: '#0f4c3a', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7, fontFamily: 'inherit' }}>
             <PlusIcon /><span className="nx-btn-label">Upload Farmers</span>
           </button>
-          <UserMenu companyName={user.companyName} email={user.email} plan={plan} planBg={planBg} planFg={planFg} onLogout={logout} router={router} />
         </div>
       </header>
 
@@ -388,18 +323,17 @@ export default function DashboardPage() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button onClick={() => router.push('/pre-purchase')}
-              style={{ background: '#f8fafc', color: '#334155', border: '1px solid #e2e8f0', borderRadius: 9, padding: '8px 14px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
-              Pre-Purchase Check
-            </button>
-            <button onClick={() => router.push('/shipments/list')}
-              style={{ background: '#f8fafc', color: '#334155', border: '1px solid #e2e8f0', borderRadius: 9, padding: '8px 14px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
-              Review Shipments
-            </button>
-            <button onClick={() => router.push('/dds/new')}
-              style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
-              New EU Filing →
-            </button>
+            {stats.totalFarmers === 0 ? (
+              <button onClick={() => router.push('/pre-purchase')}
+                style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+                Pre-Purchase Check →
+              </button>
+            ) : (
+              <button onClick={() => router.push('/dds/new')}
+                style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+                New EU Filing →
+              </button>
+            )}
           </div>
         </div>
 
@@ -517,29 +451,43 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Smart actions */}
-          <div style={{ ...C, padding: '18px 20px' }}>
-            <p style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Quick Actions</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[
-                { Icon: UploadFarmersIcon, label: 'Import Farms', sub: 'Excel, CSV, KML, GeoJSON', href: '/shipments/import', primary: true },
-                { Icon: GenerateDDSIcon, label: 'Create EU Filing', sub: recent.length > 0 ? `${recent.length} shipment${recent.length > 1 ? 's' : ''} available` : 'Export customs file', href: '/dds/new', primary: false },
-                { Icon: SatCheckIcon, label: 'Forest Check', sub: stats.pendingFarmers > 0 ? `${stats.pendingFarmers} pending` : 'View farm map', href: '/farmers', primary: false },
-                { Icon: SupplierIcon, label: 'Suppliers & Field', sub: 'WhatsApp GPS links', href: '/suppliers', primary: false },
-              ].map(a => (
-                <button key={a.href} onClick={() => router.push(a.href)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 9, cursor: 'pointer', border: a.primary ? 'none' : '1px solid #e5e4de', background: a.primary ? '#0f4c3a' : '#fafaf8', transition: 'all 0.13s', textAlign: 'left', fontFamily: 'inherit' }}
-                  onMouseEnter={e => { const el = e.currentTarget; el.style.transform = 'translateX(2px)'; if (a.primary) { el.style.background = '#0b3b2d'; } else { el.style.background = '#f2f1ec'; el.style.borderColor = '#d6d4cc'; } }}
-                  onMouseLeave={e => { const el = e.currentTarget; el.style.transform = ''; el.style.background = a.primary ? '#0f4c3a' : '#fafaf8'; el.style.borderColor = '#e5e4de'; }}>
-                  <span style={{ color: a.primary ? '#a7f3d0' : '#5c635e', flexShrink: 0, display: 'flex', alignItems: 'center' }}><a.Icon /></span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: a.primary ? '#fff' : '#141815', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.label}</p>
-                    <p style={{ margin: 0, fontSize: 10, color: a.primary ? '#d1fae5' : '#8b928d' }}>{a.sub}</p>
-                  </div>
-                  <ArrowIcon color={a.primary ? '#a7f3d0' : '#b5bcb7'} />
-                </button>
-              ))}
+          {/* Attention Needed (live exception queue — replaces duplicate sidebar links) */}
+          <div style={{ ...C, padding: '18px 20px', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#141815' }}>Attention Needed</p>
+              <span className="tabular-nums" style={{ fontSize: 10, fontWeight: 700, color: attentionItems.length > 0 ? '#b45309' : '#15803d', background: attentionItems.length > 0 ? '#fffbeb' : '#f0fdf4', border: `1px solid ${attentionItems.length > 0 ? '#fde68a' : '#bbf7d0'}`, borderRadius: 99, padding: '2px 8px' }}>
+                {busy ? '…' : attentionItems.length > 0 ? `${attentionItems.length} open` : 'Clear'}
+              </span>
             </div>
+            {busy ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{[1, 2, 3].map(i => <Skel key={i} h={42} r={9} />)}</div>
+            ) : attentionItems.length === 0 ? (
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '18px 12px', borderRadius: 10, background: '#fafaf8', border: '1px solid #f2f1ec' }}>
+                <CheckCircle size={26} weight="duotone" color="#15803d" />
+                <p style={{ margin: '8px 0 2px', fontSize: 12.5, fontWeight: 700, color: '#141815' }}>
+                  {stats.totalFarmers === 0 ? 'Ready for your first batch' : 'All plots & shipments clear'}
+                </p>
+                <p style={{ margin: 0, fontSize: 11, color: '#7a827c' }}>
+                  {stats.totalFarmers === 0 ? 'Upload farm plots to start automated EUDR checks.' : 'No deforestation flags or pending draft blockers.'}
+                </p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {attentionItems.slice(0, 4).map(item => (
+                  <button key={item.label} type="button" onClick={() => router.push(item.href)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 9, cursor: 'pointer', border: `1px solid ${item.border}`, background: item.bg, transition: 'transform 0.13s', textAlign: 'left', fontFamily: 'inherit' }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateX(2px)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = ''; }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: item.dot, flexShrink: 0 }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: item.tone, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</p>
+                      <p style={{ margin: 0, fontSize: 10.5, color: '#5c635e' }}>{item.sub}</p>
+                    </div>
+                    <ArrowIcon color={item.tone} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -549,12 +497,12 @@ export default function DashboardPage() {
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#141815' }}>Recent Shipments &amp; Compliance</p>
             <button onClick={() => router.push('/shipments/list')} style={{ fontSize: 11, color: '#0f4c3a', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 7, padding: '3px 10px', cursor: 'pointer', fontWeight: 600 }}>View all →</button>
           </div>
-          <div style={{ overflowX: 'auto' }}>
+          <div className="nx-desktop-only" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 480 }}>
               <thead>
                 <tr style={{ background: '#fafaf8', borderBottom: '1px solid #f2f1ec' }}>
                   {['Shipment', 'Destination', 'Farmers', 'Land Area', 'Compliance', 'Status'].map(h => (
-                    <th key={h} style={{ padding: '8px 14px', textAlign: h === 'Farmers' ? 'center' : 'left', fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', whiteSpace: 'nowrap' }}>{h}</th>
+                    <th key={h} style={{ padding: '8px 14px', textAlign: h === 'Farmers' ? 'center' : 'left', fontSize: 10, fontWeight: 700, color: '#7a827c', textTransform: 'uppercase', letterSpacing: '0.07em', whiteSpace: 'nowrap' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -567,31 +515,31 @@ export default function DashboardPage() {
                       <Package size={24} weight="duotone" />
                     </div>
                     <p style={{ fontSize: 13, fontWeight: 600, color: '#141815', margin: '0 0 4px' }}>No shipments yet</p>
-                    <p style={{ fontSize: 11, color: '#8b928d', margin: '0 0 14px' }}>Import your first CSV/GeoJSON to begin</p>
+                    <p style={{ fontSize: 11, color: '#7a827c', margin: '0 0 14px' }}>Import your first CSV/GeoJSON to begin</p>
                     <button onClick={() => router.push('/shipments/import')} style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Import farms →</button>
                   </td></tr>
                 ) : recent.map(s => {
                   const sc = s.compliance_score ?? 0;
                   const hasScore = s.compliance_score !== null && s.compliance_score !== undefined;
-                  const bc = sc >= 80 ? '#22c55e' : sc >= 50 ? '#f97316' : '#ef4444';
+                  const bc = sc >= 80 ? '#15803d' : sc >= 50 ? '#b45309' : '#b91c1c';
                   return (
                     <tr key={s.id} onClick={() => router.push(`/shipments/${s.id}`)}
-                      style={{ borderBottom: '1px solid #f8fafc', cursor: 'pointer', transition: 'background 0.1s' }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f8fafc'; }}
+                      style={{ borderBottom: '1px solid #f2f1ec', cursor: 'pointer', transition: 'background 0.1s' }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#fafaf8'; }}
                       onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = ''; }}>
                       <td style={{ padding: '10px 14px' }}>
-                        <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>{s.shipment_name}</p>
-                        <p style={{ margin: 0, fontSize: 10, color: '#94a3b8' }}>{s.product_type}</p>
+                        <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#141815', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>{s.shipment_name}</p>
+                        <p style={{ margin: 0, fontSize: 10, color: '#7a827c' }}>{s.product_type}</p>
                       </td>
-                      <td style={{ padding: '10px 14px', fontSize: 12, color: '#475569', whiteSpace: 'nowrap' }}>{s.destination_country}</td>
-                      <td style={{ padding: '10px 14px', fontSize: 12, textAlign: 'center', fontWeight: 700, color: '#374151', fontVariantNumeric: 'tabular-nums' }}>{s.farmer_count}</td>
-                      <td style={{ padding: '10px 14px', fontSize: 12, color: '#475569', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{s.total_land_area > 0 ? `${Number(s.total_land_area).toFixed(1)} ha` : '—'}</td>
+                      <td style={{ padding: '10px 14px', fontSize: 12, color: '#5c635e', whiteSpace: 'nowrap' }}>{s.destination_country}</td>
+                      <td style={{ padding: '10px 14px', fontSize: 12, textAlign: 'center', fontWeight: 700, color: '#37413b', fontVariantNumeric: 'tabular-nums' }}>{s.farmer_count}</td>
+                      <td style={{ padding: '10px 14px', fontSize: 12, color: '#5c635e', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{s.total_land_area > 0 ? `${Number(s.total_land_area).toFixed(1)} ha` : '—'}</td>
                       <td style={{ padding: '10px 14px', minWidth: 120 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <div style={{ flex: 1, height: 5, background: '#f2f1ec', borderRadius: 99 }}>
                             <div style={{ height: '100%', width: hasScore ? `${Math.max(sc, 2)}%` : '0%', background: bc, borderRadius: 99 }} />
                           </div>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: hasScore ? bc : '#94a3b8', width: 32, textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{hasScore ? `${sc}%` : '—'}</span>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: hasScore ? bc : '#7a827c', width: 32, textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{hasScore ? `${sc}%` : '—'}</span>
                         </div>
                       </td>
                       <td style={{ padding: '10px 14px' }}><Pill s={s.status} /></td>
@@ -601,22 +549,62 @@ export default function DashboardPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile card view for Recent Shipments */}
+          <div className="nx-mobile-only">
+            {busy ? (
+              <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>{[1, 2, 3].map(i => <Skel key={i} h={68} r={10} />)}</div>
+            ) : recent.length === 0 ? (
+              <div style={{ padding: '28px 16px', textAlign: 'center' }}>
+                <p style={{ fontSize: 13, fontWeight: 600, color: '#141815', margin: '0 0 4px' }}>No shipments yet</p>
+                <p style={{ fontSize: 11, color: '#7a827c', margin: '0 0 12px' }}>Import your first CSV/GeoJSON to begin</p>
+                <button onClick={() => router.push('/shipments/import')} style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Import farms →</button>
+              </div>
+            ) : recent.map((s, idx) => {
+              const sc = s.compliance_score ?? 0;
+              const hasScore = s.compliance_score !== null && s.compliance_score !== undefined;
+              const bc = sc >= 80 ? '#15803d' : sc >= 50 ? '#b45309' : '#b91c1c';
+              return (
+                <div
+                  key={s.id}
+                  onClick={() => router.push(`/shipments/${s.id}`)}
+                  style={{ padding: '13px 16px', borderBottom: idx < recent.length - 1 ? '1px solid #f2f1ec' : 'none', cursor: 'pointer' }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#141815', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.shipment_name}</p>
+                      <p style={{ margin: '2px 0 0', fontSize: 11, color: '#7a827c' }}>{s.product_type} · {s.destination_country}</p>
+                    </div>
+                    <Pill s={s.status} />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 11, color: '#5c635e' }}>
+                    <span className="tabular-nums">{s.farmer_count} farms · {s.total_land_area > 0 ? `${Number(s.total_land_area).toFixed(1)} ha` : '—'}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 105 }}>
+                      <div style={{ flex: 1, height: 5, background: '#f2f1ec', borderRadius: 99 }}>
+                        <div style={{ height: '100%', width: hasScore ? `${Math.max(sc, 2)}%` : '0%', background: bc, borderRadius: 99 }} />
+                      </div>
+                      <span className="tabular-nums" style={{ fontWeight: 700, color: hasScore ? bc : '#7a827c' }}>{hasScore ? `${sc}%` : '—'}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* ══ 6. PLAN USAGE METERS ════════════════════════════════ */}
         <div style={{ ...C, ...animBase, animationDelay: '0.3s', overflow: 'hidden' }}>
-          <div style={{ padding: '13px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ padding: '13px 20px', borderBottom: '1px solid #f2f1ec', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Plan usage</p>
-              <p style={{ margin: 0, fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#141815' }}>Plan usage</p>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: '#7a827c' }}>
                 {plan} plan
-                {plan === 'Free' && <span style={{ color: '#0f4c3a', marginLeft: 6, fontWeight: 600, cursor: 'pointer' }} onClick={() => router.push('/plans')}>· Upgrade for more →</span>}
               </p>
             </div>
             {plan === 'Free' && (
               <button onClick={() => router.push('/plans')}
-                style={{ padding: '7px 16px', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', border: 'none', borderRadius: 9, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(124,58,237,0.3)' }}>
-                Upgrade
+                style={{ fontSize: 11.5, color: '#0f4c3a', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 7, padding: '4px 11px', cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit' }}>
+                Compare plans →
               </button>
             )}
           </div>
@@ -647,20 +635,6 @@ export default function DashboardPage() {
             })}
           </div>
         </div>
-
-          {/* Enterprise upgrade strip (only for Free plan) */}
-          {plan === 'Free' && (
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '13px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-              <div>
-                <p style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', margin: '0 0 2px' }}>Trial Mode (5-Plot Pre-Purchase Check)</p>
-                <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Upgrade to Growth (₹24,999/qtr) or Pro Annual (₹89,000/yr) for up to 2,500 unique farms &amp; EU-ready DDS packs.</p>
-              </div>
-              <button onClick={() => router.push('/plans')}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 9, fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit', flexShrink: 0 }}>
-                <UpgradeIcon /> Upgrade to Pro
-              </button>
-            </div>
-          )}
 
           </>
       </div>
@@ -714,7 +688,7 @@ export default function DashboardPage() {
           #nx-kpi-grid   { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           #nx-usage-grid { grid-template-columns: 1fr 1fr !important; }
           #nx-topbar-right { gap: 6px !important; }
-          header { padding: 0 16px !important; }
+          #nx-dashboard-header { padding: 0 14px !important; }
           #nx-db-title { font-size: 14px !important; }
         }
 
@@ -723,7 +697,7 @@ export default function DashboardPage() {
           #nx-kpi-grid   { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           #nx-usage-grid { grid-template-columns: 1fr 1fr !important; }
           #nx-main-pad   { padding: 10px 12px !important; gap: 10px !important; }
-          header         { padding: 0 12px !important; }
+          #nx-dashboard-header { padding: 0 12px !important; }
         }
       `}</style>
     </div>

@@ -8,7 +8,6 @@ import { INDIA_COMMODITY_CONVERSIONS } from '@/lib/eudrVerificationEngine';
 import WhatsAppPresetButton from '@/components/WhatsAppPresetButton';
 import { toast } from 'sonner';
 import {
-  ShieldCheck,
   Plus,
   UsersThree,
   Warehouse,
@@ -189,10 +188,10 @@ export default function AggregatorsPage() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-blue-900">
-            <span className="font-bold">Two-lane EU segregation:</span> Keep satellite-verified EU-clean coffee/cocoa physically separated from unverified lots. Any unverified intake automatically locks the silo to prevent contamination.
+          <div className="bg-[#f4f3ee] border border-[#e5e4de] rounded-xl p-3.5 text-[#37413b]">
+            <span className="font-bold text-[#141815]">Two-lane EU segregation:</span> Keep satellite-verified EU-clean coffee/cocoa physically separated from unverified lots. Any unverified intake automatically locks the silo to prevent contamination.
           </div>
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-emerald-900">
+          <div className="bg-[#eaf2ee] border border-[#cce0d6] rounded-xl p-3.5 text-[#0f4c3a]">
             <span className="font-bold">Declaration-in-Excess pools:</span> Link all verified catchment plots contributing to a clean silo so your EU Buyer DDS declares every eligible plot without mass-balance mixing.
           </div>
         </div>
@@ -200,7 +199,7 @@ export default function AggregatorsPage() {
         {/* Register Middleman / Aggregator */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
           <h2 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-            <Plus size={16} weight="bold" className="text-blue-600" /> Register Middleman / Curing Works / FPO
+            <Plus size={16} weight="bold" className="text-[#0f4c3a]" /> Register Middleman / Curing Works / FPO
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             <input
@@ -251,7 +250,7 @@ export default function AggregatorsPage() {
 
         {loading ? (
           <div className="p-12 text-center text-slate-500 text-sm flex items-center justify-center gap-2">
-            <CircleNotch size={18} weight="bold" className="animate-spin text-blue-600" /> Loading aggregators &amp; silos…
+            <CircleNotch size={18} weight="bold" className="animate-spin text-[#0f4c3a]" /> Loading aggregators &amp; silos…
           </div>
         ) : aggregators.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 text-sm">

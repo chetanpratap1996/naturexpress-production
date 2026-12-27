@@ -16,6 +16,9 @@ import {
   ArrowsClockwise,
   DownloadSimple,
   X,
+  Warning,
+  MapPin,
+  Plant,
 } from '@phosphor-icons/react';
 
 interface Farmer {
@@ -596,14 +599,24 @@ function FarmersPageContent() {
                           {farmer.farmer_name}
                         </p>
                         {farmer.deforestation_detected && (
-                          <span style={{ fontSize: 9, fontWeight: 700, color: '#b91c1c', background: '#fee2e2', padding: '1px 5px', borderRadius: 4, whiteSpace: 'nowrap' }}>⚠ Deforestation</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 9, fontWeight: 700, color: '#b91c1c', background: '#fee2e2', padding: '2px 6px', borderRadius: 4, whiteSpace: 'nowrap' }}>
+                            <Warning size={10} weight="bold" /> Deforestation
+                          </span>
                         )}
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', fontSize: 11, color: '#64748b' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 11, color: '#5c635e' }}>
                         {[farmer.village, farmer.district, farmer.state].filter(Boolean).length > 0 && (
-                          <span>📍 {[farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ')}</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <MapPin size={12} weight="duotone" color="#7a827c" />
+                            {[farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ')}
+                          </span>
                         )}
-                        {farmer.land_area_hectares && <span>🌱 {farmer.land_area_hectares} ha</span>}
+                        {farmer.land_area_hectares && (
+                          <span className="tabular-nums" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <Plant size={12} weight="duotone" color="#0f4c3a" />
+                            {farmer.land_area_hectares} ha
+                          </span>
+                        )}
                         {farmer.crop_type && <span>{farmer.crop_type}</span>}
                       </div>
                     </div>

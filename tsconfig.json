@@ -26,8 +26,16 @@
     ],
     "paths": {
       "@/*": [
-        "src/*",
-        "./*"
+        "src/*"
+      ],
+      "@/lib/*": [
+        "lib/*"
+      ],
+      "@/types": [
+        "types/index.ts"
+      ],
+      "@/types/*": [
+        "types/*"
       ]
     }
   },

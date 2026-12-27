@@ -355,7 +355,7 @@ export default function DDSListPage() {
             </div>
           ) : (
             <>
-              <div style={{ overflowX: 'auto' }}>
+              <div className="nx-desktop-only" style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                   <thead>
                     <tr style={{ background: '#f7f7f4', borderBottom: '1px solid #e2e8f0' }}>
@@ -393,7 +393,7 @@ export default function DDSListPage() {
                             <button
                               onClick={e => { e.stopPropagation(); downloadXML(s.xml_content!, s.reference_number); }}
                               title="Download XML"
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', background: '#f5f3ff', border: '1px solid #e9d5ff', borderRadius: 7, fontSize: 11, fontWeight: 700, color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 7, fontSize: 11, fontWeight: 700, color: '#0f4c3a', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
                               <IcoDown /> XML
                             </button>
                           ) : (
@@ -421,6 +421,55 @@ export default function DDSListPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Mobile card list */}
+              <div className="nx-mobile-only">
+                {paged.map((s, idx) => (
+                  <div
+                    key={s.id}
+                    onClick={() => router.push(`/dds/${s.id}`)}
+                    style={{
+                      padding: '14px 14px',
+                      borderBottom: idx < paged.length - 1 ? '1px solid #f2f1ec' : 'none',
+                      background: '#fff',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontWeight: 700, color: '#141815', margin: 0, fontSize: 13, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.reference_number}</p>
+                        <p style={{ fontSize: 11.5, color: '#5c635e', margin: '2px 0 0' }}>{s.buyer_name} · {s.buyer_country}</p>
+                      </div>
+                      <StatusBadge status={s.status} />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 11.5, color: '#5c635e', marginBottom: 10 }}>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0f4c3a', background: '#eaf2ee', padding: '1px 7px', borderRadius: 5 }}>{s.hs_code}</span>
+                      <span className="tabular-nums">{s.net_mass_kg > 0 ? `${Number(s.net_mass_kg).toLocaleString('en-IN')} kg` : '—'}</span>
+                      <span style={{ color: '#7a827c' }}>{new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+                      {s.xml_content && (
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); downloadXML(s.xml_content!, s.reference_number); }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 7, fontSize: 11.5, fontWeight: 700, color: '#0f4c3a', cursor: 'pointer', fontFamily: 'inherit' }}
+                        >
+                          <IcoDown /> Download XML
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); softDelete(s); }}
+                        disabled={deleting === s.id}
+                        aria-label={`Delete ${s.reference_number}`}
+                        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px 9px', background: '#fff', border: '1px solid #fecaca', borderRadius: 7, color: deleting === s.id ? '#cbd5e1' : '#b91c1c', cursor: deleting === s.id ? 'not-allowed' : 'pointer' }}
+                      >
+                        <IcoTrash />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
               <div style={{ padding: '10px 20px', background: '#f7f7f4', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <p style={{ fontSize: 12, color: '#64748b', margin: 0, fontVariantNumeric: 'tabular-nums' }}>

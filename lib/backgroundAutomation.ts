@@ -22,23 +22,30 @@ export interface AutoDraftResult {
  */
 export async function autoHealFarmerIds(
   supabase: SupabaseClient,
-  farmerIds: string[]
+  farmerIds: string[],
+  userId?: string
 ): Promise<number> {
   if (farmerIds.length === 0) return 0;
 
-  const { data: rows } = await supabase
+  let query = supabase
     .from('shipment_farmers')
     .select('id, geometry_geojson, land_area_hectares')
     .in('id', farmerIds)
     .not('geometry_geojson', 'is', null)
     .is('deleted_at', null);
 
+  if (userId) {
+    query = query.eq('user_id', userId);
+  }
+
+  const { data: rows } = await query;
+
   let healedCount = 0;
   for (const row of rows ?? []) {
     try {
       const healed = autoHealGeometry(row.geometry_geojson as EUDRGeometry);
       if (healed.fixesApplied.length > 0) {
-        await supabase
+        let updateQuery = supabase
           .from('shipment_farmers')
           .update({
             geometry_geojson: healed.geometry,
@@ -48,6 +55,10 @@ export async function autoHealFarmerIds(
             land_area_hectares: healed.areaHa || row.land_area_hectares,
           })
           .eq('id', row.id);
+        if (userId) {
+          updateQuery = updateQuery.eq('user_id', userId);
+        }
+        await updateQuery;
         healedCount++;
       }
     } catch {

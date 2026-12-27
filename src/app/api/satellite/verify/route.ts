@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await autoHealFarmerIds(supabase, farmerIds);
+    await autoHealFarmerIds(supabase, farmerIds, userId);
     const result = await verifyFarmersBatch(supabase, userId, farmerIds);
     if (result.liveChecked > 0) {
       await incrementSatelliteChecksUsed(supabase, userId, result.liveChecked);

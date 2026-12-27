@@ -49,7 +49,7 @@ export async function POST(
           lotCode: String(l.lot_code),
           stage: l.curing_house ? 'curing_parchment' : 'farm_harvest',
           farmerId: l.farmer_id ? String(l.farmer_id) : null,
-          plotVerified: farmerRel ? farmerRel.satellite_status === 'compliant' : true,
+          plotVerified: farmerRel ? farmerRel.satellite_status === 'compliant' : false,
           totalOutputKg: Number(l.green_coffee_kg || 0),
         };
       });

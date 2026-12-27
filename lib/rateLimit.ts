@@ -1,4 +1,12 @@
 const buckets = new Map<string, { count: number; resetAt: number }>();
+const MAX_BUCKETS = 5000;
+
+function pruneExpiredBuckets(now: number) {
+  if (buckets.size < MAX_BUCKETS) return;
+  for (const [k, v] of buckets.entries()) {
+    if (v.resetAt <= now) buckets.delete(k);
+  }
+}
 
 /**
  * Lightweight sliding-window-style in-memory rate limiter for public API routes.
@@ -11,6 +19,7 @@ export function checkRateLimit(
   windowMs: number
 ): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
+  pruneExpiredBuckets(now);
   const entry = buckets.get(key);
 
   if (!entry || entry.resetAt <= now) {

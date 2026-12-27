@@ -141,7 +141,6 @@ export async function PATCH(
 
   const updates: Record<string, unknown> = {};
   if (typeof body.preferred_language === 'string') updates.preferred_language = body.preferred_language;
-  if (typeof body.eudr_tier === 'string') updates.eudr_tier = body.eudr_tier;
   if (body.eudr_bonus_inr_per_kg !== undefined) {
     updates.eudr_bonus_inr_per_kg = Math.max(0, Number(body.eudr_bonus_inr_per_kg || 0));
   }
@@ -182,6 +181,14 @@ export async function DELETE(
   if (!entryId) {
     return NextResponse.json({ error: 'Missing entryId' }, { status: 400 });
   }
+  const { data: prevEntry } = await admin
+    .from('farmer_ledger_entries')
+    .select('*')
+    .eq('id', entryId)
+    .eq('farmer_id', farmerId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
   const { error } = await admin
     .from('farmer_ledger_entries')
     .delete()
@@ -191,6 +198,16 @@ export async function DELETE(
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (prevEntry) {
+    await admin.from('audit_log').insert({
+      user_id: user.id,
+      action: 'LEDGER_ENTRY_DELETED',
+      table_name: 'farmer_ledger_entries',
+      record_id: entryId,
+      old_values: prevEntry,
+    }).then(() => {}, () => {});
   }
 
   return NextResponse.json({ deleted: true });
@@ -244,6 +261,14 @@ export async function PUT(
     return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
   }
 
+  const { data: oldEntry } = await admin
+    .from('farmer_ledger_entries')
+    .select('*')
+    .eq('id', entryId)
+    .eq('farmer_id', farmerId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
   const { data, error } = await admin
     .from('farmer_ledger_entries')
     .update(updates)
@@ -256,6 +281,15 @@ export async function PUT(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await admin.from('audit_log').insert({
+    user_id: user.id,
+    action: 'LEDGER_ENTRY_UPDATED',
+    table_name: 'farmer_ledger_entries',
+    record_id: entryId,
+    old_values: oldEntry ?? null,
+    new_values: data,
+  }).then(() => {}, () => {});
 
   return NextResponse.json({ entry: data });
 }

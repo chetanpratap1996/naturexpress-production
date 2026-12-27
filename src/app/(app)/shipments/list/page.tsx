@@ -274,7 +274,7 @@ export default function ShipmentsListPage() {
     <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Page header ──────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e5e4de', padding: '0 32px' }}>
+      <div id="nx-list-hdr-wrap" style={{ background: '#fff', borderBottom: '1px solid #e5e4de', padding: '0 32px' }}>
         <div id="nx-list-header" style={{ maxWidth: 1280, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ width: 34, height: 34, borderRadius: 10, background: '#0f4c3a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
@@ -431,7 +431,7 @@ export default function ShipmentsListPage() {
             </div>
           ) : (
             <>
-              <div style={{ overflowX: 'auto' }}>
+              <div className="nx-desktop-only" style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                   <thead>
                     <tr style={{ background: '#f7f7f4', borderBottom: '1px solid #e2e8f0' }}>
@@ -499,6 +499,85 @@ export default function ShipmentsListPage() {
                   </tbody>
                 </table>
               </div>
+
+              {/* Mobile card list */}
+              <div className="nx-mobile-only">
+                {paged.map((s, idx) => (
+                  <div
+                    key={s.id}
+                    onClick={() => router.push(`/shipments/${s.id}`)}
+                    style={{
+                      padding: '14px 14px',
+                      borderBottom: idx < paged.length - 1 ? '1px solid #f2f1ec' : 'none',
+                      background: selectedIds.has(s.id) ? '#f4f7f5' : '#fff',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+                      <div onClick={e => e.stopPropagation()} style={{ paddingTop: 2 }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(s.id)}
+                          onChange={() => toggleRow(s.id)}
+                          aria-label={`Select ${s.shipment_name}`}
+                          style={{ width: 17, height: 17, cursor: 'pointer', accentColor: '#0f4c3a' }}
+                        />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                          <p style={{ fontWeight: 700, color: '#141815', margin: 0, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.shipment_name}</p>
+                          <StatusBadge status={s.status} />
+                        </div>
+                        <p style={{ fontSize: 11.5, color: '#5c635e', margin: '3px 0 0' }}>
+                          {s.product_type} · {s.destination_country}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingLeft: 27, marginBottom: 10 }}>
+                      <span className="tabular-nums" style={{ fontSize: 12, color: '#5c635e' }}>
+                        <strong style={{ color: '#141815' }}>{s.farmer_count}</strong> farms · {s.total_land_area > 0 ? `${Number(s.total_land_area).toFixed(1)} ha` : '—'}
+                      </span>
+                      <div style={{ width: 110 }}>
+                        <ComplianceBar score={s.compliance_score} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingLeft: 27 }}>
+                      <span style={{ fontSize: 11, color: '#7a827c' }}>
+                        {new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); handleDeleteShipment(s); }}
+                          aria-label={`Delete ${s.shipment_name}`}
+                          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px 9px', background: '#fff', border: '1px solid #fecaca', borderRadius: 7, color: '#b91c1c', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+                        >
+                          <Trash size={13} weight="duotone" />
+                        </button>
+                        {s.farmer_count === 0 ? (
+                          <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); router.push(`/shipments/import?shipment=${s.id}`); }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 11px', background: '#fafaf8', border: '1px solid #e5e4de', borderRadius: 7, fontSize: 11.5, fontWeight: 600, color: '#37413b', cursor: 'pointer', fontFamily: 'inherit' }}
+                          >
+                            + Add Farms
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); router.push(`/dds/new?shipment_id=${s.id}`); }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 11px', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 7, fontSize: 11.5, fontWeight: 700, color: '#0f4c3a', cursor: 'pointer', fontFamily: 'inherit' }}
+                          >
+                            <IcoFile /> EU Filing
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
               <div style={{ padding: '10px 20px', background: '#f7f7f4', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <p style={{ fontSize: 12, color: '#64748b', margin: 0, fontVariantNumeric: 'tabular-nums' }}>
                   Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredAndSorted.length)} of {filteredAndSorted.length} shipment{filteredAndSorted.length !== 1 ? 's' : ''}
@@ -543,7 +622,7 @@ export default function ShipmentsListPage() {
         @media (max-width: 1023px) {
           #nx-list-pad  { padding: 16px 20px !important; }
           #nx-stats-grid { grid-template-columns: repeat(3,1fr) !important; }
-          div[style*="padding: '0 32px'"]:first-of-type { padding: 0 20px !important; }
+          #nx-list-hdr-wrap { padding: 0 20px !important; }
         }
 
         /* 640–767px tablet portrait */
@@ -551,15 +630,14 @@ export default function ShipmentsListPage() {
           #nx-list-pad   { padding: 12px 14px !important; gap: 12px !important; }
           #nx-stats-grid { grid-template-columns: 1fr 1fr !important; }
           #nx-list-header { height: auto !important; flex-direction: column !important; align-items: flex-start !important; padding: 12px 0 !important; gap: 10px !important; }
-          #nx-list-actions { width: 100% !important; }
-          #nx-list-actions button { flex: 1 !important; justify-content: center !important; }
-          div[style*="padding: '0 32px'"]:first-of-type { padding: 0 14px !important; }
+          #nx-list-actions { width: 100% !important; flex-wrap: wrap !important; }
+          #nx-list-actions button { flex: 1 1 auto !important; justify-content: center !important; }
+          #nx-list-hdr-wrap { padding: 0 14px !important; }
         }
 
         /* 480–639px large phone */
         @media (max-width: 639px) {
           #nx-stats-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
-          .nx-list-btn-label { display: none !important; }
           #nx-list-pad { padding: 10px 12px !important; }
         }
 

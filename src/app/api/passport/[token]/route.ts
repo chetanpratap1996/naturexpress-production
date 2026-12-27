@@ -40,7 +40,7 @@ function parseFarmersFromXml(xml: string | null) {
         gps_latitude: lat,
         gps_longitude: lng,
         land_area_hectares: isNaN(area) ? 0 : area,
-        satellite_status: tag('satelliteStatus') || 'compliant',
+        satellite_status: tag('satelliteStatus') || 'pending',
         deforestation_detected: tag('deforestationDetected') === 'true',
         satellite_checked_at: null,
         geometry_geojson: null,
@@ -61,26 +61,109 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid passport token' }, { status: 400 });
     }
 
+    // Permanent, zero-DB-dependency sample demo passport for live 10-minute walkthroughs.
+    // Explicitly labelled as DEMO PREVIEW so sample data never masquerades as live satellite output.
+    if (token === 'demo-eudr-passport-2026') {
+      const demoFarmers = [
+        {
+          id: 'demo-plot-coffee-1',
+          farmer_name: 'Kaveri Shade-Coffee Estate (Sample)',
+          village: 'Aldur',
+          district: 'Chikmagalur',
+          state: 'Karnataka',
+          gps_latitude: 13.3161,
+          gps_longitude: 75.772,
+          land_area_hectares: 5.4,
+          satellite_status: 'compliant',
+          deforestation_detected: false,
+          satellite_checked_at: null,
+          geometry_geojson: {
+            type: 'Polygon' as const,
+            coordinates: [
+              [
+                [75.7705, 13.3150],
+                [75.7735, 13.3150],
+                [75.7735, 13.3172],
+                [75.7705, 13.3172],
+                [75.7705, 13.3150],
+              ],
+            ],
+          },
+          crop_type: 'Shade Coffee',
+        },
+        {
+          id: 'demo-plot-rubber-2',
+          farmer_name: 'Pala Smallholder Rubber Plot (Sample)',
+          village: 'Pala',
+          district: 'Kottayam',
+          state: 'Kerala',
+          gps_latitude: 9.7138,
+          gps_longitude: 76.6836,
+          land_area_hectares: 2.3,
+          satellite_status: 'compliant',
+          deforestation_detected: false,
+          satellite_checked_at: null,
+          geometry_geojson: null,
+          crop_type: 'Rubber',
+        },
+        {
+          id: 'demo-plot-wood-3',
+          farmer_name: 'Kaylana Agro-Forest Timber Lot (Sample)',
+          village: 'Kaylana',
+          district: 'Jodhpur',
+          state: 'Rajasthan',
+          gps_latitude: 26.2712,
+          gps_longitude: 72.9685,
+          land_area_hectares: 3.1,
+          satellite_status: 'compliant',
+          deforestation_detected: false,
+          satellite_checked_at: null,
+          geometry_geojson: null,
+          crop_type: 'Wood / Furniture',
+        },
+      ];
+      const demoGeojson = buildEudrGeoJSON(demoFarmers, 'IN');
+      const demoXml = `<?xml version="1.0" encoding="UTF-8"?>\n<DueDiligenceStatement xmlns="urn:eu:europa:ec:traces:eudr:dds:v1">\n  <Header>\n    <DocumentId>DEMO-DDS-2026-001</DocumentId>\n    <Regulation>EU 2023/1115</Regulation>\n    <Mode>SAMPLE_PREVIEW_ONLY</Mode>\n  </Header>\n  <Product>\n    <Description>Shade-Grown Arabica Coffee (Sample Demo)</Description>\n    <HSCode>0901.11</HSCode>\n    <NetMass unit="kg">12400</NetMass>\n    <CountryOfProduction>IN</CountryOfProduction>\n  </Product>\n</DueDiligenceStatement>`;
+
+      return NextResponse.json({
+        passport: {
+          is_demo_preview: true,
+          reference_number: 'DEMO-DDS-2026-001',
+          traces_reference_number: null,
+          status: 'demo_preview',
+          hs_code: '0901.11',
+          net_mass_kg: 12400,
+          invoice_number: 'SAMPLE-INV-2026',
+          buyer_name: 'Hamburg Specialty Coffee GmbH (Sample)',
+          buyer_country: 'DE',
+          created_at: new Date().toISOString(),
+          xml_content: demoXml,
+          operator: {
+            company_name: 'DEMO — Kaveri Agro Exports',
+            location: 'Chikmagalur, Karnataka, India',
+            eori: null,
+          },
+          farmers: demoFarmers,
+          geojson: demoGeojson,
+          eu_buyer_handoff: {
+            downstreamPassThroughEligible: false,
+            regulationBasis: 'Regulation (EU) 2025/2650 & Implementing Regulation (EU) 2025/1093',
+            instructions:
+              'SAMPLE DEMO PREVIEW: Download the RFC 7946 GeoJSON, DDS XML, and Audit Dossier PDF to preview the EU Buyer Handoff package.',
+          },
+        },
+      });
+    }
+
     const supabase = getSupabaseAdmin();
 
-    // Use separate parameterized .eq() queries to prevent PostgREST .or() filter injection
-    let { data: dds, error } = await supabase
+    // Lookup strictly by unguessable passport_token (no fallback to predictable reference_number)
+    const { data: dds, error } = await supabase
       .from('dds_submissions')
       .select('*')
       .eq('passport_token', token)
       .is('deleted_at', null)
       .maybeSingle();
-
-    if ((!dds && !error) || (error && error.message?.includes('passport_token'))) {
-      const retry = await supabase
-        .from('dds_submissions')
-        .select('*')
-        .eq('reference_number', token)
-        .is('deleted_at', null)
-        .maybeSingle();
-      dds = retry.data;
-      error = retry.error;
-    }
 
     if (error || !dds) {
       return NextResponse.json({ error: 'EUDR Passport not found' }, { status: 404 });
@@ -129,18 +212,8 @@ export async function GET(
       safeFarmers = parseFarmersFromXml(dds.xml_content);
     }
 
-    // Reconcile net_mass_kg if 0/null on DDS record
-    let netMassKg = Number(dds.net_mass_kg || 0);
-    if (netMassKg <= 0 && dds.shipment_id) {
-      const { data: shipRow } = await supabase
-        .from('shipments')
-        .select('total_land_area')
-        .eq('id', dds.shipment_id)
-        .maybeSingle();
-      if (shipRow && Number(shipRow.total_land_area || 0) > 0) {
-        netMassKg = Math.round(Number(shipRow.total_land_area) * 850); // Estimated green coffee kg if not explicitly entered
-      }
-    }
+    // Never fabricate net mass from land area; preserve explicit value or 0 (missing)
+    const netMassKg = Number(dds.net_mass_kg || 0);
 
     const operator = operatorRes.data;
     const geojson = dds.geojson_payload || buildEudrGeoJSON(safeFarmers, 'IN');

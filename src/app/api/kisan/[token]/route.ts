@@ -21,13 +21,14 @@ export async function GET(
 
     const admin = getSupabaseAdmin();
 
-    // Look up by kisan_passport_token first
+    // Look up active, non-deleted farmer by kisan_passport_token
     const { data: farmer, error } = await admin
       .from('shipment_farmers')
       .select(
-        'id, farmer_name, phone, village, district, state, gps_latitude, gps_longitude, land_area_hectares, plot_number, survey_number, crop_type, satellite_status, deforestation_detected, satellite_checked_at, geometry_geojson, eudr_tier, eudr_bonus_inr_per_kg, preferred_language, kisan_passport_token, consent_data_privacy, created_at'
+        'id, farmer_name, phone, village, district, state, land_area_hectares, crop_type, satellite_status, deforestation_detected, satellite_checked_at, eudr_tier, eudr_bonus_inr_per_kg, preferred_language, kisan_passport_token, consent_data_privacy, created_at'
       )
       .eq('kisan_passport_token', cleanToken)
+      .is('deleted_at', null)
       .maybeSingle();
 
     if (error) {
@@ -36,18 +37,26 @@ export async function GET(
     if (!farmer) {
       return NextResponse.json({ error: 'Kisan Passport not found' }, { status: 404 });
     }
+    if (farmer.consent_data_privacy === false) {
+      return NextResponse.json({ error: 'Farmer has withdrawn public passport sharing consent' }, { status: 403 });
+    }
 
     const { data: ledger } = await admin
       .from('farmer_ledger_entries')
       .select(
-        'id, entry_type, season, crop_name, quantity_kg, rate_inr_per_kg, bonus_inr_per_kg, total_amount_inr, buyer_name, payment_status, source_channel, receipt_number, notes, recorded_at'
+        'id, entry_type, season, crop_name, quantity_kg, payment_status, source_channel, receipt_number, recorded_at'
       )
       .eq('farmer_id', farmer.id)
       .order('recorded_at', { ascending: false })
       .limit(100);
 
+    const maskedFarmer = {
+      ...farmer,
+      phone: farmer.phone ? `••••••${String(farmer.phone).slice(-4)}` : null,
+    };
+
     return NextResponse.json({
-      kisan: farmer,
+      kisan: maskedFarmer,
       ledger: ledger || [],
     });
   } catch (err) {

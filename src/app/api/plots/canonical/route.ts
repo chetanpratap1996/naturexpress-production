@@ -8,11 +8,12 @@ export async function GET(req: NextRequest) {
   try {
     const auth = await requireAuth(req);
     if ('errorResponse' in auth) return auth.errorResponse;
-    const { supabase } = auth;
+    const { user, supabase } = auth;
 
     const { data, error } = await supabase
       .from('canonical_plots')
       .select('canonical_token, harvest_season, commodity, area_ha, seasonal_capacity_kg, claimed_kg, status, updated_at')
+      .eq('owner_user_id', user.id)
       .order('updated_at', { ascending: false })
       .limit(50);
 

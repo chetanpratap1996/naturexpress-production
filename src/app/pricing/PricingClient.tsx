@@ -6,61 +6,60 @@ import { Check, CaretDown, ShieldCheck, ArrowRight } from '@phosphor-icons/react
 
 const PLANS = [
   {
-    key: 'growth',
-    name: 'Growth',
-    tagline: 'Built for seasonal exporters & curing works',
-    priceMain: '₹24,999',
-    priceSub: '/quarter · ~₹8,333/mo billed quarterly',
-    cta: 'Start Growth Plan',
-    href: '/signup?plan=growth',
+    key: 'pro',
+    name: 'Pro Annual (Self-Serve)',
+    tagline: 'Full traceability & EU buyer handoff for active exporters',
+    priceMain: '₹89,000',
+    priceSub: '/year · ~₹7,417/mo · GST invoice via Razorpay',
+    cta: 'Start Pro Annual',
+    href: '/signup?plan=pro',
     highlighted: false,
     badge: null,
     features: [
-      'Up to 500 unique verified farms',
-      '1,000 Sentinel-2 satellite checks / quarter',
-      '15 shipment evidence packs / quarter',
-      '1-Click GPS Polygon Fixer & Offline Field App',
-      'Supplier Portal & WhatsApp collection links',
-      '3 team seats',
-    ],
-  },
-  {
-    key: 'pro',
-    name: 'Pro Annual',
-    tagline: 'Full traceability & buyer handoff for EU exporters',
-    priceMain: '₹89,000',
-    priceSub: '/year · ~₹7,417/mo (save ₹10,996 vs quarterly)',
-    cta: 'Start Pro Annual',
-    href: '/signup?plan=pro',
-    highlighted: true,
-    badge: 'Recommended · Best Value',
-    features: [
       'Up to 2,500 unique verified farms',
-      '5,000 Sentinel-2 satellite checks / year',
+      '5,000 Sentinel-2 + SAR checks / year',
       '60 shipment evidence packs / year',
-      'EU-Buyer Ready GeoJSON & DDS Evidence Pack',
+      'EU Buyer Handoff Passport (GeoJSON & DDS XML)',
       'Two-Lane Aggregator Silo Segregation',
-      'Shareable EU Buyer Verification Passport',
       '5-Year Article 12 Audit Document Vault',
       '5 team seats & priority onboarding support',
     ],
   },
   {
-    key: 'enterprise',
-    name: 'Enterprise',
-    tagline: 'Contracted capacity for trading houses & groups',
-    priceMain: 'From ₹3,00,000',
-    priceSub: '/year · Custom contracted farm & check bands',
-    cta: 'Contact Sales',
-    href: '/contact',
-    highlighted: false,
-    badge: null,
+    key: 'sprint',
+    name: 'Dec 31 Readiness Sprint',
+    tagline: 'Done-for-you onboarding & first EU-ready shipment dossier before deadline',
+    priceMain: '₹1.0L – ₹2.5L',
+    priceSub: 'one-time sprint · Fixed scope · GST invoice issued',
+    cta: 'Book Readiness Sprint',
+    href: '/contact?plan=dec31-sprint',
+    highlighted: true,
+    badge: 'Urgent · Dec 31 Deadline',
     features: [
+      'Dedicated engineer cleans & validates your GPS/polygon CSV',
+      'Full Dec 31, 2020 baseline + shade-coffee SAR verification',
+      'EU Buyer Compliance Passport ready to share with importers',
+      'Audit Dossier PDF, Excel Ledger, DDS XML & RFC 7946 GeoJSON',
+      'Zero EU entity required — Buyer Handoff pack built for your importer',
+      'Live 10-min walkthrough + team training & WhatsApp desk',
+    ],
+  },
+  {
+    key: 'whitelabel',
+    name: 'Managed White-Label',
+    tagline: 'Your own brand name, custom domain & SLA for exporters & trading houses',
+    priceMain: 'From ₹2,50,000',
+    priceSub: '/year · Custom farm & check bands · Dedicated SLA',
+    cta: 'Request White-Label',
+    href: '/contact?plan=managed-whitelabel',
+    highlighted: false,
+    badge: 'Own Brand',
+    features: [
+      'White-label EU Buyer Passport under your company name & colors',
       '10,000+ unique verified farms (contracted bands)',
-      '25,000+ Sentinel-2 satellite checks / year',
+      '25,000+ Sentinel-2 + SAR checks / year',
       'Custom ERP / API integrations & webhooks',
-      'White-label EU Buyer Verification Passport',
-      'Dedicated compliance manager & field training',
+      'Dedicated compliance manager & field team onboarding',
       'Technical Accuracy SLA & priority WhatsApp desk',
     ],
   },
@@ -84,8 +83,12 @@ const FAQS = [
     a: 'UPI, credit/debit cards, net banking, and corporate transfers via Razorpay. A GST invoice is issued on every payment.',
   },
   {
-    q: 'Can I test the platform before subscribing?',
-    a: 'Yes — you can run a complimentary 5-plot Pre-Purchase Satellite Check on your own farm coordinates before choosing a quarterly or annual plan.',
+    q: 'Do we need EU entity credentials for TRACES-NT?',
+    a: 'No. Under EU Regulation 2023/1115, only your EU-established buyer/importer files directly inside TRACES-NT. We generate a Buyer Handoff Compliance Passport containing RFC 7946 GeoJSON, DDS XML, and a tamper-evident Audit Dossier PDF so your importer can file in minutes. Direct M2M TRACES-NT filing is also supported if your group holds an EU entity.',
+  },
+  {
+    q: 'Can I start smaller with seasonal self-serve billing?',
+    a: 'Yes — seasonal exporters can also start on our self-serve Growth plan at ₹24,999/quarter (up to 500 unique verified farms, 15 shipment packs/quarter) via Razorpay with an automated GST invoice.',
   },
 ];
 
@@ -108,10 +111,10 @@ export default function PricingClient() {
               EU Regulation 2023/1115
             </span>
             <h1 style={{ fontSize: 'clamp(28px,5vw,46px)', fontWeight: 800, color: '#fff', margin: '0 0 14px', letterSpacing: '-0.03em', lineHeight: 1.12 }}>
-              Simple quarterly &amp; annual plans. Zero onboarding fees.
+              Dec 31 EUDR Readiness &amp; Managed White-Label.
             </h1>
             <p style={{ fontSize: 'clamp(15px,2vw,17px)', color: '#cbd5e1', margin: 0, lineHeight: 1.6 }}>
-              Verify your farm network once and reuse verified plots across every EU export batch.
+              Get your EU Buyer Compliance Passport, GeoJSON, and DDS XML shipment-ready in days—not months. Self-serve plans also available.
             </p>
           </div>
         </div>
@@ -170,8 +173,16 @@ export default function PricingClient() {
             ))}
           </div>
 
-          {/* Marketing Lead Magnet */}
-          <div style={{ marginTop: 28, background: '#fff', border: '1px solid #e5e4de', borderRadius: 16, padding: '18px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          {/* Seasonal Self-Serve + Free Lead Magnet */}
+          <div style={{ marginTop: 22, textAlign: 'center', fontSize: 13, color: '#475569' }}>
+            Seasonal exporter looking for a smaller self-serve starter?{' '}
+            <Link href="/signup?plan=growth" style={{ color: '#0f4c3a', fontWeight: 700, textDecoration: 'underline' }}>
+              Start Growth Self-Serve (₹24,999/quarter)
+            </Link>{' '}
+            via Razorpay · GST invoice included.
+          </div>
+
+          <div style={{ marginTop: 20, background: '#fff', border: '1px solid #e5e4de', borderRadius: 16, padding: '18px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ width: 40, height: 40, borderRadius: 10, background: '#eaf2ee', color: '#0f4c3a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <ShieldCheck size={22} weight="duotone" />

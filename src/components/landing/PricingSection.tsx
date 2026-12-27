@@ -5,60 +5,62 @@ import { Check, ArrowRight, ShieldCheck } from '@phosphor-icons/react';
 
 const PLANS = [
   {
-    key: 'growth',
-    name: 'Growth',
-    tagline: 'Built for seasonal exporters & curing works',
-    price: '₹24,999',
-    period: '/quarter',
-    subNote: '~₹8,333/month · Billed quarterly · GST invoice included',
-    cta: 'Start Growth Plan',
-    href: '/signup?plan=growth',
-    recommended: false,
-    included: [
-      'Up to 500 unique verified farms',
-      '1,000 Sentinel-2 satellite checks / quarter',
-      '15 shipment evidence packs / quarter',
-      '1-Click GPS Polygon Fixer & Offline Field App',
-      'Supplier Portal & WhatsApp collection links',
-      '3 team seats',
-    ],
-  },
-  {
     key: 'pro',
-    name: 'Pro',
-    tagline: 'Full traceability & buyer handoff for active EU exporters',
+    name: 'Pro Annual (Self-Serve)',
+    tagline: 'Full traceability & EU buyer handoff for active exporters',
     price: '₹89,000',
     period: '/year',
-    subNote: '~₹7,417/month · Save ₹10,996 vs quarterly · GST invoice included',
+    subNote: '~₹7,417/month · GST invoice via Razorpay',
     cta: 'Start Pro Annual',
     href: '/signup?plan=pro',
-    recommended: true,
+    recommended: false,
+    badge: null,
     included: [
       'Up to 2,500 unique verified farms',
-      '5,000 Sentinel-2 satellite checks / year',
+      '5,000 Sentinel-2 + SAR checks / year',
       '60 shipment evidence packs / year',
-      'EU-Buyer Ready GeoJSON & DDS Evidence Pack',
+      'EU Buyer Handoff Passport (GeoJSON & DDS XML)',
       'Two-Lane Aggregator Silo Segregation',
-      'Shareable EU Buyer Verification Passport',
       '5-Year Article 12 Audit Document Vault',
       '5 team seats & priority onboarding support',
     ],
   },
   {
-    key: 'enterprise',
-    name: 'Enterprise',
-    tagline: 'Contracted capacity for large trading houses & multi-origin groups',
-    price: 'From ₹3,00,000',
-    period: '/year',
-    subNote: 'Custom contracted farm & satellite bands · Dedicated SLA',
-    cta: 'Contact Sales',
-    href: '/contact',
-    recommended: false,
+    key: 'sprint',
+    name: 'Dec 31 Readiness Sprint',
+    tagline: 'Done-for-you onboarding & first EU-ready shipment dossier before deadline',
+    price: '₹1.0L – ₹2.5L',
+    period: 'one-time',
+    subNote: 'Fixed scope · Dedicated engineer · GST invoice issued',
+    cta: 'Book Readiness Sprint',
+    href: '/contact?plan=dec31-sprint',
+    recommended: true,
+    badge: 'Urgent · Dec 31 Deadline',
     included: [
+      'Dedicated engineer cleans & validates your GPS/polygon CSV',
+      'Full Dec 31, 2020 baseline + shade-coffee SAR verification',
+      'EU Buyer Compliance Passport ready to share with importers',
+      'Audit Dossier PDF, Excel Ledger, DDS XML & RFC 7946 GeoJSON',
+      'Zero EU entity required — Buyer Handoff pack built for your importer',
+      'Live 10-min walkthrough + team training & WhatsApp desk',
+    ],
+  },
+  {
+    key: 'whitelabel',
+    name: 'Managed White-Label',
+    tagline: 'Your own brand name, custom domain & SLA for trading houses',
+    price: 'From ₹2,50,000',
+    period: '/year',
+    subNote: 'Own-brand passport · Contracted bands · Dedicated SLA',
+    cta: 'Request White-Label',
+    href: '/contact?plan=managed-whitelabel',
+    recommended: false,
+    badge: 'Own Brand',
+    included: [
+      'White-label EU Buyer Passport under your company name & colors',
       '10,000+ unique verified farms (contracted bands)',
-      '25,000+ Sentinel-2 satellite checks / year',
+      '25,000+ Sentinel-2 + SAR checks / year',
       'Custom ERP / API integrations & webhooks',
-      'White-label EU Buyer Verification Passport',
       'Dedicated compliance manager & field training',
       'Technical Accuracy SLA & priority WhatsApp desk',
     ],
@@ -74,10 +76,10 @@ export default function PricingSection() {
             Pricing
           </p>
           <h2 className="font-[family-name:var(--font-outfit)] text-2xl sm:text-4xl font-extrabold text-[#0d1411] tracking-tight mb-4">
-            Simple quarterly &amp; annual plans. Zero hidden onboarding fees.
+            Dec 31 Readiness Sprint &amp; Managed White-Label.
           </h2>
           <p className="text-base text-slate-600">
-            Verify your farm network once and reuse verified plots across every EU export batch. GST invoice issued on all plans.
+            Shipment-ready EU Buyer Passports, GeoJSON, and DDS XML before the deadline. Self-serve annual &amp; quarterly options also available.
           </p>
         </div>
 
@@ -92,9 +94,11 @@ export default function PricingSection() {
                   : 'border border-[#e5e4de] hover:shadow-md'
               }`}
             >
-              {plan.recommended && (
-                <div className="absolute -top-3 left-6 px-3 py-0.5 rounded-full bg-[#0f4c3a] text-white text-[11px] font-bold uppercase tracking-wider">
-                  Recommended · Best Value
+              {plan.badge && (
+                <div className={`absolute -top-3 left-6 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
+                  plan.recommended ? 'bg-[#0f4c3a] text-white' : 'bg-[#eaf2ee] text-[#0f4c3a] border border-[#cce0d6]'
+                }`}>
+                  {plan.badge}
                 </div>
               )}
 
@@ -135,8 +139,17 @@ export default function PricingSection() {
           ))}
         </div>
 
+        {/* Seasonal Self-Serve Note */}
+        <p className="text-center text-xs text-slate-600 mt-8">
+          Seasonal exporter? You can also start on our self-serve{' '}
+          <Link href="/signup?plan=growth" className="font-bold text-[#0f4c3a] underline">
+            Growth Plan (₹24,999/quarter)
+          </Link>{' '}
+          via Razorpay with an automated GST invoice.
+        </p>
+
         {/* Marketing Lead Magnet Strip (NOT a Free Plan tier) */}
-        <div className="max-w-4xl mx-auto mt-10 rounded-2xl bg-[#f7f7f4] border border-[#e5e4de] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-4xl mx-auto mt-5 rounded-2xl bg-[#f7f7f4] border border-[#e5e4de] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#eaf2ee] text-[#0f4c3a] flex items-center justify-center shrink-0">
               <ShieldCheck size={22} weight="duotone" />

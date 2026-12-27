@@ -40,8 +40,23 @@ export interface AuditDossierInput {
     satellite_evidence?: {
       sarVhDeltaDb?: number | null;
       falsePositiveMitigated?: boolean;
+      mitigationReason?: string;
+      agroforestryLikely?: boolean;
       ndvi2020?: number | null;
       ndviCurrent?: number | null;
+      protectedAreaOverlap?: {
+        flagged?: boolean;
+        zoneName?: string;
+        source?: 'postgis_wdpa' | 'heuristic_bbox';
+      };
+      staticSnapshot?: {
+        imageDataUrl?: string;
+        sceneId?: string;
+        acquisitionDate?: string;
+        cloudCoverPct?: number | null;
+        source?: string;
+        capturedAt?: string;
+      };
     } | null;
   }>;
 }
@@ -63,7 +78,7 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
     14,
     23
   );
-  doc.text(`Tamper-Evident SHA-256: ${input.sha256Hash.slice(0, 32)}...`, 14, 29);
+  doc.text(`Tamper-Evident SHA-256: ${input.sha256Hash}`, 14, 29);
 
   // Key Shipment & CHA Metadata
   doc.setTextColor(15, 23, 42);
@@ -78,7 +93,7 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
     body: [
       ['Exporter / Supplier', `${input.exporterName} (${input.exporterLocation})`, 'EU Buyer / Operator', `${input.buyerName} (${input.buyerCountry})`],
       ['HS / CN Code', input.hsCode, 'Net Mass (kg)', `${input.netMassKg.toLocaleString()} kg`],
-      ['Origin Risk Tier', `${input.simulation.countryTier} Risk (Art. 13 Simplified)`, 'Port Readiness', `${input.simulation.score}% — ${input.simulation.readyForPort ? 'READY' : 'REVIEW'}`],
+      ['Origin Risk Tier', `${input.simulation.countryTier} Risk${input.simulation.article13Eligible ? ' (Art. 13 Simplified)' : ' (Full Art. 10 DD)'}`, 'Port Readiness', `${input.simulation.score}% — ${input.simulation.readyForPort ? 'READY' : 'REVIEW'}`],
       ['Exporter EORI', input.exporterEori || 'N/A (Non-EU Exporter Handoff)', '5-Yr Retention', 'Active (EU Art. 12)'],
     ],
   });
@@ -119,14 +134,14 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
       const sensorNote = ev
         ? `${f.satellite_status}${ev.falsePositiveMitigated ? ' (SAR-Verified Shade)' : ''}${
             typeof ev.ndvi2020 === 'number' && typeof ev.ndviCurrent === 'number'
-              ? ` | NDVI ${ev.ndvi2020.toFixed(2)}→${ev.ndviCurrent.toFixed(2)}`
+              ? ` | NDVI ${ev.ndvi2020.toFixed(2)} -> ${ev.ndviCurrent.toFixed(2)}`
               : ''
           }${typeof ev.sarVhDeltaDb === 'number' ? ` | SAR ${ev.sarVhDeltaDb > 0 ? '+' : ''}${ev.sarVhDeltaDb}dB` : ''}`
         : f.satellite_status;
       return [
         f.farmer_name,
         [f.village, f.district, f.state].filter(Boolean).join(', ') || 'India',
-        `${Number(f.gps_latitude).toFixed(5)}, ${Number(f.gps_longitude).toFixed(5)}`,
+        `${Number(f.gps_latitude).toFixed(6)}, ${Number(f.gps_longitude).toFixed(6)}`,
         Number(f.land_area_hectares || 0).toFixed(2),
         f.geometry_geojson?.type === 'Polygon' ? 'Polygon' : 'Point',
         sensorNote,
@@ -134,5 +149,83 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
     }),
   });
 
-  doc.save(`${input.referenceNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}_EUDR_Audit_Dossier.pdf`);
+  // Section 4: Shade-Agroforestry Visual Verification Pack (embedded Sentinel-2 snapshot + scene ID + date)
+  const snapshotPlots = input.farmers.filter(
+    (f) => f.satellite_evidence?.staticSnapshot?.imageDataUrl || f.satellite_evidence?.staticSnapshot?.sceneId
+  );
+
+  if (snapshotPlots.length > 0) {
+    doc.addPage();
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, 22, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(13);
+    doc.setFont('helvetica', 'bold');
+    doc.text('4. SHADE-AGROFORESTRY SATELLITE VERIFICATION PACK', 14, 14);
+
+    let y = 30;
+    const perRow = 2;
+    const cardW = 88;
+    const cardH = 82;
+
+    snapshotPlots.slice(0, 12).forEach((f, idx) => {
+      const col = idx % perRow;
+      if (idx > 0 && col === 0) y += cardH + 6;
+      if (y + cardH > 282) {
+        doc.addPage();
+        y = 18;
+      }
+
+      const x = 14 + col * (cardW + 6);
+      const ev = f.satellite_evidence;
+      const snap = ev?.staticSnapshot;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(x, y, cardW, cardH, 2, 2, 'FD');
+
+      if (snap?.imageDataUrl?.startsWith('data:image/png;base64,')) {
+        try {
+          doc.addImage(snap.imageDataUrl, 'PNG', x + 3, y + 3, cardW - 6, 44);
+        } catch {
+          doc.setTextColor(100, 116, 139);
+          doc.setFontSize(7.5);
+          doc.text('Snapshot render unavailable', x + 8, y + 25);
+        }
+      } else {
+        doc.setFillColor(226, 232, 240);
+        doc.rect(x + 3, y + 3, cardW - 6, 44, 'F');
+        doc.setTextColor(71, 85, 105);
+        doc.setFontSize(7.5);
+        doc.text('Metadata-only (PNG not cached)', x + 12, y + 25);
+      }
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(f.farmer_name.slice(0, 32), x + 3, y + 52);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.8);
+      doc.setTextColor(51, 65, 85);
+      doc.text(
+        `Coords: ${Number(f.gps_latitude).toFixed(5)}, ${Number(f.gps_longitude).toFixed(5)}  |  ${Number(f.land_area_hectares || 0).toFixed(2)} ha`,
+        x + 3,
+        y + 57
+      );
+      doc.text(`Acquired: ${snap?.acquisitionDate || 'N/A'}  |  Cloud: ${typeof snap?.cloudCoverPct === 'number' ? `${snap.cloudCoverPct}%` : 'N/A'}`, x + 3, y + 62);
+      doc.text(`Scene ID: ${(snap?.sceneId || 'N/A').slice(0, 42)}`, x + 3, y + 67);
+      const wdpaSrc = ev?.protectedAreaOverlap?.source === 'postgis_wdpa' ? 'PostGIS WDPA' : 'BBox fallback';
+      const badge = ev?.falsePositiveMitigated ? 'SAR-Verified Shade' : f.satellite_status.toUpperCase();
+      doc.text(`Verdict: ${badge}  |  PA Check: ${wdpaSrc}`, x + 3, y + 72);
+      if (snap?.source) {
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Source: ${snap.source}`, x + 3, y + 77);
+      }
+    });
+  }
+
+  const safeBrand = input.exporterName.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').slice(0, 32);
+  const safeRef = input.referenceNumber.replace(/[^a-zA-Z0-9_-]/g, '_');
+  doc.save(`${safeBrand ? `${safeBrand}_` : ''}${safeRef}_EUDR_Audit_Dossier.pdf`);
 }

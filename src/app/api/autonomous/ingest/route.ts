@@ -23,10 +23,22 @@ async function dispatchWhatsAppAlert(to: string, message: string) {
   }
 }
 
+function escapeHtml(val: string): string {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 async function dispatchBuyerPassportEmail(to: string, shipmentName: string, passportPath: string, refNumber: string) {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey || !to) return false;
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://eudr.naturexpress.in';
+  const safeName = escapeHtml(shipmentName);
+  const safeRef = escapeHtml(refNumber);
+  const safeUrl = escapeHtml(`${baseUrl}${passportPath}`);
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -35,7 +47,7 @@ async function dispatchBuyerPassportEmail(to: string, shipmentName: string, pass
         from: process.env.RESEND_FROM_EMAIL || 'compliance@naturexpress.in',
         to: [to],
         subject: `EUDR Compliance Passport Ready — ${shipmentName} (${refNumber})`,
-        html: `<p>Your verified EUDR Due Diligence Passport is ready:</p><p><a href="${baseUrl}${passportPath}">${baseUrl}${passportPath}</a></p>`,
+        html: `<p>Your verified EUDR Due Diligence Passport for <strong>${safeName}</strong> (${safeRef}) is ready:</p><p><a href="${safeUrl}">${safeUrl}</a></p>`,
       }),
       signal: AbortSignal.timeout(8_000),
     });

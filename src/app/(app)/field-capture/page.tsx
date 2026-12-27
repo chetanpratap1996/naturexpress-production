@@ -88,7 +88,7 @@ export default function FieldCapturePage() {
   const [phone, setPhone] = useState('');
   const [cropType, setCropType] = useState('Coffea arabica');
   const [preferredLanguage, setPreferredLanguage] = useState<KisanLanguage>('kn');
-  const [consentPrivacy, setConsentPrivacy] = useState(true);
+  const [consentPrivacy, setConsentPrivacy] = useState(false);
   const [points, setPoints] = useState<Array<[number, number]>>([]);
   const [accuracyM, setAccuracyM] = useState<number | null>(null);
   const [rejectedSpikes, setRejectedSpikes] = useState(0);
@@ -202,7 +202,7 @@ export default function FieldCapturePage() {
             land_area_hectares: plot.areaHa,
             geometry_geojson: plot.geometry,
             geometry_type: plot.geometry.type,
-            gps_verified: true,
+            gps_verified: false, // Requires review/satellite check before verified status
             satellite_status: 'pending',
             deforestation_detected: false,
           })
@@ -303,6 +303,7 @@ export default function FieldCapturePage() {
     setGpsError(null);
 
     const healed = autoHealGeometry({ type: 'Polygon', coordinates: [points] });
+    const hasManualWarning = healed.fixesApplied.some((f) => f.toLowerCase().includes('manual boundary review'));
     const plot: QueuedPlot = {
       id: `plot-${Date.now()}`,
       farmerName: farmerName.trim() || `Field Plot ${queue.length + 1}`,
@@ -322,7 +323,11 @@ export default function FieldCapturePage() {
     setFarmerName('');
     setVillage('');
     setPhone('');
-    toast.success(`Saved "${plot.farmerName}" (${hectaresToAcres(plot.areaHa).toFixed(2)} Acres / ${plot.areaHa.toFixed(2)} ha) to offline queue`);
+    if (hasManualWarning) {
+      toast.warning(`Saved "${plot.farmerName}" — self-intersection detected. Re-walk or correct boundary before EU submission.`);
+    } else {
+      toast.success(`Saved "${plot.farmerName}" (${hectaresToAcres(plot.areaHa).toFixed(2)} Acres / ${plot.areaHa.toFixed(2)} ha) to offline queue`);
+    }
   }
 
   function handleHealFileUpload(e: React.ChangeEvent<HTMLInputElement>) {

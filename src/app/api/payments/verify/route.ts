@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createHmac } from 'crypto';
+import { createHmac, timingSafeEqual } from 'crypto';
 import { requireAuth } from '@/lib/apiAuth';
 
 const PLAN_PRICES: Record<string, Record<string, number>> = {
@@ -50,7 +50,10 @@ export async function POST(req: NextRequest) {
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
 
-    if (expectedSig !== razorpay_signature) {
+    const isHex = /^[0-9a-fA-F]+$/.test(razorpay_signature);
+    const expectedBuf = Buffer.from(expectedSig, 'hex');
+    const receivedBuf = isHex ? Buffer.from(razorpay_signature, 'hex') : Buffer.alloc(0);
+    if (expectedBuf.length !== receivedBuf.length || !timingSafeEqual(expectedBuf, receivedBuf)) {
       return NextResponse.json({ error: 'Payment verification failed — invalid signature' }, { status: 400 });
     }
 

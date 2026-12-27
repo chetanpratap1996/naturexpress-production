@@ -140,8 +140,8 @@ doc.setFillColor(r, g, b);
       [
         `EUDR Compliance Package\n${data.shipmentName}\nRef: ${data.shipmentReference}`,
         '1',
-        `₹${data.amount.toLocaleString('en-IN')}`,
-        `₹${data.amount.toLocaleString('en-IN')}`
+        `Rs. ${data.amount.toLocaleString('en-IN')}`,
+        `Rs. ${data.amount.toLocaleString('en-IN')}`
       ],
       [
         `Satellite Verification\n${data.farmerCount} farmers, ${data.landArea.toFixed(2)} hectares`,
@@ -184,12 +184,12 @@ doc.setFillColor(r, g, b);
   // Subtotal
   doc.setFont('helvetica', 'normal');
   doc.text('Subtotal:', calcX, yPos);
-  doc.text(`₹${data.amount.toLocaleString('en-IN')}`, 185, yPos, { align: 'right' });
+  doc.text(`Rs. ${data.amount.toLocaleString('en-IN')}`, 185, yPos, { align: 'right' });
   
   // GST
   yPos += 7;
   doc.text('GST (18%):', calcX, yPos);
-  doc.text(`₹${data.gst.toLocaleString('en-IN')}`, 185, yPos, { align: 'right' });
+  doc.text(`Rs. ${data.gst.toLocaleString('en-IN')}`, 185, yPos, { align: 'right' });
   
   // Total line
   yPos += 2;
@@ -201,7 +201,7 @@ doc.setFillColor(r, g, b);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.text('Total Amount:', calcX, yPos);
-  doc.text(`₹${data.total.toLocaleString('en-IN')}`, 185, yPos, { align: 'right' });
+  doc.text(`Rs. ${data.total.toLocaleString('en-IN')}`, 185, yPos, { align: 'right' });
   
   yPos += 2;
   doc.line(calcX, yPos, 190, yPos);

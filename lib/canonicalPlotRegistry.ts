@@ -14,11 +14,11 @@ export interface CanonicalPlotClaimResult {
 }
 
 /**
- * Deterministic Canonical Plot Token from WGS 84 centroid (~1.1m precision) + area.
- * Ensures the same physical parcel resolves to one canonical ID across all buyers/exporters.
+ * Deterministic Canonical Plot Token from WGS 84 centroid (~1.1m precision) + country.
+ * Intentionally excludes mutable areaHa so minor area edits cannot mint a duplicate parcel token.
  */
-export function computeCanonicalPlotToken(lat: number, lng: number, areaHa: number, country = 'IN'): string {
-  const key = `${country.toUpperCase()}:${lat.toFixed(5)}:${lng.toFixed(5)}:${areaHa.toFixed(2)}`;
+export function computeCanonicalPlotToken(lat: number, lng: number, _areaHa: number, country = 'IN'): string {
+  const key = `${country.toUpperCase()}:${lat.toFixed(5)}:${lng.toFixed(5)}`;
   const digest = createHash('sha256').update(key).digest('hex').slice(0, 12).toUpperCase();
   return `PLOT-${country.toUpperCase()}-${digest}`;
 }

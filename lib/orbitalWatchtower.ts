@@ -25,7 +25,7 @@ async function checkThermalFire500m(lat: number, lng: number): Promise<boolean> 
   if (!firmsKey) return false;
   try {
     const area = `${(lng - 0.0045).toFixed(4)},${(lat - 0.0045).toFixed(4)},${(lng + 0.0045).toFixed(4)},${(lat + 0.0045).toFixed(4)}`;
-    const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${firmsKey}/VIIRS_SNPP_NRT/${area}/7`;
+    const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${firmsKey}/VIIRS_SNPP_NRT/${area}/5`;
     const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
     if (!res.ok) return false;
     const csv = await res.text();

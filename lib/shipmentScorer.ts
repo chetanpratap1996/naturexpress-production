@@ -45,13 +45,15 @@ export async function analyzeAndScoreShipment(shipmentId: string, userId: string
     requiresPolygon(Number(f.land_area_hectares)) && !isPlotEudrGeometryValid(f as Parameters<typeof isPlotEudrGeometryValid>[0]).valid
   );
   const hasPolygons = hasFarmers && missingPolygons.length === 0;
-  const hasLandRecords = hasFarmers && farmerList.every((f: Record<string, unknown>) => Boolean(f.survey_number || f.plot_number || f.gps_verified));
+  const hasLandRecords = hasFarmers && farmerList.every((f: Record<string, unknown>) =>
+    Boolean(f.legality_status === 'verified' || f.survey_number || f.plot_number)
+  );
 
-  const avgLandArea = hasFarmers
-    ? farmerList.reduce((acc: number, f: Record<string, unknown>) => acc + (Number(f.land_area_hectares) || 0), 0) / farmerList.length
-    : 0;
+  const hasAnyLargePlot = hasFarmers && farmerList.some((f: Record<string, unknown>) =>
+    requiresPolygon(Number(f.land_area_hectares))
+  );
 
-  const plotSize = avgLandArea >= 4 ? PlotSize.Large : PlotSize.Small;
+  const plotSize = hasAnyLargePlot ? PlotSize.Large : PlotSize.Small;
 
   // 3. Map real data to ExporterFormData
   const formData: ExporterFormData = {

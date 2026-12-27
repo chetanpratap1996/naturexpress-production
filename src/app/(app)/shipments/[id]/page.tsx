@@ -454,7 +454,7 @@ export default function ShipmentDetailPage({
     <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ textAlign: 'center' }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '0 0 8px' }}>Shipment not found</p>
-        <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 20px' }}>This shipment may have been deleted or you don't have access.</p>
+        <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 20px' }}>This shipment may have been deleted or you don&apos;t have access.</p>
         <button onClick={() => router.push('/shipments/list')}
           style={{ padding: '10px 22px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
           ← Back to shipments
@@ -495,12 +495,12 @@ export default function ShipmentDetailPage({
             {farmers.length > 0 && (
               <>
                 <button onClick={handleVerifySatellite} disabled={satRunning || autoRunning}
-                  style={{ padding: '6px 12px', border: '1.5px solid #c7d2fe', borderRadius: 8, background: '#eef2ff', fontSize: 12, fontWeight: 600, color: '#3730a3', cursor: satRunning ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+                  style={{ padding: '6px 12px', border: '1.5px solid #cce0d6', borderRadius: 8, background: '#eaf2ee', fontSize: 12, fontWeight: 600, color: '#0f4c3a', cursor: satRunning ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
                   {satRunning ? 'Checking Satellite…' : 'Verify Satellite'}
                 </button>
                 <button onClick={handleRunAutopilot} disabled={autoRunning || satRunning}
-                  style={{ padding: '6px 12px', border: 'none', borderRadius: 8, background: '#0f766e', fontSize: 12, fontWeight: 700, color: '#fff', cursor: autoRunning ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
-                  {autoRunning ? 'Running Auto-Pilot…' : '⚡ Auto-Pilot'}
+                  style={{ padding: '6px 12px', border: 'none', borderRadius: 8, background: '#0b3b2d', fontSize: 12, fontWeight: 700, color: '#fff', cursor: autoRunning ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+                  {autoRunning ? 'Running Auto-Pilot…' : 'Auto-Pilot'}
                 </button>
               </>
             )}
@@ -681,7 +681,12 @@ export default function ShipmentDetailPage({
                       onClick={() => router.push(`/farmers/${f.id}`)}
                       onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#f8fafc'; }}
                       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = ''; }}>
-                      <p style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.farmer_name}</p>
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontSize: 13, fontWeight: 600, color: '#141815', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.farmer_name}</p>
+                        <span className="nx-mobile-only" style={{ fontSize: 10.5, color: satColor, fontWeight: 600, textTransform: 'capitalize', marginTop: 2 }}>
+                          {f.satellite_status ?? 'pending'}
+                        </span>
+                      </div>
                       <span style={{ fontSize: 12, color: '#475569' }}>{f.village ?? '—'}</span>
                       <span style={{ fontSize: 12, color: '#475569' }}>{f.land_area_hectares != null ? f.land_area_hectares.toFixed(2) : '—'}</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: satColor }}>
@@ -839,7 +844,7 @@ export default function ShipmentDetailPage({
                       <IcoAI />
                     </div>
                     <p style={{ fontSize: 14, fontWeight: 600, color: '#374151', margin: '0 0 6px' }}>Ready to analyse</p>
-                    <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>Click "Run AI compliance analysis" to get your EUDR risk report</p>
+                    <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>Click &ldquo;Run AI compliance analysis&rdquo; to get your EUDR risk report</p>
                   </div>
                 )}
               </div>
@@ -856,7 +861,7 @@ export default function ShipmentDetailPage({
                   Upgrade to Pro to unlock AI-powered EUDR compliance analysis, risk summaries, and actionable recommendations for each shipment.
                 </p>
                 <button onClick={() => router.push('/plans')}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 28px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 14px rgba(26,86,219,0.35)' }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 28px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(15,76,58,0.24)' }}>
                   Upgrade to Pro →
                 </button>
               </div>
@@ -926,7 +931,7 @@ export default function ShipmentDetailPage({
               Generate your DDS certificate for this shipment to submit via EU TRACES NT.
             </p>
             <button onClick={() => router.push(`/dds?shipment=${shipmentId}`)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(26,86,219,0.3)' }}>
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(15,76,58,0.22)' }}>
               <IcoCert /> Generate DDS certificate
             </button>
           </div>

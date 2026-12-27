@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Footer from '@/components/LegalFooter';
 import LegalHeader from '@/components/LegalHeader';
@@ -27,6 +27,33 @@ export default function ContactClient() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState<'dec31-sprint' | 'managed-whitelabel' | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const plan = new URLSearchParams(window.location.search).get('plan');
+    if (plan === 'dec31-sprint') {
+      setSelectedPlan('dec31-sprint');
+      setFormData((prev) => ({
+        ...prev,
+        category: 'enterprise',
+        subject: prev.subject || 'Dec 31 Readiness Sprint (Rs. 1.0L - 2.5L)',
+        message:
+          prev.message ||
+          'We want to book the Dec 31 EUDR Readiness Sprint (fixed-scope onboarding + EU Buyer Compliance Passport + GST invoice via NEFT/RTGS/UPI). Please share the kickoff slot and proforma invoice.',
+      }));
+    } else if (plan === 'managed-whitelabel') {
+      setSelectedPlan('managed-whitelabel');
+      setFormData((prev) => ({
+        ...prev,
+        category: 'enterprise',
+        subject: prev.subject || 'Managed White-Label (From Rs. 2.5L/year)',
+        message:
+          prev.message ||
+          'We are interested in the Managed White-Label plan under our own brand name with a dedicated compliance SLA and GST invoice via NEFT/RTGS/UPI.',
+      }));
+    }
+  }, []);
 
   const handleSubmit = async () => {
     if (!formData.name || !formData.email || !formData.message) {
@@ -208,6 +235,18 @@ export default function ContactClient() {
                 </div>
               ) : (
                 <div className="bg-white rounded-2xl border-2 border-gray-100 p-8 shadow-sm">
+                  {selectedPlan && (
+                    <div className="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-950">
+                      <p className="font-bold text-emerald-900 mb-1">
+                        {selectedPlan === 'dec31-sprint'
+                          ? 'Dec 31 Readiness Sprint (Rs. 1.0L - Rs. 2.5L) — Zero-Fee Direct Booking'
+                          : 'Managed White-Label (From Rs. 2.5L/year) — Direct GST Invoice Booking'}
+                      </p>
+                      <p className="text-xs text-emerald-800 leading-relaxed">
+                        Pay directly via <strong>NEFT / RTGS / Corporate UPI</strong> against our 18% GST Tax Invoice (zero gateway fee) — or ask for a Razorpay link during your 10-minute kickoff call. Submit below to receive your proforma invoice &amp; onboarding slot within 2 business hours.
+                      </p>
+                    </div>
+                  )}
                   <h2 className="text-2xl font-bold text-gray-900 mb-6">Send Us a Message</h2>
 
                   {error && (

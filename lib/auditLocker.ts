@@ -59,23 +59,23 @@ export async function sealAuditBundleInDb(
 ): Promise<SealedAuditBundle> {
   const sealed = buildCryptographicAuditBundle(input);
 
-  try {
-    await supabase.from('audit_bundles').insert({
-      user_id: input.userId,
-      shipment_id: input.shipmentId,
-      dds_id: input.ddsId || null,
-      reference_number: input.referenceNumber,
-      sha256_hash: sealed.sha256Hash,
-      bundle_payload: {
-        geojson: input.geojson,
-        farmersEvidence: input.farmersEvidence,
-        massBalanceSummary: input.massBalanceSummary,
-      },
-      retention_until: sealed.retentionUntil,
-      sealed_at: sealed.sealedAt,
-    });
-  } catch {
-    // Graceful fallback if audit_bundles migration hasn't been applied yet
+  const { error } = await supabase.from('audit_bundles').insert({
+    user_id: input.userId,
+    shipment_id: input.shipmentId,
+    dds_id: input.ddsId || null,
+    reference_number: input.referenceNumber,
+    sha256_hash: sealed.sha256Hash,
+    bundle_payload: {
+      geojson: input.geojson,
+      farmersEvidence: input.farmersEvidence,
+      massBalanceSummary: input.massBalanceSummary,
+    },
+    retention_until: sealed.retentionUntil,
+    sealed_at: sealed.sealedAt,
+  });
+
+  if (error) {
+    throw new Error(`Failed to persist immutable audit bundle: ${error.message}`);
   }
 
   return sealed;

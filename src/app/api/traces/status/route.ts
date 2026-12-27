@@ -1,14 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiAuth';
 import {
+  buildGetDdsByUuidSOAPEnvelope,
   buildRetrieveDdsSOAPEnvelope,
   parseTracesSoapResponse,
+  TRACES_SOAP_ACTIONS,
+  validateTracesEnvironment,
 } from '@/lib/tracesSoapClient';
+import { resolveTracesAuthForUser } from '@/lib/tracesCredentials';
 
 export const dynamic = 'force-dynamic';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Query EU TRACES NT EUDRRetrievalServiceV1 to fetch official Reference & Verification numbers.
+ * Query EU TRACES NT EUDRDueDiligenceStatementServiceV4 to fetch official Reference & Verification numbers.
+ * Uses `getDds` when a TRACES UUID is stored, or `getDdsByInternalReference` otherwise.
+ * (Note: `getDdsByIdentifiers` is discontinued in TRACES NT V4.)
  */
 export async function POST(req: NextRequest) {
   try {
@@ -16,18 +24,26 @@ export async function POST(req: NextRequest) {
     if ('errorResponse' in auth) return auth.errorResponse;
     const { user, supabase } = auth;
 
-    const { ddsId, environment = 'acceptance' } = (await req.json()) as {
+    const body = (await req.json()) as {
       ddsId?: string;
-      environment?: 'acceptance' | 'production';
+      environment?: string;
     };
+    const ddsId = body.ddsId;
+    const environment = validateTracesEnvironment(body.environment ?? 'acceptance');
 
     if (!ddsId) {
       return NextResponse.json({ error: 'ddsId is required' }, { status: 400 });
     }
+    if (!environment) {
+      return NextResponse.json(
+        { error: 'environment must be "acceptance" or "production"' },
+        { status: 400 }
+      );
+    }
 
     const { data: dds, error: ddsErr } = await supabase
       .from('dds_submissions')
-      .select('id, user_id, reference_number, traces_reference_number, status')
+      .select('id, user_id, reference_number, traces_reference_number, traces_uuid, status')
       .eq('id', ddsId)
       .eq('user_id', user.id)
       .single();
@@ -36,9 +52,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'DDS record not found' }, { status: 404 });
     }
 
-    const tracesUser = process.env.TRACES_USERNAME;
-    const tracesKey = process.env.TRACES_WEB_SERVICE_KEY;
-    if (!tracesUser || !tracesKey) {
+    const resolved = await resolveTracesAuthForUser(supabase, user.id, environment);
+    if (!resolved) {
       return NextResponse.json({
         configured: false,
         status: dds.status,
@@ -48,19 +63,25 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const endpoint =
-      environment === 'production'
-        ? process.env.TRACES_RETRIEVAL_PRODUCTION_URL || 'https://webgate.ec.europa.eu/tracesnt/ws/EUDRRetrievalServiceV1'
-        : process.env.TRACES_RETRIEVAL_ACCEPTANCE_URL || 'https://webgate.acceptance.ec.europa.eu/tracesnt/ws/EUDRRetrievalServiceV1';
+    const candidateUuid =
+      dds.traces_uuid ||
+      (dds.traces_reference_number && UUID_RE.test(dds.traces_reference_number)
+        ? dds.traces_reference_number
+        : null);
 
-    const lookupRef = dds.traces_reference_number || dds.reference_number;
-    const envelope = buildRetrieveDdsSOAPEnvelope(lookupRef, tracesUser, tracesKey);
+    const useUuidLookup = Boolean(candidateUuid);
+    const envelope = useUuidLookup
+      ? buildGetDdsByUuidSOAPEnvelope([candidateUuid!], resolved.auth)
+      : buildRetrieveDdsSOAPEnvelope(dds.reference_number, resolved.auth);
+    const soapAction = useUuidLookup
+      ? TRACES_SOAP_ACTIONS.getDds
+      : TRACES_SOAP_ACTIONS.getDdsByInternalReference;
 
-    const res = await fetch(endpoint, {
+    const res = await fetch(resolved.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'text/xml; charset=utf-8',
-        SOAPAction: '"http://ec.europa.eu/sanco/tracesnt/eudr/retrieval/v1/getStatementByIdentifiers"',
+        SOAPAction: `"${soapAction}"`,
       },
       body: envelope,
       signal: AbortSignal.timeout(20_000),
@@ -74,6 +95,7 @@ export async function POST(req: NextRequest) {
         {
           configured: true,
           retrieved: false,
+          operation: useUuidLookup ? 'getDds' : 'getDdsByInternalReference',
           faultCode: parsed.faultCode,
           error: parsed.faultString || `TRACES NT Retrieval returned HTTP ${res.status}`,
           actionableHint: parsed.actionableHint,
@@ -82,7 +104,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (parsed.tracesReferenceNumber) {
+    const updatePayload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (parsed.ddsUuid) updatePayload.traces_uuid = parsed.ddsUuid;
+    if (parsed.tracesReferenceNumber) updatePayload.traces_reference_number = parsed.tracesReferenceNumber;
+    if (parsed.verificationNumber) updatePayload.traces_verification_number = parsed.verificationNumber;
+    if (parsed.status) updatePayload.traces_status = parsed.status;
+
+    const { error: updErr } = await supabase
+      .from('dds_submissions')
+      .update(updatePayload)
+      .eq('id', ddsId);
+
+    if (updErr && updErr.message?.includes('traces_') && parsed.tracesReferenceNumber) {
       await supabase
         .from('dds_submissions')
         .update({
@@ -96,9 +131,15 @@ export async function POST(req: NextRequest) {
       configured: true,
       retrieved: true,
       environment,
+      operation: useUuidLookup ? 'getDds' : 'getDdsByInternalReference',
+      ddsUuid: parsed.ddsUuid || candidateUuid || null,
       tracesReferenceNumber: parsed.tracesReferenceNumber || null,
+      referenceNumberInfo: parsed.referenceNumberInfo || null,
       verificationNumber: parsed.verificationNumber || null,
       tracesStatus: parsed.status,
+      rejectionReason: parsed.rejectionReason || null,
+      communicationToOperator: parsed.communicationToOperator || null,
+      overviews: parsed.overviews || [],
     });
   } catch (err) {
     console.error('[api/traces/status] Error:', err);

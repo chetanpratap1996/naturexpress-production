@@ -49,7 +49,7 @@ export async function GET(request: Request) {
 
   for (const [userId, farmerIds] of Object.entries(byUser)) {
     try {
-      await autoHealFarmerIds(supabase, farmerIds);
+      await autoHealFarmerIds(supabase, farmerIds, userId);
       const res = await verifyFarmersBatch(supabase, userId, farmerIds);
       totalProcessed += res.processed;
       if (res.errors.length > 0) errors.push(`user:${userId}`);

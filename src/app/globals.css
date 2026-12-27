@@ -3,52 +3,84 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────────────────
-   DESIGN TOKENS
+   NATUREXPRESS EUDR — DESIGN TOKENS
+   Botanical Precision & Sovereign Ivory (Light-first Enterprise)
    ───────────────────────────────────────────────────────── */
 :root {
+  color-scheme: light;
+
+  /* Core surfaces & ink */
   --background: #f7f7f4;
   --foreground: #141815;
   --nx-canvas: #f7f7f4;
   --nx-surface: #ffffff;
   --nx-surface-subtle: #f2f1ec;
+  --nx-surface-hover: #f4f3ee;
   --nx-border: #e5e4de;
+  --nx-border-strong: #d4d3cb;
   --nx-ink: #141815;
+  --nx-ink-secondary: #37413b;
   --nx-ink-muted: #5c635e;
+  --nx-ink-subtle: #7a827c;
+
+  /* Brand — Restrained Forest Green */
   --nx-primary: #0f4c3a;
   --nx-primary-hover: #0b3b2d;
+  --nx-primary-active: #092f24;
   --nx-primary-tint: #eaf2ee;
-  --nx-accent: #b45309;
-  --font-size-xs: clamp(0.625rem, 1.5vw, 0.75rem);
-  /* 10–12px */
-  --font-size-sm: clamp(0.75rem, 1.8vw, 0.875rem);
-  /* 12–14px */
-  --font-size-base: clamp(0.875rem, 2vw, 1rem);
-  /* 14–16px */
-  --font-size-lg: clamp(1rem, 2.2vw, 1.125rem);
-  /* 16–18px */
-  --font-size-xl: clamp(1.125rem, 2.5vw, 1.25rem);
-  /* 18–20px */
-  --font-size-2xl: clamp(1.25rem, 3vw, 1.5rem);
-  /* 20–24px */
-  --font-size-3xl: clamp(1.5rem, 4vw, 2rem);
-  /* 24–32px */
-  --font-size-4xl: clamp(1.75rem, 5vw, 2.5rem);
-  /* 28–40px */
-  --font-size-hero: clamp(1.9rem, 6vw, 4.2rem);
-  /* 30–67px */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --space-page-x: clamp(12px, 4vw, 48px);
-  --space-page-y: clamp(16px, 3vw, 32px);
-}
+  --nx-primary-border: #cce0d6;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Semantic accents */
+  --nx-accent: #b45309;
+  --nx-accent-tint: #fffbeb;
+  --nx-success: #15803d;
+  --nx-success-tint: #f0fdf4;
+  --nx-success-border: #bbf7d0;
+  --nx-danger: #b91c1c;
+  --nx-danger-tint: #fef2f2;
+  --nx-danger-border: #fecaca;
+  --nx-info: #0f4c3a;
+  --nx-info-tint: #eaf2ee;
+
+  /* Typography scale */
+  --font-size-xs: clamp(0.6875rem, 1.4vw, 0.75rem);
+  --font-size-sm: clamp(0.75rem, 1.6vw, 0.875rem);
+  --font-size-base: clamp(0.875rem, 1.8vw, 0.9375rem);
+  --font-size-lg: clamp(1rem, 2vw, 1.125rem);
+  --font-size-xl: clamp(1.125rem, 2.3vw, 1.25rem);
+  --font-size-2xl: clamp(1.25rem, 2.8vw, 1.5rem);
+  --font-size-3xl: clamp(1.5rem, 3.6vw, 2rem);
+  --font-size-4xl: clamp(1.75rem, 4.5vw, 2.5rem);
+  --font-size-hero: clamp(1.9rem, 6vw, 4.2rem);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(20, 24, 21, 0.04);
+  --shadow-sm: 0 2px 6px rgba(20, 24, 21, 0.05);
+  --shadow-md: 0 8px 24px rgba(20, 24, 21, 0.09);
+  --shadow-lg: 0 20px 48px rgba(20, 24, 21, 0.16);
+
+  /* Layout & spacing */
+  --space-page-x: clamp(12px, 3vw, 32px);
+  --space-page-y: clamp(16px, 2.5vw, 28px);
+  --nx-sidebar-w: 232px;
+  --nx-topbar-h: 56px;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-mob-bar: 40;
+  --z-fab: 42;
+  --z-overlay: 45;
+  --z-drawer: 50;
+  --z-modal: 80;
+  --z-palette: 100;
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -58,23 +90,23 @@
 *::before,
 *::after {
   box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: rgba(15, 76, 58, 0.08);
 }
 
 html {
   scroll-behavior: smooth;
-  /* Prevent layout shift on scroll-bar appear/disappear */
   scrollbar-gutter: stable;
-  /* Prevent iOS text size boost on orientation change */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: clip;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-inter, Inter), 'DM Sans', system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: var(--nx-canvas);
+  color: var(--nx-ink);
+  font-family: var(--font-inter, Inter), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -84,11 +116,23 @@ body {
   overscroll-behavior-x: none;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Tabular numerals for compliance metrics, IDs, dates & quantities */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ─────────────────────────────────────────────────────────
    ACCESSIBILITY — FOCUS
    ───────────────────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid #0f4c3a;
+  outline: 2px solid var(--nx-primary);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -98,11 +142,11 @@ body {
 }
 
 /* ─────────────────────────────────────────────────────────
-   SCROLLBAR — THIN & BRANDED
+   SCROLLBAR — THIN & BRANDED (FOREST NEUTRAL)
    ───────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -110,27 +154,21 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #c7d7fd;
+  background: #cce0d6;
   border-radius: 99px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #1a56db;
+  background: var(--nx-primary);
 }
 
 /* ─────────────────────────────────────────────────────────
-   MOBILE TOUCH TARGETS — WCAG 2.5.5 (44×44 px minimum)
+   MOBILE INPUT ZOOM PREVENTION (iOS Safari)
+   (Avoid global min-width/min-height: 44px on every button,
+   which breaks compact pills, pagination & table controls.
+   Use explicit touch-target sizing on interactive chrome.)
    ───────────────────────────────────────────────────────── */
 @media (max-width: 1023px) {
-
-  button,
-  a[role="button"],
-  [role="link"] {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* iOS: prevent zoom on input focus */
   input,
   select,
   textarea {
@@ -138,8 +176,13 @@ body {
   }
 }
 
+.nx-touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
 /* ─────────────────────────────────────────────────────────
-   iOS SAFE-AREA SUPPORT (notch / home indicator)
+   iOS & ANDROID SAFE-AREA SUPPORT
    ───────────────────────────────────────────────────────── */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -157,15 +200,41 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
 }
 
+/* Reserve bottom clearance inside authenticated app shell for Floating Action System */
+.nx-page-bottom-pad {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ─────────────────────────────────────────────────────────
+   SHARED RESPONSIVE TABLE ↔ CARD SWITCH
+   ───────────────────────────────────────────────────────── */
+.nx-desktop-only {
+  display: block;
+}
+
+.nx-mobile-only {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .nx-desktop-only {
+    display: none !important;
+  }
+
+  .nx-mobile-only {
+    display: block !important;
+  }
+}
+
 /* ─────────────────────────────────────────────────────────
    PRINT — HIDE CHROME
    ───────────────────────────────────────────────────────── */
 @media print {
-
   .no-print,
   header,
   footer,
-  nav {
+  nav,
+  [data-nx-fab] {
     display: none !important;
   }
 
@@ -176,10 +245,9 @@ body {
 }
 
 /* ─────────────────────────────────────────────────────────
-   REDUCE MOTION — a11y
+   REDUCED MOTION — WCAG 2.3.3
    ───────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -192,14 +260,10 @@ body {
 
 /* ─────────────────────────────────────────────────────────
    PERFORMANCE — CONTENT VISIBILITY
-   Off-screen heavy sections are paint-deferred.
-   The browser still lays them out (no CLS), but skips
-   rasterisation until the user scrolls near them.
    ───────────────────────────────────────────────────────── */
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 400px;
-  /* estimated height, prevents CLS */
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -208,7 +272,6 @@ body {
 .page-container {
   width: 100%;
   max-width: 80rem;
-  /* 1280px */
   margin-inline: auto;
   padding-inline: var(--space-page-x);
 }
@@ -217,33 +280,24 @@ body {
    CARD / PANEL SYSTEM
    ───────────────────────────────────────────────────────── */
 .card {
-  background: #fff;
-  border: 1px solid #e4eaf4;
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+  box-shadow: var(--shadow-xs);
 }
 
 .card-hover {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-md);
+  border-color: var(--nx-primary-border);
 }
 
 /* ─────────────────────────────────────────────────────────
-   GRADIENT TEXT
-   ───────────────────────────────────────────────────────── */
-.gradient-text {
-  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* ─────────────────────────────────────────────────────────
-   RESPONSIVE TABLE — horizontal scroll on small screens
+   RESPONSIVE TABLE
    ───────────────────────────────────────────────────────── */
 .table-responsive {
   display: block;
@@ -252,7 +306,7 @@ body {
 }
 
 /* ─────────────────────────────────────────────────────────
-   LEAF LET MAP FIXES
+   LEAFLET MAP FIXES
    ───────────────────────────────────────────────────────── */
 .leaflet-container {
   font-family: inherit;
@@ -271,119 +325,108 @@ body {
   border: none;
 }
 
-/* ─────────────────────────────────────────────────────────
-   ANIMATIONS — GLOBAL KEYFRAMES
-   ───────────────────────────────────────────────────────── */
-
-/* Fade in — generic entry */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.3s ease-out forwards;
-}
-
-/* Slide up — timeline items */
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-slide-up {
-  animation: slideUp 0.4s ease-out forwards;
-}
-
-/* Shimmer — skeleton loaders */
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.shimmer {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-/* Pulse dot — live indicators */
-@keyframes pulse-dot {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.4;
-  }
-}
-
-.pulse-dot {
-  animation: pulse-dot 2s ease-in-out infinite;
-}
-
-/* Spin — loading spinners */
-@keyframes nx-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.nx-spin {
-  animation: nx-spin 0.7s linear infinite;
-}
-
-/* NX motion system — stagger helpers */
-.nx-stagger-1 {
-  animation-delay: 0.05s;
-}
-
-.nx-stagger-2 {
-  animation-delay: 0.10s;
-}
-
-.nx-stagger-3 {
-  animation-delay: 0.15s;
-}
-
-.nx-stagger-4 {
-  animation-delay: 0.20s;
-}
-
-.nx-stagger-5 {
-  animation-delay: 0.25s;
-}
-
-.nx-stagger-6 {
-  animation-delay: 0.30s;
-}
-
-
-/* Keep Leaflet map controls below app sidebar/drawer & sticky headers */
+/* Keep Leaflet map controls below app sidebar/drawer, FAB & sticky headers */
 .leaflet-pane,
 .leaflet-top,
 .leaflet-bottom,
 .leaflet-control {
   z-index: 10 !important;
 }
+
+/* ─────────────────────────────────────────────────────────
+   CONSOLIDATED NATUREXPRESS MOTION SYSTEM
+   ───────────────────────────────────────────────────────── */
+@keyframes nx-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.nx-fade-in { animation: nx-fadeIn 0.22s ease both; }
+
+@keyframes nx-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nx-slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nx-slide-up { animation: nx-slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes nx-slideInRight {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.nx-slide-in-right { animation: nx-slideInRight 0.22s ease both; }
+
+@keyframes nx-slideInLeft {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.nx-slide-in-left { animation: nx-slideInLeft 0.22s ease both; }
+
+@keyframes nx-scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.nx-scale-in { animation: nx-scaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes nx-bounceIn {
+  0% { opacity: 0; transform: scale(0.5); }
+  60% { opacity: 1; transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.nx-bounce-in { animation: nx-bounceIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@keyframes nx-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer,
+.nx-shimmer {
+  background: linear-gradient(90deg, #f2f1ec 25%, #e7e5dd 50%, #f2f1ec 75%);
+  background-size: 200% 100%;
+  animation: nx-shimmer 1.5s infinite;
+}
+
+@keyframes nx-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.pulse-dot,
+.nx-pulse { animation: nx-pulse 1.8s ease-in-out infinite; }
+
+@keyframes nx-ping {
+  0% { transform: scale(1); opacity: 0.8; }
+  75%, 100% { transform: scale(1.8); opacity: 0; }
+}
+.nx-ping { animation: nx-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+@keyframes nx-spin {
+  to { transform: rotate(360deg); }
+}
+.nx-spin { animation: nx-spin 0.7s linear infinite; }
+
+@keyframes nx-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px); }
+  30% { transform: translateX(5px); }
+  45% { transform: translateX(-4px); }
+  60% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+.nx-shake { animation: nx-shake 0.45s ease both; }
+
+@keyframes nx-fillWidth {
+  from { width: 0%; }
+}
+
+.animate-fade-in { animation: nx-fade-up 0.28s ease-out forwards; }
+.animate-slide-up { animation: nx-slideUp 0.35s ease-out forwards; }
+
+.nx-stagger-1 { animation-delay: 0.04s; }
+.nx-stagger-2 { animation-delay: 0.08s; }
+.nx-stagger-3 { animation-delay: 0.12s; }
+.nx-stagger-4 { animation-delay: 0.16s; }
+.nx-stagger-5 { animation-delay: 0.20s; }
+.nx-stagger-6 { animation-delay: 0.24s; }

@@ -258,7 +258,7 @@ export default function SuppliersPage() {
             {filtered.length > 0 && (
               <button onClick={exportCsv}
                 style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', border: '1px solid #e5e4de', borderRadius: 10, fontSize: 12, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
-                <DownloadSimple size={14} weight="duotone" /> <span id="nx-sup-btn-label">Export CSV</span>
+                <DownloadSimple size={14} weight="duotone" /> <span className="nx-sup-btn-label">Export CSV</span>
               </button>
             )}
             <WhatsAppPresetButton
@@ -272,7 +272,7 @@ export default function SuppliersPage() {
             />
             <button onClick={openModal}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(15,76,58,0.25)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-              <Ico.Plus /> <span id="nx-sup-btn-label">New Supplier</span>
+              <Ico.Plus /> <span>New Supplier</span>
             </button>
           </div>
         </div>
@@ -287,7 +287,7 @@ export default function SuppliersPage() {
             { label: 'Low Risk',        val: stats.low,       color: '#16a34a', bg: '#f0fdf4' },
             { label: 'Medium Risk',     val: stats.medium,    color: '#d97706', bg: '#fff7ed' },
             { label: 'High Risk',       val: stats.high,      color: '#dc2626', bg: '#fef2f2' },
-            { label: 'Countries',       val: stats.countries, color: '#7c3aed', bg: '#faf5ff' },
+            { label: 'Countries',       val: stats.countries, color: '#0f4c3a', bg: '#eaf2ee' },
           ].map(s => (
             <div key={s.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '14px 18px' }}>
               <p style={{ fontSize: 22, fontWeight: 800, color: s.color, margin: 0, lineHeight: 1 }}>{pageLoading ? '…' : s.val}</p>
@@ -445,6 +445,18 @@ export default function SuppliersPage() {
                       {s.phone && <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Ico.Phone />{s.phone}</div>}
                       {s.notes && <p style={{ margin: '4px 0 0', fontSize: 11, color: '#94a3b8', width: '100%', lineHeight: 1.4 }}>{s.notes}</p>}
                     </div>
+                    <div style={{ marginTop: 10, display: 'flex', justifyContent: 'flex-end' }}>
+                      <WhatsAppPresetButton
+                        compact
+                        preset="farmer_gps"
+                        label="WhatsApp GPS"
+                        phone={s.phone}
+                        context={{
+                          recipientName: s.name,
+                          companyName: user?.companyName,
+                        }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -484,14 +496,14 @@ export default function SuppliersPage() {
               <div style={{ gridColumn: '1 / -1' }}>
                 <Field label="Supplier Name *">
                   <input value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Coorg Estates Pvt Ltd" style={inputStyle}
-                    onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                    onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(15,76,58,0.12)'; }}
                     onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
                 </Field>
               </div>
 
               <Field label="Country *">
                 <input value={form.country} onChange={e => set('country', e.target.value)} placeholder="e.g. India" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(15,76,58,0.12)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
@@ -503,19 +515,19 @@ export default function SuppliersPage() {
 
               <Field label="Contact Person">
                 <input value={form.contact_person} onChange={e => set('contact_person', e.target.value)} placeholder="Full name" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(15,76,58,0.12)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
               <Field label="Email">
                 <input type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="contact@supplier.com" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(15,76,58,0.12)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
               <Field label="Phone">
                 <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="+91 98765 43210" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                  onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(15,76,58,0.12)'; }}
                   onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
               </Field>
 
@@ -532,7 +544,7 @@ export default function SuppliersPage() {
                 <Field label="Notes">
                   <textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Certifications, audit status, sourcing region, etc." rows={3}
                     style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.5 }}
-                    onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(26,86,219,0.1)'; }}
+                    onFocus={e => { e.target.style.borderColor = '#0f4c3a'; e.target.style.boxShadow = '0 0 0 3px rgba(15,76,58,0.12)'; }}
                     onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }} />
                 </Field>
               </div>
@@ -545,7 +557,7 @@ export default function SuppliersPage() {
                 Cancel
               </button>
               <button onClick={handleSave} disabled={saving}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 24px', background: saving ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 12px rgba(26,86,219,0.35)', transition: 'all 0.15s' }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 24px', background: saving ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 10px rgba(15,76,58,0.25)', transition: 'all 0.15s' }}>
                 {saving ? <><Ico.Spin /> Saving…</> : <><Ico.Plus /> Add Supplier</>}
               </button>
             </div>
@@ -569,16 +581,16 @@ export default function SuppliersPage() {
         /* ≤767px: mobile */
         @media (max-width: 767px) {
           #nx-suppliers-header { padding: 0 14px !important; }
-          #nx-sup-header { height: auto !important; min-height: 58px !important; padding: 10px 0 !important; }
+          #nx-sup-header { height: auto !important; min-height: 58px !important; padding: 10px 0 !important; flex-wrap: wrap !important; }
           #nx-sup-subtitle { display: none !important; }
           #nx-sup-pad { padding: 12px 14px !important; gap: 12px !important; }
           #nx-suppliers-stats { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           #nx-suppliers-search { width: 100% !important; }
-          #nx-sup-modal { padding: 20px 16px !important; border-radius: 18px 18px 0 0 !important; }
+          #nx-sup-modal { padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)) !important; border-radius: 18px 18px 0 0 !important; }
           #nx-sup-form { grid-template-columns: 1fr !important; }
           #nx-sup-desk-table { display: none !important; }
           #nx-sup-mob-cards  { display: flex !important; }
-          #nx-sup-btn-label  { display: none !important; }
+          .nx-sup-btn-label  { display: none !important; }
         }
 
         /* ≤479px: small phone */

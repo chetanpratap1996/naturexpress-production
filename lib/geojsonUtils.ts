@@ -136,16 +136,19 @@ export function hasPolygonSelfIntersection(ring: number[][]): boolean {
   return false;
 }
 
-/** Spherical excess / geodesic approximation of polygon area in hectares */
+/** Spherical excess / geodesic approximation of polygon area in hectares (handles antimeridian) */
 export function computePolygonAreaHectares(ring: number[][]): number {
-  if (ring.length < 3) return 0;
+  if (!Array.isArray(ring) || ring.length < 3) return 0;
   const R = 6378137; // Earth radius in meters
   let area = 0;
   const rad = Math.PI / 180;
   for (let i = 0; i < ring.length; i++) {
     const [lon1, lat1] = ring[i];
     const [lon2, lat2] = ring[(i + 1) % ring.length];
-    area += (lon2 - lon1) * rad * (2 + Math.sin(lat1 * rad) + Math.sin(lat2 * rad));
+    let dLon = lon2 - lon1;
+    if (dLon > 180) dLon -= 360;
+    if (dLon < -180) dLon += 360;
+    area += dLon * rad * (2 + Math.sin(lat1 * rad) + Math.sin(lat2 * rad));
   }
   const sqMeters = Math.abs((area * R * R) / 2);
   return Math.round((sqMeters / 10000) * 100) / 100;
@@ -173,31 +176,79 @@ export function requiresPolygon(areaHa: number | null | undefined): boolean {
   return Number(areaHa || 0) > 4;
 }
 
+function validatePolygonRing(ring: unknown): { valid: boolean; reason?: string } {
+  if (!Array.isArray(ring) || ring.length < 4) {
+    return { valid: false, reason: 'Polygon boundary must have at least 3 distinct vertices (closed ring)' };
+  }
+  for (const pt of ring) {
+    if (!Array.isArray(pt) || pt.length < 2) {
+      return { valid: false, reason: 'Polygon contains malformed vertex coordinates' };
+    }
+    const lng = Number(pt[0]);
+    const lat = Number(pt[1]);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return { valid: false, reason: 'Polygon vertex out of valid WGS 84 range (lng -180..180, lat -90..90)' };
+    }
+  }
+  const first = ring[0] as number[];
+  const last = ring[ring.length - 1] as number[];
+  if (Number(first[0]) !== Number(last[0]) || Number(first[1]) !== Number(last[1])) {
+    return { valid: false, reason: 'Polygon ring is not closed (first vertex must equal last vertex)' };
+  }
+  if (hasPolygonSelfIntersection(ring as number[][])) {
+    return { valid: false, reason: 'Polygon boundary has self-intersecting edges (rejected by EU TRACES NT)' };
+  }
+  return { valid: true };
+}
+
 export function isPlotEudrGeometryValid(farmer: {
   gps_latitude?: number | null;
   gps_longitude?: number | null;
   land_area_hectares?: number | null;
   geometry_geojson?: EUDRGeometry | null;
 }): { valid: boolean; reason?: string } {
-  const lat = Number(farmer.gps_latitude);
-  const lng = Number(farmer.gps_longitude);
-  if (!lat || !lng || isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+  const rawLat = farmer.gps_latitude;
+  const rawLng = farmer.gps_longitude;
+  if (rawLat === null || rawLat === undefined || rawLng === null || rawLng === undefined) {
     return { valid: false, reason: 'Missing or out-of-range GPS coordinates' };
   }
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return { valid: false, reason: 'Missing or out-of-range GPS coordinates' };
+  }
+
   const area = Number(farmer.land_area_hectares || 0);
-  if (requiresPolygon(area)) {
-    const g = farmer.geometry_geojson;
-    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) {
-      return { valid: false, reason: `Plot is ${area} ha (>4 ha): EUDR requires a Polygon boundary` };
+  const g = farmer.geometry_geojson;
+
+  if (requiresPolygon(area) && (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon'))) {
+    return { valid: false, reason: `Plot is ${area} ha (>4 ha): EUDR requires a Polygon boundary` };
+  }
+
+  // Always validate Polygon/MultiPolygon geometry when provided (even for <= 4 ha plots)
+  if (g && g.type === 'Polygon') {
+    if (!Array.isArray(g.coordinates) || g.coordinates.length === 0) {
+      return { valid: false, reason: 'Polygon coordinates are empty' };
     }
-    const ring = g.type === 'Polygon' ? g.coordinates?.[0] : g.coordinates?.[0]?.[0];
-    if (!ring || ring.length < 4) {
-      return { valid: false, reason: 'Polygon boundary must have at least 3 distinct vertices (closed ring)' };
+    for (const ring of g.coordinates) {
+      const res = validatePolygonRing(ring);
+      if (!res.valid) return res;
     }
-    if (hasPolygonSelfIntersection(ring)) {
-      return { valid: false, reason: 'Polygon boundary has self-intersecting edges (rejected by EU TRACES NT)' };
+  } else if (g && g.type === 'MultiPolygon') {
+    if (!Array.isArray(g.coordinates) || g.coordinates.length === 0) {
+      return { valid: false, reason: 'MultiPolygon coordinates are empty' };
+    }
+    for (const poly of g.coordinates) {
+      if (!Array.isArray(poly) || poly.length === 0) {
+        return { valid: false, reason: 'MultiPolygon contains an empty polygon' };
+      }
+      for (const ring of poly) {
+        const res = validatePolygonRing(ring);
+        if (!res.valid) return res;
+      }
     }
   }
+
   return { valid: true };
 }
 
@@ -262,9 +313,20 @@ export function parseGeoJSONText(text: string): ParsedSpatialFeature[] {
       const centroid = computeCentroid(normalized);
       const areaHa = Number(props.area_ha || props.Area || props.land_area_hectares) || computePolygonAreaHectares(ring);
       out.push({ name, lat: centroid.lat, lng: centroid.lng, areaHa, geometry: normalized });
+    } else if (geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+      const normPolys = geom.coordinates
+        .filter((poly) => Array.isArray(poly?.[0]) && poly[0].length >= 3)
+        .map((poly) => poly.map((ring) => normalizePolygonRing(ring)));
+      if (normPolys.length > 0) {
+        const normalized: GeoJSONMultiPolygon = { type: 'MultiPolygon', coordinates: normPolys };
+        const centroid = computeCentroid(normalized);
+        const computedArea = normPolys.reduce((sum, poly) => sum + computePolygonAreaHectares(poly[0]), 0);
+        const areaHa = Number(props.area_ha || props.Area || props.land_area_hectares) || Math.round(computedArea * 100) / 100;
+        out.push({ name, lat: centroid.lat, lng: centroid.lng, areaHa, geometry: normalized });
+      }
     } else if (geom.type === 'Point' && Array.isArray(geom.coordinates)) {
       const [lng, lat] = geom.coordinates;
-      const areaHa = Number(props.area_ha || props.Area || props.land_area_hectares) || 1.0;
+      const areaHa = Number(props.area_ha || props.Area || props.land_area_hectares) || 0;
       out.push({
         name,
         lat: round6(lat),
@@ -318,7 +380,7 @@ export function parseKMLText(kmlText: string): ParsedSpatialFeature[] {
           name,
           lat: round6(lat),
           lng: round6(lng),
-          areaHa: 1.0,
+          areaHa: 0,
           geometry: { type: 'Point', coordinates: [round6(lng), round6(lat)] },
         });
       }
@@ -433,13 +495,9 @@ export function autoHealGeometry(geom: EUDRGeometry, utmZone = 43): AutoHealResu
   }
 
   if (hasSelfIntersection(normalized)) {
-    // Untangle bow-tie by sorting unique vertices by angle around centroid
-    const unique = normalized.slice(0, -1);
-    const cx = unique.reduce((s, p) => s + p[0], 0) / unique.length;
-    const cy = unique.reduce((s, p) => s + p[1], 0) / unique.length;
-    const sorted = [...unique].sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
-    normalized = normalizePolygonRing(sorted);
-    fixesApplied.push('Untangled self-intersecting bow-tie polygon');
+    // Do NOT silently reorder vertices by centroid angle (destroys concave farm boundaries).
+    // Preserve original geometry so validation flags it for manual field correction.
+    fixesApplied.push('Self-intersecting polygon detected — manual boundary review required');
   }
 
   const healedPoly: GeoJSONPolygon = { type: 'Polygon', coordinates: [normalized] };

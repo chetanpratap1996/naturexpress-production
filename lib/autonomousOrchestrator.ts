@@ -123,14 +123,14 @@ export async function runZeroTouchPipeline(
 
   const scoreRes = await analyzeAndScoreShipment(shipmentId, userId);
   const hsCode = inferHsCodeFromProduct(shipment.product_type || 'Coffee');
-  const netMassKg = targetNetMassKg || Math.max(100, Math.round(Number(shipment.total_land_area || 1) * 850));
+  const netMassKg = Number(targetNetMassKg ?? shipment.net_mass_kg ?? shipment.net_weight_kg ?? shipment.total_weight_kg ?? 0);
 
   const portReport = runPortBlockSimulation({
     originCountry: 'IN',
     hsCode,
     netMassKg,
     plots: freshFarmers,
-    legalityDocsCount: freshFarmers.filter((f) => f.survey_number || f.plot_number).length,
+    legalityDocsCount: freshFarmers.filter((f) => f.legality_status === 'verified').length,
   });
 
   for (const f of freshFarmers) {
@@ -233,13 +233,13 @@ export async function runZeroTouchPipeline(
   const tracesKey = process.env.TRACES_WEB_SERVICE_KEY;
   if (autoSubmitTraces && tracesUser && tracesKey && insertedDds?.id) {
     try {
-      const endpoint = process.env.TRACES_ACCEPTANCE_URL || 'https://webgate.acceptance.ec.europa.eu/tracesnt/ws/EUDRSubmissionServiceV1';
+      const endpoint = process.env.TRACES_ACCEPTANCE_URL || 'https://acceptance.eudr.webcloud.ec.europa.eu/tracesnt/ws/EUDRDueDiligenceStatementServiceV4';
       const signedSoap = injectWSSecurityIntoSoapEnvelope(xmlContent, tracesUser, tracesKey);
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'text/xml; charset=utf-8',
-          SOAPAction: '"http://ec.europa.eu/sanco/tracesnt/eudr/submission/v1/submitDds"',
+          SOAPAction: '"http://ec.europa.eu/tracesnt/certificate/eudr/due-diligence-statement/v4/submitDds"',
         },
         body: signedSoap,
         signal: AbortSignal.timeout(25_000),

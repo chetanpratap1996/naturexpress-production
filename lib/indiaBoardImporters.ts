@@ -98,7 +98,7 @@ export function normalizeBoardCSVRows(
       state: state || undefined,
       gps_latitude: Math.round(lat * 1e6) / 1e6,
       gps_longitude: Math.round(lng * 1e6) / 1e6,
-      land_area_hectares: areaHa || 1.0,
+      land_area_hectares: areaHa,
       geometry_geojson: geometry,
     });
   }

@@ -295,7 +295,7 @@ export default function DocumentsPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f7f4] pb-20 font-sans">
-      <header className="bg-white border-b border-[#e5e4de] py-4 px-6 z-20 sticky top-0">
+      <header className="bg-white border-b border-[#e5e4de] py-3.5 px-4 sm:px-6 z-20 sticky top-0">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="bg-[#0f4c3a] p-2 rounded-xl text-white">
@@ -353,7 +353,7 @@ export default function DocumentsPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-7">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
         {loadError && (
           <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-between text-sm text-red-800">
             <span>Failed to load documents: {loadError}</span>
@@ -436,97 +436,168 @@ export default function DocumentsPage() {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[760px]">
-                <thead>
-                  <tr className="bg-[#fafaf8] border-b border-[#e5e4de] text-[10px] uppercase text-slate-500 tracking-wider">
-                    <th className="px-5 py-3.5 font-bold">Document</th>
-                    <th className="px-5 py-3.5 font-bold">Reference</th>
-                    <th className="px-5 py-3.5 font-bold">Buyer &amp; Mass</th>
-                    <th className="px-5 py-3.5 font-bold">Created / Retain Until</th>
-                    <th className="px-5 py-3.5 font-bold">Status</th>
-                    <th className="px-5 py-3.5 font-bold text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredDocs.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-[#fafaf8] transition-colors group">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-[#f7f7f4] rounded-lg border border-[#e5e4de]">
-                            {getIcon(doc.type)}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900 text-sm">{doc.title}</div>
-                            <div className="text-xs text-slate-500">{doc.type} • {doc.hsCode || '—'}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className="font-mono text-xs text-slate-700 bg-[#f7f7f4] px-2 py-1 rounded border border-[#e5e4de]">
-                          {doc.referenceNumber}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-xs text-slate-600">
-                        <div className="font-semibold text-slate-800">{doc.buyerName} ({doc.buyerCountry})</div>
-                        <div className="tabular-nums">{doc.netMassKg > 0 ? `${doc.netMassKg.toLocaleString()} kg` : '—'}</div>
-                      </td>
-                      <td className="px-5 py-4 text-xs text-slate-600">
-                        <div className="flex items-center gap-1.5 font-medium">
-                          <Clock size={13} weight="duotone" className="text-slate-400" />
-                          {new Date(doc.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                        </div>
-                        <div className="text-[10px] text-[#0f4c3a] font-semibold mt-0.5">
-                          Retain until {getRetentionDate(doc.date)}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${getStatusColor(doc.status)}`}>
-                          {doc.status}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {doc.passportToken && (
-                            <button
-                              onClick={() => window.open(`/passport/${doc.passportToken}`, '_blank')}
-                              className="p-2 text-slate-400 hover:text-[#0f4c3a] hover:bg-[#eaf2ee] rounded-lg transition-colors"
-                              title="Open EU Buyer Passport"
-                            >
-                              <ArrowSquareOut size={17} weight="duotone" />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setSelectedDoc(doc)}
-                            className="p-2 text-slate-400 hover:text-[#0f4c3a] hover:bg-[#eaf2ee] rounded-lg transition-colors"
-                            title="Inspect Document"
-                          >
-                            <Eye size={17} weight="duotone" />
-                          </button>
-                          <button
-                            onClick={() => handleDownload(doc)}
-                            disabled={downloadingId === doc.id}
-                            className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors disabled:opacity-50"
-                            title={doc.type === 'Land Record' ? 'Download Audit Receipt' : `Download ${doc.type}`}
-                          >
-                            {downloadingId === doc.id ? <CircleNotch size={17} weight="bold" className="animate-spin" /> : <DownloadSimple size={17} weight="duotone" />}
-                          </button>
-                          {doc.type === 'Land Record' && doc.rawId && (
-                            <button
-                              onClick={() => handleDeleteLandRecord(doc)}
-                              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Remove Land Record"
-                            >
-                              <Trash size={16} weight="duotone" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
+            <>
+              <div className="nx-desktop-only overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[760px]">
+                  <thead>
+                    <tr className="bg-[#fafaf8] border-b border-[#e5e4de] text-[10px] uppercase text-slate-500 tracking-wider">
+                      <th className="px-5 py-3.5 font-bold">Document</th>
+                      <th className="px-5 py-3.5 font-bold">Reference</th>
+                      <th className="px-5 py-3.5 font-bold">Buyer &amp; Mass</th>
+                      <th className="px-5 py-3.5 font-bold">Created / Retain Until</th>
+                      <th className="px-5 py-3.5 font-bold">Status</th>
+                      <th className="px-5 py-3.5 font-bold text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredDocs.map((doc) => (
+                      <tr key={doc.id} className="hover:bg-[#fafaf8] transition-colors group">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-[#f7f7f4] rounded-lg border border-[#e5e4de]">
+                              {getIcon(doc.type)}
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-900 text-sm">{doc.title}</div>
+                              <div className="text-xs text-slate-500">{doc.type} • {doc.hsCode || '—'}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          <span className="font-mono text-xs text-slate-700 bg-[#f7f7f4] px-2 py-1 rounded border border-[#e5e4de]">
+                            {doc.referenceNumber}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-xs text-slate-600">
+                          <div className="font-semibold text-slate-800">{doc.buyerName} ({doc.buyerCountry})</div>
+                          <div className="tabular-nums">{doc.netMassKg > 0 ? `${doc.netMassKg.toLocaleString()} kg` : '—'}</div>
+                        </td>
+                        <td className="px-5 py-4 text-xs text-slate-600">
+                          <div className="flex items-center gap-1.5 font-medium">
+                            <Clock size={13} weight="duotone" className="text-slate-400" />
+                            {new Date(doc.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </div>
+                          <div className="text-[10px] text-[#0f4c3a] font-semibold mt-0.5">
+                            Retain until {getRetentionDate(doc.date)}
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${getStatusColor(doc.status)}`}>
+                            {doc.status}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {doc.passportToken && (
+                              <button
+                                onClick={() => window.open(`/passport/${doc.passportToken}`, '_blank')}
+                                className="p-2 text-slate-400 hover:text-[#0f4c3a] hover:bg-[#eaf2ee] rounded-lg transition-colors"
+                                title="Open EU Buyer Passport"
+                              >
+                                <ArrowSquareOut size={17} weight="duotone" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setSelectedDoc(doc)}
+                              className="p-2 text-slate-400 hover:text-[#0f4c3a] hover:bg-[#eaf2ee] rounded-lg transition-colors"
+                              title="Inspect Document"
+                            >
+                              <Eye size={17} weight="duotone" />
+                            </button>
+                            <button
+                              onClick={() => handleDownload(doc)}
+                              disabled={downloadingId === doc.id}
+                              className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors disabled:opacity-50"
+                              title={doc.type === 'Land Record' ? 'Download Audit Receipt' : `Download ${doc.type}`}
+                            >
+                              {downloadingId === doc.id ? <CircleNotch size={17} weight="bold" className="animate-spin" /> : <DownloadSimple size={17} weight="duotone" />}
+                            </button>
+                            {doc.type === 'Land Record' && doc.rawId && (
+                              <button
+                                onClick={() => handleDeleteLandRecord(doc)}
+                                className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Remove Land Record"
+                              >
+                                <Trash size={16} weight="duotone" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile card list */}
+              <div className="nx-mobile-only divide-y divide-[#f2f1ec]">
+                {filteredDocs.map((doc) => (
+                  <div key={doc.id} className="p-4 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="p-2 bg-[#f7f7f4] rounded-lg border border-[#e5e4de] shrink-0">
+                          {getIcon(doc.type)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#141815] text-sm leading-snug truncate">{doc.title}</div>
+                          <div className="text-[11px] text-[#5c635e] mt-0.5">{doc.type} · {doc.hsCode || '—'}</div>
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${getStatusColor(doc.status)}`}>
+                        {doc.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5c635e]">
+                      <span className="font-mono text-[#37413b] bg-[#f7f7f4] px-1.5 py-0.5 rounded border border-[#e5e4de]">{doc.referenceNumber}</span>
+                      <span>{doc.buyerName} ({doc.buyerCountry})</span>
+                      {doc.netMassKg > 0 && <span className="tabular-nums">{doc.netMassKg.toLocaleString()} kg</span>}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="text-[10.5px] font-semibold text-[#0f4c3a]">Retain until {getRetentionDate(doc.date)}</span>
+                      <div className="flex items-center gap-1.5">
+                        {doc.passportToken && (
+                          <button
+                            type="button"
+                            onClick={() => window.open(`/passport/${doc.passportToken}`, '_blank')}
+                            aria-label="Open EU Buyer Passport"
+                            className="p-2 text-[#5c635e] bg-[#fafaf8] border border-[#e5e4de] rounded-lg"
+                          >
+                            <ArrowSquareOut size={15} weight="duotone" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDoc(doc)}
+                          aria-label="Inspect document"
+                          className="p-2 text-[#0f4c3a] bg-[#eaf2ee] border border-[#cce0d6] rounded-lg"
+                        >
+                          <Eye size={15} weight="duotone" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(doc)}
+                          disabled={downloadingId === doc.id}
+                          aria-label="Download document"
+                          className="p-2 text-[#0f4c3a] bg-[#fafaf8] border border-[#e5e4de] rounded-lg disabled:opacity-50"
+                        >
+                          {downloadingId === doc.id ? <CircleNotch size={15} weight="bold" className="animate-spin" /> : <DownloadSimple size={15} weight="duotone" />}
+                        </button>
+                        {doc.type === 'Land Record' && doc.rawId && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLandRecord(doc)}
+                            aria-label="Remove land record"
+                            className="p-2 text-[#b91c1c] bg-[#fef2f2] border border-[#fecaca] rounded-lg"
+                          >
+                            <Trash size={15} weight="duotone" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </main>

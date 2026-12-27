@@ -16,9 +16,11 @@ import {
   Image as ImageIcon,
   CaretLeft,
   CaretRight,
+  PlugsConnected,
 } from '@phosphor-icons/react';
+import TracesSettingsPanel from '@/components/TracesSettingsPanel';
 
-type Tab = 'profile' | 'plan' | 'security';
+type Tab = 'profile' | 'plan' | 'traces' | 'security';
 
 // ─── Plan feature data — matches plan_limits table exactly ────────────────────
 const PLAN_DATA: Record<string, {
@@ -66,6 +68,7 @@ const IcoUp      = () => <ArrowUp size={14} weight="bold" />;
 const IcoProfile = () => <UserCircle size={16} weight="duotone" />;
 const IcoPlan    = () => <CreditCard size={16} weight="duotone" />;
 const IcoLock    = () => <LockKey size={16} weight="duotone" />;
+const IcoTraces  = () => <PlugsConnected size={16} weight="duotone" />;
 const IcoPhoto   = () => <ImageIcon size={17} weight="duotone" />;
 
 export default function SettingsPage() {
@@ -196,9 +199,10 @@ export default function SettingsPage() {
   const planData = PLAN_DATA[plan] ?? PLAN_DATA.Free;
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: 'profile',  label: 'Profile',  icon: <IcoProfile /> },
-    { id: 'plan',     label: 'Plan',     icon: <IcoPlan />    },
-    { id: 'security', label: 'Security', icon: <IcoLock />    },
+    { id: 'profile',  label: 'Profile',   icon: <IcoProfile /> },
+    { id: 'plan',     label: 'Plan',      icon: <IcoPlan />    },
+    { id: 'traces',   label: 'TRACES NT', icon: <IcoTraces />  },
+    { id: 'security', label: 'Security',  icon: <IcoLock />    },
   ];
 
   return (
@@ -221,28 +225,30 @@ export default function SettingsPage() {
         <div id="nx-settings-layout" style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
 
           {/* ── Sidebar nav ────────────────────────────────────────────────── */}
-          <nav id="nx-settings-tabs" style={{ width: 180, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4, position: 'sticky', top: 90 }}>
-            {TABS.map(t => (
-              <button key={t.id} onClick={() => setTab(t.id)}
-                style={{ display: 'flex', alignItems: 'center', gap: 9, textAlign: 'left', padding: '10px 14px', borderRadius: 11, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: tab === t.id ? 700 : 500, background: tab === t.id ? '#0f4c3a' : 'transparent', color: tab === t.id ? '#fff' : '#64748b', transition: 'all 0.15s', fontFamily: 'inherit' }}
-                onMouseEnter={e => { if (tab !== t.id) (e.currentTarget as HTMLButtonElement).style.background = '#f1f5f9'; }}
-                onMouseLeave={e => { if (tab !== t.id) (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}>
-                {t.icon} {t.label}
-              </button>
-            ))}
+          <div id="nx-settings-rail" style={{ width: 190, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 14, position: 'sticky', top: 24 }}>
+            <nav id="nx-settings-tabs" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {TABS.map(t => (
+                <button key={t.id} onClick={() => setTab(t.id)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 9, textAlign: 'left', padding: '10px 14px', borderRadius: 11, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: tab === t.id ? 700 : 500, background: tab === t.id ? '#0f4c3a' : 'transparent', color: tab === t.id ? '#fff' : '#5c635e', transition: 'all 0.15s', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
+                  onMouseEnter={e => { if (tab !== t.id) (e.currentTarget as HTMLButtonElement).style.background = '#f2f1ec'; }}
+                  onMouseLeave={e => { if (tab !== t.id) (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}>
+                  {t.icon} {t.label}
+                </button>
+              ))}
+            </nav>
 
-            {/* Plan badge in sidebar */}
-            <div style={{ marginTop: 16, padding: '12px 14px', background: planData.bg, border: `1px solid ${planData.border}`, borderRadius: 12 }}>
+            {/* Plan badge (desktop rail only — avoids cluttering mobile tab bar) */}
+            <div id="nx-settings-plan-card" style={{ padding: '12px 14px', background: planData.bg, border: `1px solid ${planData.border}`, borderRadius: 12 }}>
               <p style={{ fontSize: 10, fontWeight: 700, color: planData.color, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 4px' }}>Current Plan</p>
               <p style={{ fontSize: 14, fontWeight: 800, color: planData.color, margin: 0 }}>{plan}</p>
               {planData.upgradeAvailable && (
                 <button onClick={() => router.push('/plans')}
-                  style={{ marginTop: 8, width: '100%', padding: '6px', background: planData.color, color: '#fff', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                  style={{ marginTop: 8, width: '100%', padding: '7px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
                   Upgrade →
                 </button>
               )}
             </div>
-          </nav>
+          </div>
 
           {/* ── Main content ─────────────────────────────────────────────────── */}
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -325,7 +331,7 @@ export default function SettingsPage() {
 
                   {/* EORI Number — required for EU TRACES NT */}
                   <div style={{ background: '#eaf2ee', border: '1.5px solid #cce0d6', borderRadius: 12, padding: '16px 18px' }}>
-                    <label style={{ ...lbl, color: '#1d4ed8' }}>EORI Number <span style={{ color: '#ef4444' }}>*</span> <span style={{ fontSize: 10, fontWeight: 500, color: '#166534', textTransform: 'none', letterSpacing: 0 }}>Required for EU TRACES NT</span></label>
+                    <label style={{ ...lbl, color: '#0f4c3a' }}>EORI Number <span style={{ color: '#b91c1c' }}>*</span> <span style={{ fontSize: 10, fontWeight: 500, color: '#166534', textTransform: 'none', letterSpacing: 0 }}>Required for EU TRACES NT</span></label>
                     <input style={{ ...inp, fontFamily: 'monospace', background: '#fff', borderColor: '#cce0d6' }} placeholder="IN1234567890123"
                       value={form.company_eori}
                       onChange={e => setForm(p => ({ ...p, company_eori: e.target.value.toUpperCase() }))}
@@ -344,7 +350,7 @@ export default function SettingsPage() {
                 </div>
                 <div style={{ padding: '14px 24px', background: '#f7f7f4', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end' }}>
                   <button onClick={save} disabled={saving}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: saving ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 12px rgba(26,86,219,0.35)' }}>
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: saving ? '#94a3b8' : '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: saving ? 'none' : '0 2px 10px rgba(15,76,58,0.24)' }}>
                     <IcoSave /> {saving ? 'Saving…' : 'Save changes'}
                   </button>
                 </div>
@@ -369,8 +375,8 @@ export default function SettingsPage() {
                     </div>
                     {planData.upgradeAvailable && (
                       <button onClick={() => router.push('/plans')}
-                        style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '11px 22px', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', border: 'none', borderRadius: 11, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px rgba(124,58,237,0.35)' }}>
-                        <IcoUp /> Upgrade to Pro →
+                        style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 20px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(15,76,58,0.24)' }}>
+                        <IcoUp /> Upgrade plan →
                       </button>
                     )}
                   </div>
@@ -510,6 +516,9 @@ export default function SettingsPage() {
                 </div>
               </div>
             )}
+
+            {/* ══ TAB: TRACES NT ══════════════════════════════════════════════ */}
+            {tab === 'traces' && <TracesSettingsPanel />}
           </div>
         </div>
       </div>
@@ -521,18 +530,24 @@ export default function SettingsPage() {
           #nx-settings-layout {
             flex-direction: column !important;
           }
+          #nx-settings-rail {
+            width: 100% !important;
+            position: static !important;
+          }
           #nx-settings-tabs {
             width: 100% !important;
             flex-direction: row !important;
             overflow-x: auto !important;
             gap: 8px !important;
-            padding-bottom: 4px !important;
-            position: static !important;
-            border-bottom: 1px solid #e2e8f0 !important;
+            padding-bottom: 8px !important;
+            border-bottom: 1px solid #e5e4de !important;
           }
           #nx-settings-tabs > * {
             flex-shrink: 0 !important;
             min-width: auto !important;
+          }
+          #nx-settings-plan-card {
+            display: none !important;
           }
         }
         @media (max-width: 767px) {

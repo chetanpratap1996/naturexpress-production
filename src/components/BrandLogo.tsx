@@ -3,9 +3,16 @@ import React from 'react';
 interface BrandLogoProps {
   className?: string;
   compact?: boolean;
+  brandName?: string;
+  brandTagline?: string;
 }
 
-export default function BrandLogo({ className = '', compact = false }: BrandLogoProps) {
+export default function BrandLogo({
+  className = '',
+  compact = false,
+  brandName,
+  brandTagline,
+}: BrandLogoProps) {
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       {/* Botanical Leaf + Shield/Hand Mark in Forest Emerald */}
@@ -46,11 +53,17 @@ export default function BrandLogo({ className = '', compact = false }: BrandLogo
 
       <span className="flex flex-col leading-none">
         <span className="font-[family-name:var(--font-outfit)] text-[18px] font-extrabold tracking-tight text-[#0d1411]">
-          Nature<span className="text-[#0f4c3a]">Xpress</span>
+          {brandName ? (
+            brandName
+          ) : (
+            <>
+              Nature<span className="text-[#0f4c3a]">Xpress</span>
+            </>
+          )}
         </span>
         {!compact && (
           <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#0f4c3a]/85 mt-0.5">
-            EUDR Compliance
+            {brandTagline || 'EUDR Compliance'}
           </span>
         )}
       </span>

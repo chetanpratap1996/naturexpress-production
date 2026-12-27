@@ -24,9 +24,12 @@ export async function POST(req: NextRequest) {
     .update(rawBody)
     .digest('hex');
 
+  const isHex = /^[0-9a-fA-F]+$/.test(razorpaySignature);
+  const expectedBuf = Buffer.from(expectedSig, 'hex');
+  const receivedBuf = isHex ? Buffer.from(razorpaySignature, 'hex') : Buffer.alloc(0);
   const sigValid =
-    expectedSig.length === razorpaySignature.length &&
-    timingSafeEqual(Buffer.from(expectedSig, 'hex'), Buffer.from(razorpaySignature, 'hex'));
+    expectedBuf.length === receivedBuf.length &&
+    timingSafeEqual(expectedBuf, receivedBuf);
 
   if (!sigValid) {
     console.error('[webhook] Invalid signature');

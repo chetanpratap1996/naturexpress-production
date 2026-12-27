@@ -67,13 +67,13 @@ export function traceLotAncestry(
   for (const node of nodes) {
     const outEdges = outgoingMap.get(node.id) ?? [];
     const totalAllocatedRaw = outEdges.reduce((s, e) => s + e.inputRawKg, 0);
-    if (totalAllocatedRaw > node.totalOutputKg * 1.01) {
+    if (totalAllocatedRaw > node.totalOutputKg) {
       massBalanceIssues.push(
         `Lot ${node.lotCode} over-allocated: ${totalAllocatedRaw.toFixed(1)} kg allocated vs ${node.totalOutputKg.toFixed(1)} kg available.`
       );
     }
     for (const e of outEdges) {
-      const expectedMaxOut = e.inputRawKg * Math.min(1, Math.max(0.05, e.conversionFactor)) * 1.03;
+      const expectedMaxOut = e.inputRawKg * Math.min(1, Math.max(0.05, e.conversionFactor));
       if (e.outputConvertedKg > expectedMaxOut) {
         massBalanceIssues.push(
           `Transformation ${node.lotCode} -> ${e.childLotId} exceeds physical yield factor (${e.outputConvertedKg} kg > ${expectedMaxOut.toFixed(1)} kg max).`
@@ -98,8 +98,8 @@ export function traceLotAncestry(
     const parents = incomingMap.get(current.lotId) ?? [];
 
     if (parents.length === 0) {
-      // Leaf / Farm origin node
-      const verified = node?.plotVerified !== false;
+      // Leaf / Farm origin node — fail closed unless explicitly verified === true
+      const verified = node?.plotVerified === true;
       if (!verified && node) {
         contaminatedAncestors.push(node.lotCode);
       }
