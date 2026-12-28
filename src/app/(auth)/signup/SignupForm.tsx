@@ -20,6 +20,8 @@ export default function SignupForm() {
   const { user, loading } = useApp();
 
   const [name,       setName]       = useState('');
+  const [company,    setCompany]    = useState('');
+  const [phone,      setPhone]      = useState('');
   const [email,      setEmail]      = useState('');
   const [password,   setPassword]   = useState('');
   const [error,      setError]      = useState('');
@@ -50,7 +52,11 @@ export default function SignupForm() {
       email: email.trim(),
       password,
       options: {
-        data: { full_name: name.trim() },
+        data: {
+          full_name: name.trim(),
+          company_name: company.trim(),
+          phone: phone.trim(),
+        },
         emailRedirectTo: `${window.location.origin}${redirectPath}`,
       },
     });
@@ -127,6 +133,30 @@ export default function SignupForm() {
                 onFocus={focusIn} onBlur={focusOut}
                 style={inp} placeholder="Rajesh Kumar"
               />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 7 }}>
+                  Company <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span>
+                </label>
+                <input
+                  type="text" autoComplete="organization" value={company}
+                  onChange={e => setCompany(e.target.value)}
+                  onFocus={focusIn} onBlur={focusOut}
+                  style={inp} placeholder="ABC Exports Pvt Ltd"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 7 }}>
+                  WhatsApp / Phone <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span>
+                </label>
+                <input
+                  type="tel" autoComplete="tel" value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  onFocus={focusIn} onBlur={focusOut}
+                  style={inp} placeholder="+91 98..."
+                />
+              </div>
             </div>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 7 }}>

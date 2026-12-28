@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { requireAuth } from '@/lib/apiAuth';
-
-const PLAN_PRICES: Record<string, Record<string, number>> = {
-  Growth: { quarterly: 2499900 },
-  Pro:    { annual: 8900000 },
-};
+import { getSelfServeAmountPaise, formatINRFromPaise } from '@/lib/pricing';
+import { sendFounderLeadAlert } from '@/lib/serverEmail';
 
 function planEndsAt(billingPeriod: string): string {
   const d = new Date();
@@ -88,12 +85,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!verifiedPlan || !verifiedPeriod || !PLAN_PRICES[verifiedPlan]) {
+    const expectedAmount = verifiedPlan && verifiedPeriod
+      ? getSelfServeAmountPaise(verifiedPlan, verifiedPeriod)
+      : null;
+    if (!verifiedPlan || !verifiedPeriod || !expectedAmount) {
       return NextResponse.json({ error: 'Unable to verify purchased plan for this order' }, { status: 400 });
     }
 
-    const expectedAmount = PLAN_PRICES[verifiedPlan][verifiedPeriod];
-    if (!expectedAmount || Number(payRow.amount_requested) !== expectedAmount) {
+    if (Number(payRow.amount_requested) !== expectedAmount) {
       return NextResponse.json({ error: 'Order amount mismatch' }, { status: 400 });
     }
 
@@ -163,6 +162,12 @@ export async function POST(req: NextRequest) {
           razorpay_payment_id,
           plan_ends_at: endsAt,
         },
+      });
+
+      void sendFounderLeadAlert({
+        eventType: 'Payment Captured',
+        userEmail: user.email ?? '',
+        details: `${verifiedPlan} (${verifiedPeriod}) — ${formatINRFromPaise(expectedAmount)} · Payment ${razorpay_payment_id}`,
       });
     }
 

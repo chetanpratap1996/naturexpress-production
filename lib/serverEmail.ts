@@ -167,3 +167,52 @@ export async function sendContactSupportEmail(params: {
   if (error) return { success: false, error };
   return { success: true, data };
 }
+
+export async function sendFounderLeadAlert(params: {
+  eventType: string;
+  userEmail: string;
+  companyName?: string;
+  details: string;
+  badge?: string;
+}) {
+  try {
+    const resend = getResendClient();
+    if (!resend) return { success: true, simulated: true };
+
+    const to =
+      process.env.FOUNDER_ALERT_EMAIL ||
+      process.env.ADMIN_EMAILS?.split(',')[0]?.trim() ||
+      'chetanpratap1996@gmail.com';
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://eudr.naturexpress.in';
+    const badge = params.badge || (params.eventType.toLowerCase().includes('payment') ? 'REVENUE' : 'LEAD');
+
+    const { data, error } = await resend.emails.send({
+      from: FROM_ADDRESS,
+      to,
+      subject: `[${badge}] ${params.eventType}: ${params.companyName || params.userEmail}`,
+      html: `
+        <div style="font-family: Inter, Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e5e4de; border-radius: 12px; overflow: hidden;">
+          <div style="background: #0d1411; color: #fff; padding: 18px 22px;">
+            <span style="display:inline-block;font-size:10px;font-weight:800;letter-spacing:0.08em;color:#34d399;text-transform:uppercase;margin-bottom:4px;">NatureXpress ${escapeHtml(badge)} Alert</span>
+            <h2 style="margin:0;font-size:18px;">${escapeHtml(params.eventType)}</h2>
+          </div>
+          <div style="padding: 20px 22px; background: #fff; color: #0f172a;">
+            <p style="margin:0 0 8px;font-size:14px;"><strong>User:</strong> ${escapeHtml(params.userEmail)}</p>
+            ${params.companyName ? `<p style="margin:0 0 8px;font-size:14px;"><strong>Company:</strong> ${escapeHtml(params.companyName)}</p>` : ''}
+            <p style="margin:0 0 18px;font-size:14px;color:#334155;">${escapeHtml(params.details)}</p>
+            <a href="${baseUrl}/admin" style="display:inline-block;background:#0f4c3a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">Open Admin Command Center →</a>
+          </div>
+        </div>
+      `,
+    });
+
+    if (error) {
+      console.warn('[serverEmail] founder alert failed:', error);
+      return { success: false, error };
+    }
+    return { success: true, data };
+  } catch (err) {
+    console.warn('[serverEmail] founder alert exception:', err);
+    return { success: false, error: err };
+  }
+}

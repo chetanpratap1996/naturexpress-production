@@ -281,7 +281,7 @@ export default function PlansPage() {
           <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column' }}>
             <p style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#64748b', margin: '0 0 8px' }}>Enterprise</p>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 4 }}>
-              <span style={{ fontSize: 32, fontWeight: 800, color: '#0d1411', fontVariantNumeric: 'tabular-nums' }}>From ₹3,00,000</span>
+              <span style={{ fontSize: 32, fontWeight: 800, color: '#0d1411', fontVariantNumeric: 'tabular-nums' }}>From ₹2,50,000</span>
               <span style={{ fontSize: 13, color: '#64748b' }}>/year</span>
             </div>
             <p style={{ fontSize: 12, fontWeight: 600, color: '#0f4c3a', margin: '0 0 12px' }}>Custom contracted bands · Dedicated SLA</p>

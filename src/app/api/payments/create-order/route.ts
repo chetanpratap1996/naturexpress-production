@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiAuth';
-
-// ── Plan price map (paise — Razorpay uses smallest currency unit) ─────────────
-const PLAN_PRICES: Record<string, Record<string, number>> = {
-  Growth:     { quarterly: 2499900 }, // ₹24,999/quarter
-  Pro:        { annual: 8900000 },    // ₹89,000/year
-  Enterprise: { annual: 0 },          // custom — handled via sales
-};
+import { getSelfServeAmountPaise, formatINRFromPaise } from '@/lib/pricing';
+import { sendFounderLeadAlert } from '@/lib/serverEmail';
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,13 +17,9 @@ export async function POST(req: NextRequest) {
     if (!plan || (billing_period !== 'quarterly' && billing_period !== 'annual')) {
       return NextResponse.json({ error: 'Valid plan and billing_period (quarterly | annual) are required' }, { status: 400 });
     }
-    if (!PLAN_PRICES[plan] || !(billing_period in PLAN_PRICES[plan])) {
-      return NextResponse.json({ error: 'Invalid plan or billing period' }, { status: 400 });
-    }
-
-    const amount = PLAN_PRICES[plan][billing_period];
-    if (amount === 0) {
-      return NextResponse.json({ error: 'Contact sales for Enterprise pricing' }, { status: 400 });
+    const amount = getSelfServeAmountPaise(plan, billing_period);
+    if (!amount) {
+      return NextResponse.json({ error: 'Contact sales for Enterprise / custom pricing' }, { status: 400 });
     }
 
     // ── Get user profile for receipt + prefill ───────────────────────────────
@@ -84,6 +75,13 @@ export async function POST(req: NextRequest) {
       currency:          'INR',
       amount_requested:  amount,
       payment_type:      'subscription',
+    });
+
+    void sendFounderLeadAlert({
+      eventType: 'Payment Initiated',
+      userEmail: user.email ?? '',
+      companyName: profile?.company_name ?? undefined,
+      details: `${plan} (${billing_period}) — ${formatINRFromPaise(amount)} · Order ${rzpOrder.id}`,
     });
 
     return NextResponse.json({

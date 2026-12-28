@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiAuth';
-import { sendServerShipmentCreatedEmail } from '@/lib/serverEmail';
+import { sendServerShipmentCreatedEmail, sendFounderLeadAlert } from '@/lib/serverEmail';
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
       shipmentName,
       farmerCount: Number(farmerCount || 0),
       shipmentId: String(shipmentId || ''),
+    });
+
+    void sendFounderLeadAlert({
+      eventType: 'Shipment Created',
+      userEmail: recipient,
+      companyName: String(companyName),
+      details: `${shipmentName} — ${Number(farmerCount || 0)} plots`,
     });
 
     if (result.success) {

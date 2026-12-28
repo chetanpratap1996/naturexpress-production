@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { createHmac, timingSafeEqual } from 'crypto';
+import { sendFounderLeadAlert } from '@/lib/serverEmail';
+import { formatINRFromPaise } from '@/lib/pricing';
 
 // Razorpay sends X-Razorpay-Signature header for webhook verification
 // Secret is set in your Razorpay Dashboard → Settings → Webhooks
@@ -117,6 +119,12 @@ export async function POST(req: NextRequest) {
               updated_at: now,
             }).eq('id', targetUserId);
           }
+
+          void sendFounderLeadAlert({
+            eventType: 'Webhook Payment Captured',
+            userEmail: String(payment.email ?? targetUserId),
+            details: `${plan} (${billingPeriod}) — ${formatINRFromPaise(amountCaptured)} · Payment ${paymentId}`,
+          });
         }
       }
       break;
