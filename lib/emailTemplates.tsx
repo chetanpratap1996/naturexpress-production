@@ -83,7 +83,7 @@ export function PaymentReceiptEmail({
 
           {/* What's Next */}
           <Section style={nextStepsBox}>
-            <Heading style={sectionHeading}>What's Next?</Heading>
+            <Heading style={sectionHeading}>What&apos;s Next?</Heading>
             <Text style={listItem}>✓ Your invoice is attached to this email</Text>
             <Text style={listItem}>✓ Your compliance package is ready to download</Text>
             <Text style={listItem}>✓ Access your shipment anytime from the dashboard</Text>
@@ -151,7 +151,7 @@ export function ShipmentReadyEmail({
               Hi {companyName},
             </Text>
             <Text style={bodyText}>
-              Great news! Your shipment "{shipmentName}" has been processed and 
+              Great news! Your shipment &ldquo;{shipmentName}&rdquo; has been processed and 
               satellite verification is complete.
             </Text>
           </Section>

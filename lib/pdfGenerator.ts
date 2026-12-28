@@ -672,7 +672,7 @@ export async function generateShipmentPDF(
   }
   
   // ==================== FOOTER ON ALL PAGES ====================
-  const pageCount = (doc.internal as any).getNumberOfPages();
+  const pageCount = (doc.internal as unknown as { getNumberOfPages: () => number }).getNumberOfPages();
   
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
@@ -847,7 +847,7 @@ export function generateInvoicePDF(data: InvoiceData): Blob {
     margin: { left: 15, right: 15 },
   });
   
-  invoiceY = (doc as any).lastAutoTable.finalY + 10;
+  invoiceY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
   
   const calcX = 140;
   

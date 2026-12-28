@@ -110,29 +110,32 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
+  const userId = user?.id;
+
   const load = useCallback(async () => {
-    if (!user?.id) return;
+    if (!userId) return;
     setFetching(true); setError(null);
     const { data, error: e } = await supabase
       .from('dds_submissions')
       .select('*')
       .eq('id', id)
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .is('deleted_at', null)
       .single();
     if (e || !data) { setError('DDS not found or access denied'); setFetching(false); return; }
     setRecord(data);
 
-    const { data: profile } = await supabase.from('users').select('company_name,company_gstin,company_eori,company_city,company_state').eq('id', user.id).single();
+    const { data: profile } = await supabase.from('users').select('company_name,company_gstin,company_eori,company_city,company_state').eq('id', userId).single();
     setUserProfile(profile);
 
     // Load linked farmers if shipment_id exists
     if (data.shipment_id) {
-      let { data: farmerData, error: fErr } = await supabase
+      const { data: rawFarmerData, error: fErr } = await supabase
         .from('shipment_farmers')
         .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected,geometry_geojson')
         .eq('shipment_id', data.shipment_id)
         .is('deleted_at', null);
+      let farmerData = rawFarmerData;
       if (fErr && fErr.message?.includes('geometry_geojson')) {
         const fb = await supabase
           .from('shipment_farmers')
@@ -144,9 +147,12 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
       setFarmers(farmerData ?? []);
     }
     setFetching(false);
-  }, [user?.id, id]);
+  }, [userId, id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const t = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(t);
+  }, [load]);
 
   function downloadGeoJSON() {
     if (!record) return;

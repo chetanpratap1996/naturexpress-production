@@ -3,6 +3,7 @@
 // Shared header for legal/marketing sub-pages (Terms, Privacy, About, etc.)
 // Matches homepage navbar: white background, image logo, same font system.
 
+import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 
 const NAV_LINKS = [
@@ -36,9 +37,9 @@ export default function LegalHeader({ active }: { active: 'Privacy' | 'Terms' | 
       }}>
 
         {/* Logo — same BrandLogo as homepage navbar */}
-        <a href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+        <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
           <BrandLogo />
-        </a>
+        </Link>
 
         {/* Nav */}
         <nav style={{ display: 'flex', alignItems: 'center', gap: 4 }}>

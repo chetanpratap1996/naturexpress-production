@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -71,10 +72,11 @@ function NewDDSInner() {
       hsCode: inferHsCodeFromProduct(shipment.product_type),
     }));
     setLoadingFarmers(true);
-    let { data: farmerData, error: fErr } = await supabase
+    const { data: rawFarmerData, error: fErr } = await supabase
       .from('shipment_farmers')
       .select('id,farmer_name,gps_latitude,gps_longitude,land_area_hectares,village,district,state,satellite_status,deforestation_detected,geometry_geojson')
       .eq('shipment_id', shipment.id).is('deleted_at', null);
+    let farmerData = rawFarmerData;
     if (fErr && fErr.message?.includes('geometry_geojson')) {
       const retry = await supabase
         .from('shipment_farmers')
@@ -259,7 +261,7 @@ function NewDDSInner() {
               ) : shipments.length === 0 ? (
                 <div style={{ display:'flex', alignItems:'center', gap:10, padding:'12px 14px', background:'#fff7ed', border:'1px solid #fde68a', borderRadius:10 }}>
                   <IcoWarn />
-                  <span style={{ fontSize:13, color:'#92400e' }}>No shipments found. <a href="/shipments/new" style={{ color:'#0f4c3a', fontWeight:600 }}>Create a shipment first</a> to link farmer GPS data.</span>
+                  <span style={{ fontSize:13, color:'#92400e' }}>No shipments found. <Link href="/shipments/new" style={{ color:'#0f4c3a', fontWeight:600 }}>Create a shipment first</Link> to link farmer GPS data.</span>
                 </div>
               ) : (
                 <div style={{ display:'flex', flexDirection:'column', gap:10 }}>

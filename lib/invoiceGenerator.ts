@@ -175,7 +175,7 @@ doc.setFillColor(r, g, b);
   });
   
   // Calculation section
-  yPos = (doc as any).lastAutoTable.finalY + 10;
+  yPos = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
   
   const calcX = 140;
   

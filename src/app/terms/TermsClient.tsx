@@ -94,7 +94,7 @@ export default function TermsPage() {
             <SectionBadge label="01 · Introduction" color="#1a56db" bg="#eff6ff" border="#bfdbfe" />
             <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(20px,2.5vw,26px)', fontWeight: 800, color: '#0f172a', margin: '0 0 16px', letterSpacing: '-0.02em' }}>Agreement between you and NatureXpress</h2>
             <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 'clamp(20px,3vw,32px)', boxShadow: '0 1px 12px rgba(0,0,0,0.04)', fontSize: 14, color: '#374151', lineHeight: 1.85 }}>
-              <p style={{ margin: '0 0 14px' }}>These Terms and Conditions ("Terms") govern your use of the NatureXpress EUDR compliance platform ("Service") operated by <strong style={{ color: '#0f172a' }}>Pratwi Solutions Private Limited</strong> ("Company", "we", "us"). By accessing or using the Service, you agree to be bound by these Terms.</p>
+              <p style={{ margin: '0 0 14px' }}>These Terms and Conditions (&ldquo;Terms&rdquo;) govern your use of the NatureXpress EUDR compliance platform (&ldquo;Service&rdquo;) operated by <strong style={{ color: '#0f172a' }}>Pratwi Solutions Private Limited</strong> (&ldquo;Company&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). By accessing or using the Service, you agree to be bound by these Terms.</p>
               <p style={{ margin: 0 }}>These Terms constitute a legally binding agreement. If you use the Service on behalf of an organisation, you represent that you have authority to bind that organisation to these Terms.</p>
             </div>
           </section>
@@ -151,7 +151,7 @@ export default function TermsPage() {
             <div style={{ background: '#fff', borderRadius: 14, border: '1px solid #e2e8f0', padding: '18px 22px', fontSize: 13, color: '#374151', lineHeight: 1.8 }}>
               <p style={{ margin: '0 0 10px' }}><strong style={{ color: '#0f172a' }}>Payment processing</strong> is handled entirely by Razorpay. We do not store card or banking credentials. Accepted methods: credit/debit cards, UPI, net banking.</p>
               <p style={{ margin: '0 0 10px' }}><strong style={{ color: '#0f172a' }}>GST:</strong> 18% GST applies to all paid plans per Indian tax regulations. A GST-compliant invoice is issued automatically after each payment.</p>
-              <p style={{ margin: 0 }}><strong style={{ color: '#0f172a' }}>Pricing changes:</strong> We reserve the right to modify pricing with 30 days' advance notice. Active paid subscriptions are grandfathered until the next renewal cycle.</p>
+              <p style={{ margin: 0 }}><strong style={{ color: '#0f172a' }}>Pricing changes:</strong> We reserve the right to modify pricing with 30 days&apos; advance notice. Active paid subscriptions are grandfathered until the next renewal cycle.</p>
             </div>
           </section>
 

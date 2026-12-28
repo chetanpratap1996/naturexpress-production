@@ -48,7 +48,9 @@ export function useRealtimeSatellite({ shipmentId, userId }: UseRealtimeSatellit
   }, [userId, shipmentId]);
 
   useEffect(() => {
-    loadFarmers();
+    const initialTimer = setTimeout(() => {
+      void loadFarmers();
+    }, 0);
 
     // Realtime subscription
     const channelName = shipmentId
@@ -79,7 +81,10 @@ export function useRealtimeSatellite({ shipmentId, userId }: UseRealtimeSatellit
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      clearTimeout(initialTimer);
+      supabase.removeChannel(channel);
+    };
   }, [loadFarmers, userId, shipmentId]);
 
   const refresh = useCallback(() => {

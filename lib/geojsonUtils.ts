@@ -475,7 +475,7 @@ export function autoHealGeometry(geom: EUDRGeometry, utmZone = 43): AutoHealResu
   }
 
   const rawRing = geom.type === 'Polygon' ? geom.coordinates[0] : geom.coordinates[0][0];
-  let pts = rawRing.map(healCoord);
+  const pts = rawRing.map(healCoord);
 
   // Check for self-intersection before healing
   const hasSelfIntersection = (ring: number[][]) => {
@@ -489,7 +489,7 @@ export function autoHealGeometry(geom: EUDRGeometry, utmZone = 43): AutoHealResu
     return false;
   };
 
-  let normalized = normalizePolygonRing(pts);
+  const normalized = normalizePolygonRing(pts);
   if (normalized.length !== rawRing.length) {
     fixesApplied.push('Closed polygon ring & removed duplicate vertices');
   }

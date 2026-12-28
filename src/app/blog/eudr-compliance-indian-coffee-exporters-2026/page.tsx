@@ -148,7 +148,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
 
         {/* Intro */}
         <p style={styles.intro}>
-          India is the world's sixth-largest coffee producer, and nearly <strong>70% of its coffee — worth $1.28 billion —
+          India is the world&apos;s sixth-largest coffee producer, and nearly <strong>70% of its coffee — worth $1.28 billion —
           goes to European markets</strong> like Italy, Belgium, and Germany. That market is now under serious threat.
         </p>
 
@@ -179,7 +179,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
         <p style={styles.p}>
           The EU accounts for an estimated <strong>30–40% of global coffee-linked deforestation</strong>. That is why
           Brussels acted. And because India exports the majority of its coffee to Europe, every Indian exporter —
-          from large estates in Coorg to smallholder cooperatives in Wayanad — falls within the regulation's reach.
+          from large estates in Coorg to smallholder cooperatives in Wayanad — falls within the regulation&apos;s reach.
         </p>
 
         <div style={styles.calloutRed}>
@@ -234,7 +234,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
         <h2 style={styles.h2}>Why EUDR Is Especially Challenging for Indian Coffee</h2>
 
         <p style={styles.p}>
-          India's coffee sector is structurally different from Brazil or Vietnam. Understanding these differences
+          India&apos;s coffee sector is structurally different from Brazil or Vietnam. Understanding these differences
           explains why compliance requires a dedicated approach.
         </p>
 
@@ -261,7 +261,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
 
         <h3 style={styles.h3}>4. Remote farming locations</h3>
         <p style={styles.p}>
-          Coorg, Chikkamagaluru, Wayanad, and the Nilgiris are India's primary coffee belts. Many farms are in
+          Coorg, Chikkamagaluru, Wayanad, and the Nilgiris are India&apos;s primary coffee belts. Many farms are in
           areas with limited internet connectivity, making digital onboarding of farmers a logistical challenge.
         </p>
 
@@ -282,7 +282,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
         <h3 style={styles.h3}>Requirement 2: Legal Compliance</h3>
         <p style={styles.p}>
           The coffee must be legally produced in India — legal land tenure, labor laws followed, and state
-          environmental regulations met. For Karnataka (India's largest coffee-producing state), this involves
+          environmental regulations met. For Karnataka (India&apos;s largest coffee-producing state), this involves
           compliance with the Karnataka Land Revenue Act and applicable forest boundary rules.
         </p>
 
@@ -387,9 +387,9 @@ export default function EUDRIndiaCoffeeGuide2026() {
           The consequences extend far beyond fines.
         </p>
         <ul style={styles.ul}>
-          <li style={styles.li}><strong>At the EU border:</strong> Non-compliant shipments are blocked, confiscated, or returned at the exporter's cost</li>
+          <li style={styles.li}><strong>At the EU border:</strong> Non-compliant shipments are blocked, confiscated, or returned at the exporter&apos;s cost</li>
           <li style={styles.li}><strong>With EU buyers:</strong> Large Italian, German, and Belgian roasters already demand DDS reference numbers in purchase contracts — exporters who cannot provide them lose buyers permanently</li>
-          <li style={styles.li}><strong>For smallholder farmers:</strong> When exporters lose EU buyers, they reduce purchase prices from farmers or stop buying altogether — directly impacting Karnataka's 3.8 lakh coffee farming families</li>
+          <li style={styles.li}><strong>For smallholder farmers:</strong> When exporters lose EU buyers, they reduce purchase prices from farmers or stop buying altogether — directly impacting Karnataka&apos;s 3.8 lakh coffee farming families</li>
           <li style={styles.li}><strong>Competitive disadvantage:</strong> Coffee from Ethiopia, Colombia, and Vietnam is rapidly moving toward compliance — Indian exporters who delay lose EU market share permanently</li>
         </ul>
 
@@ -398,7 +398,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
 
         <h3 style={styles.h3}>Does India have a special exemption under EUDR?</h3>
         <p style={styles.p}>
-          No. All countries are treated as "Standard Risk" until the European Commission completes its country
+          No. All countries are treated as &ldquo;Standard Risk&rdquo; until the European Commission completes its country
           benchmarking exercise (expected by April 2026). India has not been granted any exemption.
         </p>
 
@@ -456,10 +456,10 @@ export default function EUDRIndiaCoffeeGuide2026() {
             Start Your EUDR Compliance Today
           </div>
           <div style={{ fontSize: '15px', opacity: 0.9, marginBottom: '1.75rem', maxWidth: '500px', margin: '0 auto 1.75rem' }}>
-            NatureXpress is India's dedicated EUDR compliance platform — built for Indian smallholder
+            NatureXpress is India&apos;s dedicated EUDR compliance platform — built for Indian smallholder
             coffee supply chains. GPS upload, satellite verification, DDS generation, TRACES NT XML.
           </div>
-          <a
+          <Link
             href="/"
             style={{
               display: 'inline-block',
@@ -473,7 +473,7 @@ export default function EUDRIndiaCoffeeGuide2026() {
             }}
           >
             Get Started Free →
-          </a>
+          </Link>
           <div style={{ marginTop: '1rem', fontSize: '13px', opacity: 0.75 }}>
             Or write to support@naturexpress.in for a demo
           </div>

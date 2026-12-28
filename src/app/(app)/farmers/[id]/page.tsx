@@ -136,15 +136,16 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
 
+  const userId = user?.id;
+
   const load = useCallback(async () => {
-    if (!user?.id) return;
-    const uid = user.id;
+    if (!userId) return;
     setFetching(true); setError(null);
     const { data, error: e } = await supabase
       .from('shipment_farmers')
       .select('*')
       .eq('id', id)
-      .eq('user_id', uid)
+      .eq('user_id', userId)
       .is('deleted_at', null)
       .single();
     if (e || !data) { setError('Farmer not found or access denied'); setFetching(false); return; }
@@ -158,9 +159,12 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
       if (sd) setShipment(sd as LinkedShipment);
     }
     setFetching(false);
-  }, [user?.id, id]);
+  }, [userId, id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const t = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(t);
+  }, [load]);
 
   // Realtime subscription for this single farmer row
   useEffect(() => {
@@ -194,8 +198,8 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
       } else {
         setSatMsg('Satellite check started — status will update automatically via live sync.');
       }
-    } catch (e: any) {
-      setSatMsg(`Error: ${e.message ?? 'Network error'}`);
+    } catch (e: unknown) {
+      setSatMsg(`Error: ${e instanceof Error ? e.message : 'Network error'}`);
     }
     setRunning(false);
   }

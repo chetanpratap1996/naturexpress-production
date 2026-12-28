@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -66,9 +67,9 @@ export default function LoginForm() {
 
         <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(13,20,17,0.08)' }}>
 
-          <a href="/" style={{ display: 'inline-block', marginBottom: 24, textDecoration: 'none' }}>
+          <Link href="/" style={{ display: 'inline-block', marginBottom: 24, textDecoration: 'none' }}>
             <BrandLogo />
-          </a>
+          </Link>
 
           <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
             Sign in to your account

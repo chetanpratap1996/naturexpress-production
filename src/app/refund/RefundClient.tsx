@@ -207,7 +207,7 @@ export default function RefundClient() {
                   ))}
                 </div>
                 <p className="text-xs text-gray-500 mt-3">
-                  * Timeline starts after refund approval. Actual time depends on your bank's processing speed.
+                  * Timeline starts after refund approval. Actual time depends on your bank&apos;s processing speed.
                 </p>
               </div>
             </section>

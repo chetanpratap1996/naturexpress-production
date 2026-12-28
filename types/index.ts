@@ -254,7 +254,7 @@ export interface Supplier {
   landArea?: number;
   landRecords?: boolean;
   notes?: string;
-  documents?: any[];
+  documents?: unknown[];
   lastVerified?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -448,6 +448,6 @@ export interface SatelliteVerification {
     analysisDate?: string;
     imageResolution?: string;
     cloudCoverage?: number;
-    [key: string]: any;
+    [key: string]: unknown;
   };
 }

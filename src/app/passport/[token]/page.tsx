@@ -49,17 +49,18 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
   const [data, setData] = useState<PassportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [whiteLabelBrand, setWhiteLabelBrand] = useState<string | null>(null);
-  const [whiteLabelAccent, setWhiteLabelAccent] = useState<string | null>(null);
+  const [whiteLabelBrand] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const b = new URLSearchParams(window.location.search).get('brand')?.trim();
+    return b && b.length <= 64 ? b : null;
+  });
+  const [whiteLabelAccent] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const acc = new URLSearchParams(window.location.search).get('accent')?.trim().replace(/^#/, '');
+    return acc && /^[0-9a-fA-F]{6}$/.test(acc) ? `#${acc}` : null;
+  });
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const sp = new URLSearchParams(window.location.search);
-      const b = sp.get('brand')?.trim();
-      const acc = sp.get('accent')?.trim().replace(/^#/, '');
-      if (b && b.length <= 64) setWhiteLabelBrand(b);
-      if (acc && /^[0-9a-fA-F]{6}$/.test(acc)) setWhiteLabelAccent(`#${acc}`);
-    }
     fetch(`/api/passport/${encodeURIComponent(token)}`)
       .then(r => r.json())
       .then(json => {

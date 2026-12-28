@@ -96,7 +96,7 @@ export default function ContactClient() {
           <div className="max-w-4xl mx-auto px-6 text-center">
             <h1 className="text-4xl font-bold mb-4">Contact Us</h1>
             <p className="text-blue-100 text-lg">
-              We're here to help with your EUDR compliance journey
+              We&apos;re here to help with your EUDR compliance journey
             </p>
           </div>
         </div>
@@ -213,7 +213,7 @@ export default function ContactClient() {
                     Thank you for contacting us, <strong>{formData.name}</strong>.
                   </p>
                   <p className="text-gray-600 mb-8">
-                    We'll respond to <strong>{formData.email}</strong> within 24 hours.
+                    We&apos;ll respond to <strong>{formData.email}</strong> within 24 hours.
                   </p>
                   <div className="flex gap-4 justify-center">
                     <button
