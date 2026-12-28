@@ -20,6 +20,8 @@ import {
   parseTracesSoapResponse,
 } from '../lib/tracesSoapClient';
 import { checkProtectedAreaOverlap } from '../lib/satelliteVerifyCore';
+import { deriveScoringOriginAndSupplier } from '../lib/shipmentScorer';
+import { SupplierType } from '../types';
 
 describe('geojsonUtils — EUDR geometry validation & auto-heal', () => {
   it('closes an open polygon ring and computes positive area', () => {
@@ -185,5 +187,27 @@ describe('satelliteVerifyCore — honest protected-area source labeling', () => 
     const outside = checkProtectedAreaOverlap(12.42, 75.73);
     expect(outside.flagged).toBe(false);
     expect(outside.source).toBe('heuristic_bbox');
+  });
+});
+
+describe('shipmentScorer — dynamic origin & supplierType derivation', () => {
+  it('maps direct India operator shipments to Low-risk India DirectFarmer', () => {
+    const res = deriveScoringOriginAndSupplier({
+      country_risk_tier: 'low',
+      filing_role: 'operator',
+    });
+    expect(res.exportCountry).toBe('India');
+    expect(res.supplierType).toBe(SupplierType.DirectFarmer);
+    expect(res.supplyChainType).toBe('Direct');
+  });
+
+  it('flags aggregator/middleman/trader shipments as Indirect Trader and respects high risk tier', () => {
+    const res = deriveScoringOriginAndSupplier({
+      country_risk_tier: 'high',
+      filing_role: 'aggregator',
+    });
+    expect(res.exportCountry).toBe('Other');
+    expect(res.supplierType).toBe(SupplierType.Trader);
+    expect(res.supplyChainType).toBe('Indirect');
   });
 });

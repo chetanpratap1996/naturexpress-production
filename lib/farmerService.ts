@@ -264,40 +264,6 @@ export const farmerService = {
   },
 
   /**
-   * Upload land record file (mock implementation)
-   * In production, this would upload to AWS S3, Google Cloud Storage, etc.
-   */
-  async uploadLandRecord(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      // Validate file
-      const maxSize = 10 * 1024 * 1024; // 10MB
-      const allowedTypes = [
-        'application/pdf',
-        'image/jpeg',
-        'image/png',
-        'image/jpg',
-      ];
-
-      if (file.size > maxSize) {
-        reject(new Error('File size exceeds 10MB limit'));
-        return;
-      }
-
-      if (!allowedTypes.includes(file.type)) {
-        reject(new Error('Invalid file type. Only PDF and images are allowed'));
-        return;
-      }
-
-      // Simulate upload delay
-      setTimeout(() => {
-        // In production, this would be the actual cloud storage URL
-        const mockUrl = `https://storage.eudr.naturexpress.in/land-records/${Date.now()}-${file.name}`;
-        resolve(mockUrl);
-      }, 2000);
-    });
-  },
-
-  /**
    * Verify farmer's land records
    */
   verifyFarmer(id: string, verifiedBy: string): FarmerRecord | null {
@@ -306,13 +272,6 @@ export const farmerService = {
       verifiedBy,
       status: 'Active',
     });
-  },
-
-  /**
-   * @deprecated Mock implementation removed — use /api/satellite/verify for real satellite screening.
-   */
-  async runDeforestationCheck(_id: string): Promise<boolean> {
-    throw new Error('Mock runDeforestationCheck is disabled. Use /api/satellite/verify for live Sentinel screening.');
   },
 
   /**
@@ -474,9 +433,7 @@ export const {
   deleteFarmer,
   searchFarmers,
   filterByStatus,
-  uploadLandRecord,
   verifyFarmer,
-  runDeforestationCheck,
   getStatistics,
   exportToCSV,
 } = farmerService;

@@ -12,6 +12,38 @@ function getSupabaseAdmin() {
   return createClient(url, key);
 }
 
+export function deriveScoringOriginAndSupplier(shipment: Record<string, unknown>): {
+  exportCountry: string;
+  supplierType: SupplierType;
+  supplyChainType: 'Direct' | 'Indirect';
+} {
+  // Derive origin country risk dynamically from explicit column or country_risk_tier
+  const explicitOrigin = typeof shipment.export_country === 'string' && shipment.export_country.trim()
+    ? shipment.export_country.trim()
+    : null;
+  const riskTier = typeof shipment.country_risk_tier === 'string'
+    ? shipment.country_risk_tier.toLowerCase()
+    : 'low';
+  const exportCountry = explicitOrigin
+    ?? (riskTier === 'high' ? 'Other' : riskTier === 'standard' || riskTier === 'medium' ? 'Vietnam' : 'India');
+
+  // Derive supplierType from filing_role (aggregator/middleman/trader -> indirect Trader risk)
+  const filingRole = typeof shipment.filing_role === 'string'
+    ? shipment.filing_role.toLowerCase()
+    : 'operator';
+  const isIndirect =
+    filingRole.includes('trader') ||
+    filingRole.includes('aggregator') ||
+    filingRole.includes('middleman') ||
+    filingRole.includes('broker');
+
+  return {
+    exportCountry,
+    supplierType: isIndirect ? SupplierType.Trader : SupplierType.DirectFarmer,
+    supplyChainType: isIndirect ? 'Indirect' : 'Direct',
+  };
+}
+
 export async function analyzeAndScoreShipment(shipmentId: string, userId: string) {
   const supabase = getSupabaseAdmin();
 
@@ -56,12 +88,13 @@ export async function analyzeAndScoreShipment(shipmentId: string, userId: string
   const plotSize = hasAnyLargePlot ? PlotSize.Large : PlotSize.Small;
 
   // 3. Map real data to ExporterFormData
+  const { exportCountry, supplierType, supplyChainType } = deriveScoringOriginAndSupplier(shipment as Record<string, unknown>);
   const formData: ExporterFormData = {
     companyName: profile?.company_name || 'Exporter',
     productType: shipment.product_type || 'Coffee',
-    exportCountry: 'India',
-    supplierType: SupplierType.DirectFarmer,
-    supplyChainType: 'Direct',
+    exportCountry,
+    supplierType,
+    supplyChainType,
     supplierCount: farmerList.length,
 
     hasGPS: allHaveGPS,
