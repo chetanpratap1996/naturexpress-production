@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -296,18 +297,14 @@ export default function ShipmentsListPage() {
                 <DownloadSimple size={14} weight="duotone" /><span className="nx-list-btn-label"> Export CSV</span>
               </button>
             )}
-            <button onClick={() => router.push('/shipments/import')}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#cce0d6'; (e.currentTarget as HTMLButtonElement).style.background = '#f7f7f4'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLButtonElement).style.background = '#fff'; }}>
+            <Link href="/shipments/import"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', transition: 'all 0.15s' }}>
               <IcoUp /><span className="nx-list-btn-label"> Bulk CSV Upload</span>
-            </button>
-            <button onClick={() => router.push('/shipments/new')}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 10px rgba(15,76,58,0.25)', transition: 'all 0.15s' }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)'; (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 16px rgba(15,76,58,0.35)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = ''; (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 10px rgba(15,76,58,0.25)'; }}>
+            </Link>
+            <Link href="/shipments/new"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', boxShadow: '0 2px 10px rgba(15,76,58,0.25)', transition: 'all 0.15s' }}>
               <IcoPlus /><span className="nx-list-btn-label"> New Shipment</span>
-            </button>
+            </Link>
           </div>
         </div>
       </div>
@@ -420,12 +417,12 @@ export default function ShipmentsListPage() {
                 </button>
               ) : (
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button onClick={() => router.push('/shipments/import')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <Link href="/shipments/import" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none' }}>
                     <IcoUp /> Bulk CSV Upload
-                  </button>
-                  <button onClick={() => router.push('/shipments/new')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                  </Link>
+                  <Link href="/shipments/new" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none' }}>
                     <IcoPlus /> Create First Shipment
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>

@@ -202,7 +202,12 @@ export default function SuppliersPage() {
       deleted_at:     null,
     });
     if (e) { setFormErr(e.message); setSaving(false); return; }
-    await supabase.from('audit_log').insert({ user_id: uid, action: 'supplier_created', details: { name: form.name.trim() } });
+    await supabase.from('audit_log').insert({
+      user_id: uid,
+      action: 'supplier_created',
+      table_name: 'suppliers',
+      new_values: { name: form.name.trim() },
+    });
     setForm(EMPTY_FORM);
     setOpen(false);
     setSaving(false);
@@ -214,7 +219,13 @@ export default function SuppliersPage() {
     const removed = suppliers.find(s => s.id === id);
     const { error: delErr } = await supabase.from('suppliers').update({ deleted_at: new Date().toISOString() }).eq('id', id).eq('user_id', userId);
     if (delErr) { toast.error(delErr.message); return; }
-    await supabase.from('audit_log').insert({ user_id: userId, action: 'supplier_deleted', details: { id, name } });
+    await supabase.from('audit_log').insert({
+      user_id: userId,
+      action: 'supplier_deleted',
+      table_name: 'suppliers',
+      record_id: id,
+      new_values: { id, name },
+    });
     setSuppliers(prev => prev.filter(s => s.id !== id));
     toast.success(`Removed "${name}"`, {
       action: removed ? {

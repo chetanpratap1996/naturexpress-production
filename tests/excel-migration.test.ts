@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  autoDetectFarmerColumns,
   buildWorkbookBuffer,
   readSpreadsheetAsCsv,
   readSpreadsheetRows,
@@ -58,5 +59,30 @@ describe('excelHelpers — ExcelJS replacement for SheetJS (xlsx)', () => {
     expect(rows[0]['Farmer Name']).toBe('Safe Farmer');
     expect(Object.prototype.hasOwnProperty.call(rows[0], '__proto__')).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(rows[0], 'constructor')).toBe(false);
+  });
+
+  it('auto-maps all 9 template headers including GPS Latitude, GPS Longitude, Land Area (ha), and Crop Type', () => {
+    const mapping = autoDetectFarmerColumns([
+      'Farmer Name',
+      'Village',
+      'District',
+      'State',
+      'GPS Latitude',
+      'GPS Longitude',
+      'Land Area (ha)',
+      'Crop Type',
+      'Certification',
+    ]);
+    expect(mapping).toEqual({
+      farmer_name: 'Farmer Name',
+      village: 'Village',
+      district: 'District',
+      state: 'State',
+      gps_latitude: 'GPS Latitude',
+      gps_longitude: 'GPS Longitude',
+      land_area_hectares: 'Land Area (ha)',
+      crop_type: 'Crop Type',
+      certification: 'Certification',
+    });
   });
 });

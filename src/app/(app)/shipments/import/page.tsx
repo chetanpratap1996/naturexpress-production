@@ -6,7 +6,7 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { parseGeoJSONText, parseKMLText, type EUDRGeometry } from '@/lib/geojsonUtils';
 import Papa from 'papaparse';
-import { downloadExcelWorkbook, readSpreadsheetAsCsv } from '@/lib/excelHelpers';
+import { autoDetectFarmerColumns as autoDetect, downloadExcelWorkbook, readSpreadsheetAsCsv } from '@/lib/excelHelpers';
 import { toast } from 'sonner';
 import {
   UploadSimple,
@@ -68,29 +68,6 @@ function parseCsv(text: string): { headers: string[]; rows: Row[] } {
     return row;
   });
   return { headers, rows };
-}
-
-// ─── Auto-detect mapping ──────────────────────────────────────────────────────
-function autoDetect(headers: string[]): Record<string, string> {
-  const map: Record<string, string> = {};
-  const ALIASES: Record<string, string[]> = {
-    farmer_name:        ['farmer_name', 'farmer name', 'name', 'farmer', 'grower'],
-    village:            ['village', 'village_name', 'town'],
-    district:           ['district', 'taluk', 'tehsil'],
-    state:              ['state', 'province'],
-    gps_latitude:       ['gps_latitude', 'latitude', 'lat', 'gps lat'],
-    gps_longitude:      ['gps_longitude', 'longitude', 'lon', 'lng', 'gps lon'],
-    land_area_hectares: ['land_area_hectares', 'land area', 'area', 'hectares', 'ha', 'acres'],
-    crop_type:          ['crop_type', 'crop', 'commodity'],
-    certification:      ['certification', 'cert', 'certificate'],
-  };
-  headers.forEach(h => {
-    const hl = h.toLowerCase();
-    for (const [dbKey, aliases] of Object.entries(ALIASES)) {
-      if (aliases.includes(hl) && !map[dbKey]) { map[dbKey] = h; break; }
-    }
-  });
-  return map;
 }
 
 // ─── Row validator ────────────────────────────────────────────────────────────
@@ -397,7 +374,9 @@ function ImportFarmersContent() {
       await supabase.from('audit_log').insert({
         user_id: uid,
         action: 'farmers_bulk_imported',
-        details: { count: imported, skipped_duplicates: duplicateCount, shipment_id: shipmentId, file: fileName },
+        table_name: 'shipment_farmers',
+        record_id: shipmentId,
+        new_values: { count: imported, skipped_duplicates: duplicateCount, shipment_id: shipmentId, file: fileName },
       });
 
       // ── Trigger satellite verification in the background ──────────────────

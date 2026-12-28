@@ -125,6 +125,35 @@ export async function buildWorkbookBuffer(sheets: ExcelSheetInput[]): Promise<Ar
 }
 
 /**
+ * Auto-detect mapping between uploaded Excel/CSV headers and canonical farmer DB fields.
+ * Covers both snake_case and human-readable template headers.
+ */
+export function autoDetectFarmerColumns(headers: string[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  const ALIASES: Record<string, string[]> = {
+    farmer_name:        ['farmer_name', 'farmer name', 'name', 'farmer', 'grower'],
+    village:            ['village', 'village_name', 'village name', 'town'],
+    district:           ['district', 'taluk', 'tehsil'],
+    state:              ['state', 'province'],
+    gps_latitude:       ['gps_latitude', 'gps latitude', 'latitude', 'lat', 'gps lat'],
+    gps_longitude:      ['gps_longitude', 'gps longitude', 'longitude', 'lon', 'lng', 'gps lon', 'gps lng'],
+    land_area_hectares: ['land_area_hectares', 'land area (ha)', 'land area (hectares)', 'land area (acres)', 'land area', 'area (ha)', 'area', 'hectares', 'ha', 'acres'],
+    crop_type:          ['crop_type', 'crop type', 'crop', 'commodity'],
+    certification:      ['certification', 'cert', 'certificate'],
+  };
+  headers.forEach((h) => {
+    const hl = h.toLowerCase().trim();
+    for (const [dbKey, aliases] of Object.entries(ALIASES)) {
+      if (aliases.includes(hl) && !map[dbKey]) {
+        map[dbKey] = h;
+        break;
+      }
+    }
+  });
+  return map;
+}
+
+/**
  * Trigger a browser download for a generated multi-sheet .xlsx workbook.
  */
 export async function downloadExcelWorkbook(sheets: ExcelSheetInput[], filename: string): Promise<void> {
