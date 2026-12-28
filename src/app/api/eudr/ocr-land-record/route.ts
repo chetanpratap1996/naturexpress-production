@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { requireAuth } from '@/lib/apiAuth';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,14 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await requireAuth(req);
     if ('errorResponse' in auth) return auth.errorResponse;
+
+    const rl = checkRateLimit(`ocr:${auth.user.id}`, 20, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Rate limit exceeded for OCR requests. Please retry shortly.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
 
     const { imageBase64, mimeType = 'image/jpeg', gpsAreaHa } = (await req.json()) as {
       imageBase64?: string;

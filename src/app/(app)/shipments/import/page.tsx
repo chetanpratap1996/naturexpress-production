@@ -6,7 +6,7 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { parseGeoJSONText, parseKMLText, type EUDRGeometry } from '@/lib/geojsonUtils';
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import { downloadExcelWorkbook, readSpreadsheetAsCsv } from '@/lib/excelHelpers';
 import { toast } from 'sonner';
 import {
   UploadSimple,
@@ -249,13 +249,10 @@ function ImportFarmersContent() {
       return;
     }
 
-    reader.onload = e => {
+    reader.onload = async e => {
       try {
-        const data = e.target?.result;
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        const text = XLSX.utils.sheet_to_csv(worksheet);
+        const data = e.target?.result as ArrayBuffer;
+        const text = await readSpreadsheetAsCsv(data);
         const { headers: h, rows } = parseCsv(text);
         setHeaders(h);
         setRawRows(rows);
@@ -269,14 +266,19 @@ function ImportFarmersContent() {
   }
 
   function downloadTemplate() {
-    const ws = XLSX.utils.json_to_sheet([
-      { "Farmer Name": "John Doe", "Village": "Greenville", "District": "Springfield", "State": "Ohio", "GPS Latitude": "39.9", "GPS Longitude": "-83.8", "Land Area (ha)": "2.5", "Crop Type": "Coffee", "Certification": "Organic" },
-      { "Farmer Name": "Jane Smith", "Village": "Rivertown", "District": "Shelby", "State": "Iowa", "GPS Latitude": "41.6", "GPS Longitude": "-95.3", "Land Area (ha)": "4.1", "Crop Type": "Cocoa", "Certification": "Rainforest Alliance" },
-      { "Farmer Name": "Carlos Ruiz", "Village": "Mountain View", "District": "Highlands", "State": "Texas", "GPS Latitude": "31.9", "GPS Longitude": "-102.3", "Land Area (ha)": "3.2", "Crop Type": "Soy", "Certification": "Fairtrade" }
-    ]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Farmers Data");
-    XLSX.writeFile(wb, "NatureXpress_Farmers_Template.xlsx");
+    void downloadExcelWorkbook(
+      [
+        {
+          name: 'Farmers Data',
+          rows: [
+            { 'Farmer Name': 'John Doe', 'Village': 'Greenville', 'District': 'Springfield', 'State': 'Ohio', 'GPS Latitude': '39.9', 'GPS Longitude': '-83.8', 'Land Area (ha)': '2.5', 'Crop Type': 'Coffee', 'Certification': 'Organic' },
+            { 'Farmer Name': 'Jane Smith', 'Village': 'Rivertown', 'District': 'Shelby', 'State': 'Iowa', 'GPS Latitude': '41.6', 'GPS Longitude': '-95.3', 'Land Area (ha)': '4.1', 'Crop Type': 'Cocoa', 'Certification': 'Rainforest Alliance' },
+            { 'Farmer Name': 'Carlos Ruiz', 'Village': 'Mountain View', 'District': 'Highlands', 'State': 'Texas', 'GPS Latitude': '31.9', 'GPS Longitude': '-102.3', 'Land Area (ha)': '3.2', 'Crop Type': 'Soy', 'Certification': 'Fairtrade' },
+          ],
+        },
+      ],
+      'NatureXpress_Farmers_Template.xlsx'
+    );
   }
 
   function onDrop(e: React.DragEvent) {

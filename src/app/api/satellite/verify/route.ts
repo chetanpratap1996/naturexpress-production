@@ -3,6 +3,7 @@ import { getSupabaseAdmin, isValidCronRequest } from '@/lib/apiAuth';
 import { verifyFarmersBatch } from '@/lib/satelliteVerifyCore';
 import { autoHealFarmerIds, autoScoreAndDraftForFarmers } from '@/lib/backgroundAutomation';
 import { getEffectivePlanAndUsage, incrementSatelliteChecksUsed } from '@/lib/planQuota';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     userId = user.id;
+    const rl = checkRateLimit(`sat-verify:${userId}`, 15, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many satellite verification requests. Please retry shortly.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
   }
 
   const { farmerIds } = body;

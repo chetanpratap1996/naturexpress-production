@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/apiAuth';
 import { buildEudrGeoJSON } from '@/lib/geojsonUtils';
 import { buildCryptographicAuditBundle } from '@/lib/auditLocker';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 function parseFarmersFromXml(xml: string | null) {
   if (!xml) return [];
@@ -52,10 +53,19 @@ function parseFarmersFromXml(xml: string | null) {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
   try {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const rl = checkRateLimit(`passport:${ip}`, 60, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again shortly.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const { token } = await params;
     if (!token || !/^[A-Za-z0-9_-]{8,128}$/.test(token)) {
       return NextResponse.json({ error: 'Invalid passport token' }, { status: 400 });

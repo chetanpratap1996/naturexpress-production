@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireAuth } from '@/lib/apiAuth';
 
 // ── Plan price map (paise — Razorpay uses smallest currency unit) ─────────────
 const PLAN_PRICES: Record<string, Record<string, number>> = {
@@ -11,20 +11,9 @@ const PLAN_PRICES: Record<string, Record<string, number>> = {
 export async function POST(req: NextRequest) {
   try {
     // ── Auth: verify Supabase JWT ────────────────────────────────────────────
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const token = authHeader.slice(7);
-
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    );
-    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
-    if (authErr || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const { user, supabase } = auth;
 
     // ── Parse body ───────────────────────────────────────────────────────────
     const body = await req.json();

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 
@@ -53,5 +54,9 @@ export function isValidCronRequest(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
   const authHeader = req.headers.get('authorization');
-  return authHeader === `Bearer ${secret}`;
+  if (!authHeader) return false;
+  const expected = Buffer.from(`Bearer ${secret}`, 'utf-8');
+  const received = Buffer.from(authHeader, 'utf-8');
+  if (expected.length !== received.length) return false;
+  return timingSafeEqual(expected, received);
 }

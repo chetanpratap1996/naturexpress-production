@@ -11,6 +11,7 @@ import {
 } from '@/lib/tracesSoapClient';
 import { resolveTracesAuthForUser } from '@/lib/tracesCredentials';
 import { sealAuditBundleInDb } from '@/lib/auditLocker';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,14 @@ export async function POST(req: NextRequest) {
     const auth = await requireAuth(req);
     if ('errorResponse' in auth) return auth.errorResponse;
     const { user, supabase } = auth;
+
+    const rl = checkRateLimit(`traces-submit:${user.id}`, 10, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many TRACES submission requests. Please retry shortly.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
 
     const body = (await req.json()) as {
       ddsId?: string;

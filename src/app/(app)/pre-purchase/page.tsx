@@ -21,7 +21,8 @@ import {
   MapPin,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import * as XLSX from 'xlsx';
+import Papa from 'papaparse';
+import { readSpreadsheetRows } from '@/lib/excelHelpers';
 
 const FarmerMap = dynamic(() => import('@/components/FarmerMap'), { ssr: false });
 
@@ -93,13 +94,18 @@ export default function PrePurchaseScreenerPage() {
     setFileName(file.name);
     const reader = new FileReader();
     if (lower.endsWith('.xlsx') || lower.endsWith('.csv')) {
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
-          const wb = lower.endsWith('.csv')
-            ? XLSX.read(String(reader.result || ''), { type: 'string' })
-            : XLSX.read(reader.result, { type: 'array' });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws);
+          let rows: Record<string, unknown>[] = [];
+          if (lower.endsWith('.csv')) {
+            const parsed = Papa.parse<Record<string, unknown>>(String(reader.result || ''), {
+              header: true,
+              skipEmptyLines: true,
+            });
+            rows = parsed.data;
+          } else {
+            rows = await readSpreadsheetRows(reader.result as ArrayBuffer);
+          }
           const features = rows
             .map((r, i) => {
               const norm = Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toLowerCase().trim(), v]));

@@ -1,28 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requireAuth } from '@/lib/apiAuth';
 import { sendTeamInvitationEmail } from '@/lib/serverEmail';
-
-function getSupabaseAdmin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error('Supabase admin credentials not configured');
-  return createClient(url, key);
-}
-
-async function authenticate(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7);
-  const supabase = getSupabaseAdmin();
-  const { data: { user }, error } = await supabase.auth.getUser(token);
-  if (error || !user) return null;
-  return { user, supabase };
-}
 
 export async function GET(req: NextRequest) {
   try {
-    const ctx = await authenticate(req);
-    if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const ctx = auth;
 
     const { data, error } = await ctx.supabase
       .from('invitations')
@@ -46,8 +30,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const ctx = await authenticate(req);
-    if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const ctx = auth;
 
     const { email, role } = (await req.json()) as { email?: string; role?: string };
     if (!email || !/\S+@\S+\.\S+/.test(email)) {
@@ -106,8 +91,9 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const ctx = await authenticate(req);
-    if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const auth = await requireAuth(req);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    const ctx = auth;
 
     const { id, status } = (await req.json()) as { id?: string; status?: string };
     if (!id || !status) {
