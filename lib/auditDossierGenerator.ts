@@ -225,6 +225,18 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
     });
   }
 
+  // Legal attribution per UNEP-WCMC WDPA Terms of Service
+  const lastPage = doc.internal.pages.length - 1;
+  doc.setPage(lastPage);
+  doc.setFontSize(6.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    'Protected area screening data: UNEP-WCMC and IUCN (WDPA), Dec 2026 — protectedplanet.net. Screening output supports due diligence; EU operators retain Article 4 filing responsibility.',
+    14,
+    290
+  );
+
   const safeBrand = input.exporterName.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').slice(0, 32);
   const safeRef = input.referenceNumber.replace(/[^a-zA-Z0-9_-]/g, '_');
   doc.save(`${safeBrand ? `${safeBrand}_` : ''}${safeRef}_EUDR_Audit_Dossier.pdf`);

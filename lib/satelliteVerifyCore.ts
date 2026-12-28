@@ -823,8 +823,8 @@ export async function verifySinglePlot(
         : 'intact_tree_cover',
       baselineSourceNote:
         protectedOverlap.source === 'postgis_wdpa'
-          ? 'PostGIS WDPA polygon intersect active; vegetation baseline uses Sentinel-2/1 screening (pair with JRC GFC 2020 tile registry).'
-          : 'Heuristic Sentinel-2/1 + bbox fallback (apply add_postgis_spatial_and_wdpa.sql and load WDPA India polygons for authoritative intersect).',
+          ? 'PostGIS WDPA polygon intersect active (UNEP-WCMC and IUCN WDPA, Dec 2026); vegetation baseline uses Sentinel-2/1 screening.'
+          : 'Heuristic Sentinel-2/1 + bbox fallback (load official WDPA India polygons for authoritative intersect).',
       validOpticalSampleCount,
       visualLinks,
       summary: status === 'failed'

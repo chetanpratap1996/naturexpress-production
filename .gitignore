@@ -45,3 +45,7 @@ next-env.d.ts
 # Local AI agent scratch files
 .agents/
 ORIGINAL_REQUEST.md
+
+# Local geospatial datasets (large / licensed third-party data — never commit)
+WDPA_WDOECM_*/
+data/wdpa-india/
