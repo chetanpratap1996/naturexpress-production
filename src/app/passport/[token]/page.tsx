@@ -208,6 +208,17 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
   const [selectedFarmerId, setSelectedFarmerId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<EvidenceTab>('plots');
   const [copiedKey, setCopiedKey] = useState<'link' | 'hash' | 'geojson' | null>(null);
+  const [whiteLabelBrand, setWhiteLabelBrand] = useState<string | null>(null);
+  const [whiteLabelAccent, setWhiteLabelAccent] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const qs = new URLSearchParams(window.location.search);
+    const b = qs.get('brand')?.trim();
+    if (b && b.length <= 64) setWhiteLabelBrand(b);
+    const acc = qs.get('accent')?.trim().replace(/^#/, '');
+    if (acc && /^[0-9a-fA-F]{6}$/.test(acc)) setWhiteLabelAccent(`#${acc}`);
+  }, []);
   const [showRawGeoJson, setShowRawGeoJson] = useState(false);
   const [moreExportsOpen, setMoreExportsOpen] = useState(false);
 
@@ -298,8 +309,12 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
   ).length;
 
   const isDemo = Boolean(data.is_demo_preview);
+  const isWhiteLabel = Boolean(whiteLabelBrand);
   const hasTracesFiling = Boolean(data.traces_reference_number);
-  const displayBrand = data.operator.company_name;
+  const displayBrand = whiteLabelBrand || data.operator.company_name;
+  const headerBg = whiteLabelAccent
+    ? `linear-gradient(135deg, #07120e 0%, ${whiteLabelAccent} 100%)`
+    : 'linear-gradient(135deg, #07120e 0%, #0b241b 55%, #0f382a 100%)';
   const simulation = runPortBlockSimulation({
     originCountry: 'IN',
     hsCode: data.hs_code,
@@ -344,7 +359,7 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
       sha256Hash,
       simulation,
       farmers: data.farmers,
-      isWhiteLabel: false,
+      isWhiteLabel,
       isDemoPreview: isDemo,
     });
   }
@@ -363,7 +378,7 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
       originCountry: 'IN',
       destinationCountry: data.buyer_country,
       passportUrl: typeof window !== 'undefined' ? window.location.href : `https://eudr.naturexpress.in/passport/${token}`,
-      isWhiteLabel: false,
+      isWhiteLabel,
       isDemoPreview: isDemo,
       plots: data.farmers.map((f) => ({
         farmer_name: f.farmer_name,
@@ -388,7 +403,7 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
         <header
           style={{
             position: 'relative',
-            background: 'linear-gradient(135deg, #07120e 0%, #0b241b 55%, #0f382a 100%)',
+            background: headerBg,
             borderRadius: 20,
             overflow: 'hidden',
             color: '#fff',
@@ -414,7 +429,7 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
             <div style={{ flex: '1 1 420px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
                 <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#d4af37' }}>
-                  NatureXpress · EUDR Evidence Dossier
+                  {isWhiteLabel ? `${displayBrand} · EUDR Compliance Passport` : 'NatureXpress · EUDR Evidence Dossier'}
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: heroBadge.bg, border: `1px solid ${heroBadge.border}`, color: heroBadge.color, borderRadius: 99, padding: '3px 11px', fontSize: 10.5, fontWeight: 700, letterSpacing: '0.03em' }}>
                   <span style={{ width: 6, height: 6, borderRadius: 99, background: heroBadge.dot }} />
@@ -904,7 +919,7 @@ export default function EUDRPassportPage({ params }: { params: Promise<{ token: 
         {(() => {
           const attribution = buildPassportAttribution({
             isDemoPreview: isDemo,
-            isWhiteLabel: false,
+            isWhiteLabel,
             hsCode: data.hs_code,
             medium: 'web',
           });
