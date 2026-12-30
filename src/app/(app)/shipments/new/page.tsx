@@ -62,6 +62,8 @@ export default function NewShipmentPage() {
 
   const [saving, setSaving]  = useState(false);
   const [error, setError]    = useState<string | null>(null);
+  const [parsingInvoice, setParsingInvoice] = useState(false);
+  const [invoiceNotice, setInvoiceNotice] = useState<string | null>(null);
   const [prePlots, setPrePlots] = useState<Array<{ farmer_name: string; gps_latitude: number; gps_longitude: number; land_area_hectares: number; geometry_geojson?: unknown; satellite_status?: string; deforestation_detected?: boolean }>>([]);
   const [form, setForm]      = useState({
     shipment_name:       '',
@@ -70,6 +72,28 @@ export default function NewShipmentPage() {
   });
 
   useEffect(() => { if (!loading && !user) router.push('/login'); }, [user, loading, router]);
+
+  // #26 Automation: Repeat Last Shipment settings from ?clone_from={id}
+  useEffect(() => {
+    if (!user?.id || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const cloneId = params.get('clone_from');
+    if (!cloneId) return;
+    supabase
+      .from('shipments')
+      .select('shipment_name,product_type,destination_country')
+      .eq('id', cloneId)
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        setForm({
+          shipment_name: `${data.shipment_name || 'Shipment'} (Copy)`,
+          product_type: data.product_type || 'Coffee',
+          destination_country: data.destination_country || 'Germany',
+        });
+      });
+  }, [user?.id]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -91,6 +115,68 @@ export default function NewShipmentPage() {
     setForm(p => ({ ...p, [k]: e.target.value }));
     setError(null);
   };
+
+  async function handleInvoiceUpload(file: File | null) {
+    if (!file) return;
+    setParsingInvoice(true);
+    setInvoiceNotice(null);
+    setError(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setError('Please sign in again to parse an invoice.');
+        return;
+      }
+      const bytes = await file.arrayBuffer();
+      let binary = '';
+      const arr = new Uint8Array(bytes);
+      for (let i = 0; i < arr.length; i++) binary += String.fromCharCode(arr[i]);
+      const base64 = btoa(binary);
+
+      const res = await fetch('/api/shipments/parse-invoice', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ base64, mimeType: file.type || 'application/pdf' }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Could not parse invoice.');
+      const d = json.draft;
+      const countryByCode: Record<string, string> = {
+        DE: 'Germany', NL: 'Netherlands', IT: 'Italy', BE: 'Belgium', FR: 'France',
+        ES: 'Spain', PT: 'Portugal', AT: 'Austria', PL: 'Poland', SE: 'Sweden',
+      };
+      const matchedProduct = d.hsCode?.startsWith('1801')
+        ? 'Cocoa'
+        : d.hsCode?.startsWith('4001')
+          ? 'Rubber'
+          : d.hsCode?.startsWith('1201')
+            ? 'Soy'
+            : d.hsCode?.startsWith('1511')
+              ? 'Palm Oil'
+              : d.hsCode?.startsWith('44')
+                ? 'Timber'
+                : d.productType && PRODUCTS.some(p => p.value.toLowerCase() === String(d.productType).toLowerCase())
+                  ? PRODUCTS.find(p => p.value.toLowerCase() === String(d.productType).toLowerCase())!.value
+                  : form.product_type;
+      setForm(prev => ({
+        shipment_name: d.invoiceNumber
+          ? `${d.invoiceNumber}${d.buyerName ? ` — ${d.buyerName}` : ''}`
+          : prev.shipment_name,
+        product_type: matchedProduct,
+        destination_country: (d.buyerCountry && countryByCode[d.buyerCountry]) || prev.destination_country,
+      }));
+      setInvoiceNotice(
+        `Extracted from ${file.name}: ${d.invoiceNumber || 'no invoice #'} · ${d.netWeightKg ? `${d.netWeightKg} kg` : 'weight missing'} · HS ${d.hsCode || '—'}${d.missingFields?.length ? ` (missing: ${d.missingFields.join(', ')})` : ''}`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invoice extraction failed.');
+    } finally {
+      setParsingInvoice(false);
+    }
+  }
 
   const selectedProduct = PRODUCTS.find(p => p.value === form.product_type);
 
@@ -204,7 +290,7 @@ export default function NewShipmentPage() {
   };
 
   if (loading || checking) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -212,10 +298,10 @@ export default function NewShipmentPage() {
   if (!user) return null;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
+      <div id="nx-new-hdr-wrap" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
         <div id="nx-new-header" style={{ maxWidth: 720, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', gap: 10 }}>
           <button onClick={() => router.push('/shipments/list')}
             style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px', borderRadius: 8, transition: 'background 0.15s' }}
@@ -270,6 +356,34 @@ export default function NewShipmentPage() {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+          {/* ── AI Invoice / Packing List Dropzone ────────────────────────────── */}
+          <div style={{ background: '#eaf2ee', border: '1px dashed #0f4c3a', borderRadius: 14, padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ minWidth: 200, flex: 1 }}>
+              <p style={{ margin: '0 0 2px', fontSize: 13, fontWeight: 700, color: '#0f4c3a' }}>
+                Auto-fill from Invoice / Packing List (AI)
+              </p>
+              <p style={{ margin: 0, fontSize: 12, color: '#33594b' }}>
+                Drop a PDF or photo invoice to extract HS code, net weight, buyer country &amp; invoice number in seconds.
+              </p>
+              {invoiceNotice && (
+                <p style={{ margin: '6px 0 0', fontSize: 11, fontWeight: 700, color: '#0f4c3a' }}>
+                  {invoiceNotice}
+                </p>
+              )}
+            </div>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#0f4c3a', color: '#fff', borderRadius: 9, padding: '9px 14px', fontSize: 12, fontWeight: 700, cursor: parsingInvoice ? 'wait' : 'pointer', flexShrink: 0 }}>
+              <IcoUp />
+              {parsingInvoice ? 'Reading PDF…' : 'Upload Invoice PDF'}
+              <input
+                type="file"
+                accept=".pdf,image/png,image/jpeg,image/webp"
+                style={{ display: 'none' }}
+                disabled={parsingInvoice}
+                onChange={(e) => handleInvoiceUpload(e.target.files?.[0] || null)}
+              />
+            </label>
+          </div>
 
           {/* ── Main card ─────────────────────────────────────────────────────── */}
           <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, overflow: 'hidden' }}>
@@ -413,7 +527,9 @@ export default function NewShipmentPage() {
         * { box-sizing: border-box; }
 
         @media (max-width: 767px) {
-          #nx-new-pad    { padding: 16px 20px !important; }
+          #nx-new-hdr-wrap { padding: 0 14px !important; }
+          #nx-new-header { height: auto !important; min-height: 56px !important; padding: 10px 0 !important; flex-wrap: wrap !important; }
+          #nx-new-pad    { padding: 14px 12px !important; }
           #nx-form-grid  { grid-template-columns: 1fr !important; }
           #nx-checklist  { grid-template-columns: 1fr !important; }
           #nx-action-bar { flex-direction: column !important; gap: 10px !important; }
@@ -423,8 +539,8 @@ export default function NewShipmentPage() {
         }
 
         @media (max-width: 479px) {
-          #nx-new-pad    { padding: 12px 14px !important; }
-          #nx-new-header { padding: 0 16px !important; }
+          #nx-new-pad    { padding: 12px 10px !important; }
+          #nx-new-header { padding: 8px 0 !important; }
         }
       `}</style>
     </div>

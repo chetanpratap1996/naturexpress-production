@@ -17,7 +17,7 @@ export default function FinalCTA() {
             Get EUDR Ready
           </p>
           <h2 className="font-[family-name:var(--font-outfit)] text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-4 max-w-2xl mx-auto">
-            Ship your next EU export batch with zero port-hold risk.
+            Ship your next EU export batch with audit-ready traceability evidence.
           </h2>
           <p className="text-base text-slate-300 mb-8 max-w-xl mx-auto">
             Run a complimentary 5-plot Pre-Purchase Satellite Check on your own farm

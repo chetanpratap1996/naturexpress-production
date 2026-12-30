@@ -103,10 +103,13 @@ const LOW_RISK_COUNTRIES = new Set([
   'CN', 'CHINA',
   'VN', 'VIETNAM',
   'JP', 'JAPAN',
-  'GB', 'UK', 'UNITED KINGDOM',
+  'GB', 'UK', 'UNITED KINGDOM', 'XI',
   'CA', 'CANADA',
   'AU', 'AUSTRALIA',
-  'DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'PL', 'SE', 'AT', 'DK', 'FI', 'IE', 'PT',
+  // All EU-27 Member States (Implementing Regulation (EU) 2025/1093)
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR',
+  'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL',
+  'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
 ]);
 
 const HIGH_RISK_COUNTRIES = new Set([
@@ -125,7 +128,16 @@ export interface CountryBenchmarkInfo {
 }
 
 export function getCountryBenchmark(countryCodeOrName: string | null | undefined): CountryBenchmarkInfo {
-  const raw = (countryCodeOrName || 'IN').trim().toUpperCase();
+  const raw = (countryCodeOrName || '').trim().toUpperCase();
+  if (!raw) {
+    return {
+      country: 'UNKNOWN',
+      tier: 'Standard',
+      article13Simplified: false,
+      euInspectionRatePct: 3,
+      summary: 'Country of production is missing — cannot apply Low-Risk Article 13 simplification. Treating as Standard-Risk until origin country is verified.',
+    };
+  }
   if (HIGH_RISK_COUNTRIES.has(raw)) {
     return {
       country: raw,
@@ -209,13 +221,60 @@ export function inferCommodityFromHsCode(hsCode: string | null | undefined): EUD
 }
 
 export function inferHsCodeFromProduct(productType: string | null | undefined): string {
-  const p = (productType || '').toLowerCase();
+  const p = (productType || '').toLowerCase().trim();
+  if (!p) return '';
   if (p.includes('coffee')) return '0901.11';
   if (p.includes('rubber') || p.includes('tyre')) return '4001.22';
   if (p.includes('wood') || p.includes('timber') || p.includes('furniture') || p.includes('paper')) return '4407.99';
-  if (p.includes('cocoa') || p.includes('chocolate')) return '1801.00';
+  if (p.includes('cocoa') || p.includes('cacao') || p.includes('chocolate')) return '1801.00';
   if (p.includes('palm')) return '1511.10';
   if (p.includes('soy')) return '1201.90';
   if (p.includes('cattle') || p.includes('beef')) return '0202.30';
-  return '0901.11';
+  // Fail closed: never silently guess Coffee (0901.11) for unknown/other commodities
+  return '';
+}
+
+export interface SupplementaryUnitSpec {
+  unitCode: 'KGM' | 'MTQ' | 'NAR' | 'PA';
+  label: string;
+  requiredByTraces: boolean;
+  note: string;
+}
+
+/**
+ * EU TRACES NT / TARIC Supplementary Unit lookup by HS/CN prefix.
+ * Prevents customs rejection on timber (m³), cattle/tyres (units/pairs), and bulk commodities (kg).
+ */
+export function getSupplementaryUnitForHsCode(hsCode: string | null | undefined): SupplementaryUnitSpec {
+  const clean = String(hsCode || '').replace(/\./g, '').trim();
+  if (clean.startsWith('4403') || clean.startsWith('4407') || clean.startsWith('4412')) {
+    return {
+      unitCode: 'MTQ',
+      label: 'Cubic metres (m³)',
+      requiredByTraces: true,
+      note: 'EU TARIC/TRACES requires volume in m³ (MTQ) in addition to net mass (kg) for rough/sawn wood & plywood.',
+    };
+  }
+  if (clean.startsWith('4418') || clean.startsWith('9403') || clean.startsWith('0102') || clean.startsWith('4011')) {
+    return {
+      unitCode: 'NAR',
+      label: 'Number of items / head (NAR)',
+      requiredByTraces: true,
+      note: 'Declare item/head count (NAR) alongside net mass (kg) for furniture, doors, live cattle, or pneumatic tyres.',
+    };
+  }
+  if (clean.startsWith('4015')) {
+    return {
+      unitCode: 'PA',
+      label: 'Pairs (PA)',
+      requiredByTraces: true,
+      note: 'Rubber gloves/apparel (HS 4015) typically require pair count (PA) in addition to net mass (kg).',
+    };
+  }
+  return {
+    unitCode: 'KGM',
+    label: 'Kilograms net mass (KGM)',
+    requiredByTraces: false,
+    note: 'Standard net mass in kg (KGM) satisfies TRACES NT goodsMeasure for this HS code.',
+  };
 }

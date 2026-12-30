@@ -7,6 +7,7 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { EnvelopeSimple } from '@phosphor-icons/react';
 import BrandLogo from '@/components/BrandLogo';
+import { playErrorThud, playSuccessChime } from '@/lib/microFeedback';
 
 const inp: React.CSSProperties = {
   width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
@@ -41,8 +42,8 @@ export default function LoginForm() {
     setSubmitting(true);
     setError('');
     const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (err) { setError(err.message); setSubmitting(false); }
-    else router.replace('/dashboard');
+    if (err) { playErrorThud(); setError(err.message); setSubmitting(false); }
+    else { playSuccessChime(); router.replace('/dashboard'); }
   }
 
   async function handleMagicLink(e: React.FormEvent) {
@@ -54,15 +55,15 @@ export default function LoginForm() {
       email: magicEmail.trim(),
       options: { emailRedirectTo: `${window.location.origin}/dashboard` },
     });
-    if (err) { setError(err.message); setSubmitting(false); }
-    else { setMagicSent(true); setSubmitting(false); }
+    if (err) { playErrorThud(); setError(err.message); setSubmitting(false); }
+    else { playSuccessChime(); setMagicSent(true); setSubmitting(false); }
   }
 
   const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#0f4c3a'; e.target.style.background = '#fff'; };
   const focusOut = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e5e4de'; e.target.style.background = '#fafaf8'; };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ width: '100%', maxWidth: 420 }}>
 
         <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: 'clamp(28px,5vw,40px) clamp(20px,5vw,36px)', boxShadow: '0 4px 32px rgba(13,20,17,0.08)' }}>

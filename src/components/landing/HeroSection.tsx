@@ -17,7 +17,10 @@ import {
   QrCode,
   WhatsappLogo,
   CurrencyInr,
+  Play,
 } from '@phosphor-icons/react';
+import { ProductVideoModal } from '@/components/landing/ProductVideoSection';
+import { playTap } from '@/lib/microFeedback';
 
 const SHOWCASE_TABS = [
   { id: 'kisan', label: '1. Kisan Passport' },
@@ -27,6 +30,7 @@ const SHOWCASE_TABS = [
 
 export default function HeroSection() {
   const [activeTab, setActiveTab] = useState<'kisan' | 'gate' | 'traces'>('kisan');
+  const [videoOpen, setVideoOpen] = useState(false);
 
   return (
     <section className="relative bg-[#f7f7f4] border-b border-[#e5e4de] overflow-hidden">
@@ -55,20 +59,20 @@ export default function HeroSection() {
             </div>
 
             <h1 className="font-[family-name:var(--font-outfit)] text-3xl sm:text-5xl lg:text-[54px] font-extrabold text-[#0d1411] tracking-tight leading-[1.05] mb-5">
-              Clear EU Customs in{' '}
+              Prepare EU Buyer Evidence in{' '}
               <span className="text-[#0f4c3a] relative inline-block">
-                4 Minutes
+                Minutes
                 <svg aria-hidden="true" viewBox="0 0 220 12" className="absolute -bottom-1.5 left-0 w-full h-3 text-emerald-500/40">
                   <path d="M 2 9 Q 110 1 218 8" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
                 </svg>
               </span>
-              , Not 4 Weeks.
+              , Not Weeks.
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mb-8">
               Other EUDR tools fail because farmers refuse to share land GPS. NatureXpress gives every farmer a{' '}
               <strong className="text-slate-900">5-language Kisan Digital Passport &amp; Bankable Farm Khata</strong>—so they happily share plots in 60 seconds, while you screen aggregator lots{' '}
-              <strong className="text-slate-900">before paying an advance</strong> and export TRACES NT XML.
+              <strong className="text-slate-900">before paying an advance</strong> and export TRACES NT GeoJSON &amp; Audit Dossiers.
             </p>
 
             {/* Primary & Secondary CTAs */}
@@ -93,9 +97,9 @@ export default function HeroSection() {
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500 mb-10">
               <span>Complimentary 5-plot satellite check</span>
-              <span className="text-slate-300">•</span>
+              <span className="hidden sm:inline text-slate-300">•</span>
               <span>No credit card required</span>
-              <span className="text-slate-300">•</span>
+              <span className="hidden sm:inline text-slate-300">•</span>
               <Link
                 href="/contact"
                 className="inline-flex items-center gap-1 font-semibold text-[#0f4c3a] hover:underline underline-offset-2"
@@ -103,7 +107,17 @@ export default function HeroSection() {
                 <CalendarBlank size={15} weight="duotone" />
                 Book 15-min walkthrough
               </Link>
+              <span className="hidden sm:inline text-slate-300">•</span>
+              <button
+                type="button"
+                onClick={() => { setVideoOpen(true); playTap(); }}
+                className="inline-flex items-center gap-1.5 font-bold text-[#0f4c3a] hover:underline underline-offset-2 cursor-pointer bg-transparent border-none p-0"
+              >
+                <Play size={14} weight="fill" />
+                Watch Product Film
+              </button>
             </div>
+            <ProductVideoModal open={videoOpen} onClose={() => setVideoOpen(false)} />
 
             {/* Factual EUDR Telemetry Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-[#e5e4de]">
@@ -140,7 +154,7 @@ export default function HeroSection() {
                       <button
                         key={t.id}
                         type="button"
-                        onClick={() => setActiveTab(t.id)}
+                        onClick={() => { setActiveTab(t.id); playTap(); }}
                         className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                           active ? 'text-white' : 'text-slate-600 hover:text-[#0d1411] hover:bg-white'
                         }`}
@@ -175,7 +189,7 @@ export default function HeroSection() {
                     >
                       {/* Farmer Passport Header */}
                       <div className="rounded-2xl bg-[#0f4c3a] text-white p-4 sm:p-5">
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
                           <div>
                             <div className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
                               Kisan Digital Passport · No App Needed
@@ -212,9 +226,9 @@ export default function HeroSection() {
                         </div>
                         <div className="p-3 rounded-xl bg-[#f7f7f4] border border-[#e5e4de]">
                           <LockKey size={18} weight="duotone" className="text-[#0f4c3a] mb-1.5" />
-                          <div className="text-xs font-bold text-[#0d1411]">Tax-Safe Privacy</div>
+                          <div className="text-xs font-bold text-[#0d1411]">Export-Only Privacy</div>
                           <div className="text-[11px] text-slate-600 mt-0.5">
-                            EU export proof only — never shared with tax dept
+                            Used strictly for EU buyer traceability &amp; compliance
                           </div>
                         </div>
                       </div>

@@ -6,6 +6,7 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import WhatsAppPresetButton from '@/components/WhatsAppPresetButton';
 import { toast } from 'sonner';
+import PartnersTabBar from '@/components/PartnersTabBar';
 import {
   Plus,
   MagnifyingGlass,
@@ -247,7 +248,7 @@ export default function SuppliersPage() {
   if (!user) return null;
 
   return (
-    <div id="nx-suppliers-page" style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div id="nx-suppliers-page" style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ──────────────────────────────────────────────────── */}
       <div id="nx-suppliers-header" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px' }}>
@@ -290,6 +291,7 @@ export default function SuppliersPage() {
       </div>
 
       <div id="nx-sup-pad" style={{ maxWidth: 1280, margin: '0 auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <PartnersTabBar />
 
         {/* ── Stats strip ─────────────────────────────────────────── */}
         <div id="nx-suppliers-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 12 }}>
@@ -585,7 +587,7 @@ export default function SuppliersPage() {
 
         /* ≤1023px: tablet */
         @media (max-width: 1023px) {
-          #nx-sup-pad { padding: 16px 18px; }
+          #nx-sup-pad { padding: 16px 18px !important; }
           #nx-suppliers-stats { grid-template-columns: repeat(3,1fr) !important; }
         }
 

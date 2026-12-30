@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Footer from '@/components/LegalFooter';
 import LegalHeader from '@/components/LegalHeader';
 import { SUPPORT_HOURS } from '@/lib/support-hours';
+import { getStoredAttribution } from '@/lib/utmAttribution';
 import {
   EnvelopeSimple,
   Phone,
@@ -27,20 +28,20 @@ export default function ContactClient() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
-  const [selectedPlan, setSelectedPlan] = useState<'dec31-sprint' | 'managed-whitelabel' | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<'readiness-sprint' | 'managed-whitelabel' | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const plan = new URLSearchParams(window.location.search).get('plan');
-    if (plan === 'dec31-sprint') {
-      setSelectedPlan('dec31-sprint');
+    if (plan === 'readiness-sprint' || plan === 'dec31-sprint') {
+      setSelectedPlan('readiness-sprint');
       setFormData((prev) => ({
         ...prev,
         category: 'enterprise',
-        subject: prev.subject || 'Dec 31 Readiness Sprint (Rs. 1.0L - 2.5L)',
+        subject: prev.subject || 'Rapid Readiness Sprint (Rs. 1.0L - 2.5L)',
         message:
           prev.message ||
-          'We want to book the Dec 31 EUDR Readiness Sprint (fixed-scope onboarding + EU Buyer Compliance Passport + GST invoice via NEFT/RTGS/UPI). Please share the kickoff slot and proforma invoice.',
+          'We want to book the Rapid EUDR Readiness Sprint (fixed-scope onboarding + EU Buyer Traceability Passport + GST invoice via NEFT/RTGS/UPI). Please share the kickoff slot and proforma invoice.',
       }));
     } else if (plan === 'managed-whitelabel') {
       setSelectedPlan('managed-whitelabel');
@@ -66,10 +67,14 @@ export default function ContactClient() {
 
     try {
       // Send to email via API
+      const attribution = getStoredAttribution();
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          ...(attribution ? { attribution } : {}),
+        }),
       });
 
       if (response.ok) {
@@ -238,8 +243,8 @@ export default function ContactClient() {
                   {selectedPlan && (
                     <div className="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-950">
                       <p className="font-bold text-emerald-900 mb-1">
-                        {selectedPlan === 'dec31-sprint'
-                          ? 'Dec 31 Readiness Sprint (Rs. 1.0L - Rs. 2.5L) — Zero-Fee Direct Booking'
+                        {selectedPlan === 'readiness-sprint'
+                          ? 'Rapid Readiness Sprint (Rs. 1.0L - Rs. 2.5L) — Zero-Fee Direct Booking'
                           : 'Managed White-Label (From Rs. 2.5L/year) — Direct GST Invoice Booking'}
                       </p>
                       <p className="text-xs text-emerald-800 leading-relaxed">

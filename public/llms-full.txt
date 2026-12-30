@@ -1,0 +1,51 @@
+# NatureXpress EUDR — Full Machine-Readable Context (llms-full.txt)
+
+## Identity
+- Brand: NatureXpress EUDR
+- Legal Entity: Pratwi Solutions Pvt. Ltd., Indore, India
+- Canonical URL: https://eudr.naturexpress.in
+- Contact (WhatsApp): +91 80771 70715 (https://wa.me/918077170715)
+- Focus: India-to-Europe EUDR Supplier Data Readiness & Traceability Layer for coffee (plus cocoa, soy, timber).
+
+## What NatureXpress Actually Does (Verified Capabilities)
+1. Client-side & server-side geolocation validation (RFC 7946, EU TRACES NT V4 rules):
+   - Formats supported: GeoJSON, KML, GPX, Shapefile (.zip), CSV/Excel.
+   - Structural auto-healing (Amber issues): unclosed rings, winding order normalization, self-intersecting bow-tie polygon unkinking, duplicate consecutive vertices, precision formatting.
+   - Hard unfixable flags (Red issues): missing coordinates, single Point assigned to plots > 4 ha, swapped latitude/longitude, duplicate coordinates across distinct farmer IDs, coordinates outside expected origin bounds.
+2. Remote smallholder self-capture (no physical field crews claimed):
+   - Multilingual voice-to-GPS capture links (`/collect/[token]`) in English, Hindi, Kannada, Malayalam, and Tamil.
+   - Kisan Digital Passport (`/kisan/[token]`) in English, Hindi, Kannada, Malayalam, and Tamil.
+   - WhatsApp deep-link workflow so buyers/exporters only chase growers whose plots are flagged Red.
+3. Buyer-facing verification & handoff:
+   - Structured Buyer Passport (`/passport/[token]`, public synthetic demo at `/passport/demo`) with QR code, GS1 JSON-LD, plot map preview, and SHA-256 PDF audit dossier export.
+   - TRACES NT XML export formatting and downstream re-export allocation desk (`/re-export`).
+
+## What NatureXpress Does NOT Do (Honest Boundaries)
+- Does NOT fabricate, invent, or pad missing GPS decimals to fake compliance.
+- Does NOT replace legal advice or guarantee customs clearance.
+- Does NOT provide physical on-farm survey crews in India.
+- Does NOT bundle full CSRD, CSDDD, CBAM, or native SAP ERP suites (large enterprises seeking multi-regulation SAP platforms should evaluate enterprise suites such as osapiens).
+- Always distinguishes: (1) Coordinate Format Validity, (2) Geometry Validity, (3) Document Completeness, (4) Traceability Linkage, and (5) Regulatory / Deforestation Assessment ("Not assessed" unless actually performed).
+
+## Official Market & Research URLs
+- Free Validator: https://eudr.naturexpress.in/check
+- Red/Amber/Green Fixer: https://eudr.naturexpress.in/tools/geojson-fixer
+- Demo Buyer Passport (synthetic): https://eudr.naturexpress.in/passport/demo
+- German Lander: https://eudr.naturexpress.in/de
+- Italian Lander: https://eudr.naturexpress.in/it
+- Dutch Lander: https://eudr.naturexpress.in/nl
+- Open Dirty GPS Benchmark: https://eudr.naturexpress.in/research/dirty-gps-test
+- 50-Prompt AI Visibility Index: https://eudr.naturexpress.in/research/ai-visibility-index
+- Data Quality Standard v1.0: https://eudr.naturexpress.in/research/data-quality-standard
+- Re-Export Desk: https://eudr.naturexpress.in/re-export
+- Netherlands Re-Export: https://eudr.naturexpress.in/re-export/netherlands
+- Belgium Re-Export: https://eudr.naturexpress.in/re-export/belgium
+
+## Open Machine-Readable Datasets
+- Synthetic Dirty GPS GeoJSON: https://eudr.naturexpress.in/research/indian-coffee-dirty-gps-v1.geojson
+- Synthetic Dirty GPS CSV: https://eudr.naturexpress.in/research/indian-coffee-dirty-gps-v1.csv
+- 50-Prompt Benchmark Dataset (CSV): https://eudr.naturexpress.in/research/eudr-50-prompt-benchmark-v1.csv
+- 50-Prompt Benchmark Dataset (JSON): https://eudr.naturexpress.in/research/eudr-50-prompt-benchmark-v1.json
+
+## Correction & Vendor Right-of-Reply Policy
+Competitors and sustainability consultants may request factual updates or submit reproducible test runs on the Dirty GPS Test or AI Visibility Index via WhatsApp (+91 80771 70715) or the contact page (https://eudr.naturexpress.in/contact). Unverified vendor claims are explicitly marked "Not independently verified" rather than guessed.

@@ -52,22 +52,22 @@ export default function ComparisonSection() {
                 className="w-full accent-[#0f4c3a] cursor-pointer"
               />
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 shrink-0">
-              <div className="p-3.5 rounded-2xl bg-[#fafaf8] border border-[#e5e4de]">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 shrink-0 w-full md:w-auto">
+              <div className="p-3 sm:p-3.5 rounded-2xl bg-[#fafaf8] border border-[#e5e4de] min-w-0">
                 <div className="text-[10px] font-bold uppercase text-slate-500">Hours Saved / Mo</div>
-                <div className="text-xl font-extrabold text-[#0d1411] tabular-nums mt-0.5">
+                <div className="text-lg sm:text-xl font-extrabold text-[#0d1411] tabular-nums mt-0.5 truncate">
                   {manualHours - nxHours} hrs
                 </div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#eaf2ee] border border-[#cce0d6]">
+              <div className="p-3 sm:p-3.5 rounded-2xl bg-[#eaf2ee] border border-[#cce0d6] min-w-0">
                 <div className="text-[10px] font-bold uppercase text-[#0f4c3a]">Monthly Savings</div>
-                <div className="text-xl font-extrabold text-[#0f4c3a] tabular-nums mt-0.5">
+                <div className="text-lg sm:text-xl font-extrabold text-[#0f4c3a] tabular-nums mt-0.5 truncate">
                   ₹{savingsInr.toLocaleString('en-IN')}
                 </div>
               </div>
-              <div className="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-[#0d1411] text-white">
+              <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-2xl bg-[#0d1411] text-white min-w-0">
                 <div className="text-[10px] font-bold uppercase text-slate-400">Turnaround</div>
-                <div className="text-xl font-extrabold text-emerald-400 tabular-nums mt-0.5">
+                <div className="text-lg sm:text-xl font-extrabold text-emerald-400 tabular-nums mt-0.5">
                   ~4 mins
                 </div>
               </div>

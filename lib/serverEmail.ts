@@ -132,6 +132,12 @@ export async function sendContactSupportEmail(params: {
   subject?: string;
   message: string;
   category?: string;
+  attribution?: {
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
+    hs?: string;
+  };
 }) {
   const resend = getResendClient();
   if (!resend) return { success: false, error: 'Email service is not configured on this server' };
@@ -154,6 +160,20 @@ export async function sendContactSupportEmail(params: {
             <tr><td style="padding: 8px; font-weight: bold;">Email:</td><td style="padding: 8px;">${escapeHtml(params.email)}</td></tr>
             <tr><td style="padding: 8px; font-weight: bold;">Company:</td><td style="padding: 8px;">${escapeHtml(params.company || 'Not provided')}</td></tr>
             <tr><td style="padding: 8px; font-weight: bold;">Subject:</td><td style="padding: 8px;">${escapeHtml(params.subject || 'Not provided')}</td></tr>
+            ${
+              params.attribution?.utm_source || params.attribution?.utm_campaign || params.attribution?.hs
+                ? `<tr><td style="padding: 8px; font-weight: bold;">Attribution:</td><td style="padding: 8px;">${escapeHtml(
+                    [
+                      params.attribution.utm_source ? `source=${params.attribution.utm_source}` : '',
+                      params.attribution.utm_medium ? `medium=${params.attribution.utm_medium}` : '',
+                      params.attribution.utm_campaign ? `campaign=${params.attribution.utm_campaign}` : '',
+                      params.attribution.hs ? `hs=${params.attribution.hs}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  )}</td></tr>`
+                : ''
+            }
           </table>
           <div style="margin-top: 16px; padding: 16px; background: #f3f4f6; border-radius: 8px;">
             <p style="font-weight: bold; margin-top: 0;">Message:</p>

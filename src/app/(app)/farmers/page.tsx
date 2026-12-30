@@ -123,7 +123,7 @@ function downloadFarmersCsv(rows: Farmer[]) {
 
 export default function FarmersPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /></div>}>
+    <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /></div>}>
       <FarmersPageContent />
     </Suspense>
   );
@@ -266,7 +266,7 @@ function FarmersPageContent() {
   const paged = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page]);
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -276,7 +276,7 @@ function FarmersPageContent() {
   const C: React.CSSProperties = { background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
 
   return (
-    <div id="nx-farmers-page" style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter', system-ui, sans-serif" }}>
+    <div id="nx-farmers-page" style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter', system-ui, sans-serif" }}>
 
       {/* ── Topbar ─────────────────────────────────────────────────────────── */}
       <header id="nx-farmers-header" style={{ height: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
@@ -670,8 +670,8 @@ function FarmersPageContent() {
 
         /* === ≤767px: tablet portrait === */
         @media (max-width: 767px) {
-          #nx-farmers-header { padding: 0 14px; }
-          #nx-farmers-body   { padding: 14px 12px; }
+          #nx-farmers-header { position: static !important; height: auto !important; min-height: 54px !important; padding: 10px 14px !important; flex-wrap: wrap !important; gap: 8px !important; }
+          #nx-farmers-body   { padding: 12px 12px !important; gap: 12px !important; }
           #nx-farmers-kpi    { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
           #nx-farmers-subtitle { display: none !important; }
           #nx-upload-label   { display: none !important; }

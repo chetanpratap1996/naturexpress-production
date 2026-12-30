@@ -4,11 +4,13 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { List, X, ArrowRight, ShieldCheck, Broadcast } from '@phosphor-icons/react';
 import BrandLogo from '@/components/BrandLogo';
+import { playTap } from '@/lib/microFeedback';
 
 const NAV_LINKS = [
   { label: 'Platform', href: '#platform' },
   { label: 'How It Works', href: '#how-it-works' },
   { label: 'Deliverables', href: '#deliverables' },
+  { label: 'Free GeoJSON Fixer', href: '/tools/geojson-fixer' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'FAQ', href: '#faq' },
   { label: 'Contact', href: '/contact' },
@@ -61,28 +63,28 @@ export default function LandingNavbar() {
             <BrandLogo />
           </Link>
 
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-7">
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-4 xl:gap-7 min-w-0">
             {NAV_LINKS.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className="text-sm font-medium text-slate-600 hover:text-[#0f4c3a] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-0 after:bg-[#0f4c3a] hover:after:w-full after:transition-all after:duration-200"
+                className="text-sm font-medium text-slate-600 hover:text-[#0f4c3a] whitespace-nowrap transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-0 after:bg-[#0f4c3a] hover:after:w-full after:transition-all after:duration-200"
               >
                 {item.label}
               </Link>
             ))}
           </nav>
 
-          <div className="hidden lg:flex items-center gap-2.5">
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             <Link
               href="/login"
-              className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-[#e5e4de] rounded-xl transition-colors"
+              className="px-3.5 xl:px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-[#e5e4de] rounded-xl whitespace-nowrap transition-colors"
             >
               Log In
             </Link>
             <Link
               href="/signup"
-              className="group inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-[#0f4c3a] hover:bg-[#0b3b2d] rounded-xl shadow-[0_2px_10px_rgba(15,76,58,0.25)] transition-all hover:-translate-y-0.5"
+              className="group inline-flex items-center gap-1.5 px-3.5 xl:px-4 py-2 text-sm font-bold text-white bg-[#0f4c3a] hover:bg-[#0b3b2d] rounded-xl shadow-[0_2px_10px_rgba(15,76,58,0.25)] whitespace-nowrap transition-all hover:-translate-y-0.5"
             >
               Start Free
               <ArrowRight size={15} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
@@ -98,11 +100,11 @@ export default function LandingNavbar() {
             </Link>
             <button
               type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
+              onClick={() => { setMobileOpen((prev) => !prev); playTap(); }}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-drawer"
-              className="p-2 rounded-lg border border-[#e5e4de] bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+              className="min-h-[42px] min-w-[42px] flex items-center justify-center p-2 rounded-lg border border-[#e5e4de] bg-white text-slate-700 hover:bg-slate-50 transition-colors"
             >
               {mobileOpen ? <X size={20} weight="bold" /> : <List size={20} weight="bold" />}
             </button>

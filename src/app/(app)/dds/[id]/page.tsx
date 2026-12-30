@@ -270,14 +270,20 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   const compliantCount = farmers.filter(f => f.satellite_status === 'compliant').length;
 
   if (loading || fetching) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      <style>{`
+        @keyframes spin{to{transform:rotate(360deg)}}
+        @media (max-width: 767px) {
+          #nx-dds-detail-hdr { position: static !important; padding: 0 14px !important; }
+          #nx-dds-detail-info { grid-template-columns: 1fr !important; gap: 12px !important; }
+        }
+      `}</style>
     </div>
   );
 
   if (error || !record) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', padding: 32, fontFamily: 'inherit' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', padding: 32, fontFamily: 'inherit' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 14, padding: '16px 20px', fontSize: 14, color: '#b91c1c', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>{error ?? 'DDS not found'}</span>
         <button onClick={() => router.push('/dds')} style={{ fontSize: 13, color: '#0f4c3a', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to DDS list</button>
@@ -288,10 +294,10 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
   const cfg = STATUS[record.status] ?? STATUS.Draft;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Page header ──────────────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px', position: 'sticky', top: 0, zIndex: 20 }}>
+      <div id="nx-dds-detail-hdr" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px', position: 'sticky', top: 0, zIndex: 20 }}>
         <div style={{ maxWidth: 1000, margin: '0 auto', minHeight: 64, padding: '10px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <button onClick={() => router.push('/dds')}
@@ -392,7 +398,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
         </div>
 
         {/* ── Info grid ───────────────────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div id="nx-dds-detail-info" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           {/* Commodity card */}
           <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px 24px' }}>
             <h3 style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 16px' }}>Commodity</h3>
@@ -553,7 +559,7 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
               ))}
             </ol>
 
-            <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
               <p style={{ fontSize: 12, color: '#94a3b8', margin: 0 }}>EU TRACES NT portal for EUDR submissions</p>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <a href="https://acceptance.eudr.webcloud.ec.europa.eu/tracesnt/" target="_blank" rel="noopener noreferrer"
@@ -570,7 +576,13 @@ export default function DDSDetailPage({ params }: { params: Promise<{ id: string
         </div>
       </div>
 
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      <style>{`
+        @keyframes spin{to{transform:rotate(360deg)}}
+        @media (max-width: 767px) {
+          #nx-dds-detail-hdr { position: static !important; padding: 0 14px !important; }
+          #nx-dds-detail-info { grid-template-columns: 1fr !important; gap: 12px !important; }
+        }
+      `}</style>
     </div>
   );
 }

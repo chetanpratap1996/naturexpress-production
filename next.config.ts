@@ -19,6 +19,17 @@ const nextConfig: NextConfig = {
     removeConsole: process.env.NODE_ENV === 'production',
   },
 
+  // ── Evergreen redirects ────────────────────────────────────────────────────
+  async redirects() {
+    return [
+      {
+        source: '/passport/demo-eudr-passport-2026',
+        destination: '/passport/demo',
+        permanent: true,
+      },
+    ];
+  },
+
   // ── HTTP headers ───────────────────────────────────────────────────────────
   async headers() {
     return [

@@ -5,6 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { parseGeoJSONText, parseKMLText, type EUDRGeometry } from '@/lib/geojsonUtils';
+import { normalizeCoordinatePair, parseAreaToHectares } from '@/lib/eudrInputNormalizer';
+import { parseIndianLandAreaToHectares } from '@/lib/indiaLandUnits';
+import { detectFuzzyDuplicateFarmers } from '@/lib/farmerDedup';
+import { loadSavedMapping, saveMappingTemplate } from '@/lib/importMappingMemory';
+import { SmartFarmerIntakeCard, type IntakeFarmerRow } from '@/components/SmartFarmerIntakeCard';
+import { CelebrateBurst } from '@/components/CelebrateBurst';
+import { playErrorThud, playScanComplete } from '@/lib/microFeedback';
 import Papa from 'papaparse';
 import { autoDetectFarmerColumns as autoDetect, downloadExcelWorkbook, readSpreadsheetAsCsv } from '@/lib/excelHelpers';
 import { toast } from 'sonner';
@@ -17,6 +24,9 @@ import {
   FileText,
   ArrowsClockwise,
   CheckCircle,
+  DeviceMobile,
+  LinkSimple,
+  FileXls,
 } from '@phosphor-icons/react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -70,33 +80,29 @@ function parseCsv(text: string): { headers: string[]; rows: Row[] } {
   return { headers, rows };
 }
 
-// ─── Row validator ────────────────────────────────────────────────────────────
+// ─── Row validator (with silent auto-healing for Indian units, DMS & swapped lat/lng) ──
 function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
   const get = (k: string) => (mapping[k] ? (row[mapping[k]] ?? '') : '').trim();
   const errors: string[] = [];
   if (!get('farmer_name')) errors.push('Farmer name required');
-  const lat = get('gps_latitude');
-  const lon = get('gps_longitude');
-  const latNum = Number(lat);
-  const lonNum = Number(lon);
-  if (!lat) errors.push('Latitude required');
-  else if (isNaN(latNum) || latNum < -90 || latNum > 90) errors.push('Invalid latitude');
-  
-  if (!lon) errors.push('Longitude required');
-  else if (isNaN(lonNum) || lonNum < -180 || lonNum > 180) errors.push('Invalid longitude');
 
-  if (lat && lon && !isNaN(latNum) && !isNaN(lonNum) && latNum === 0 && lonNum === 0) {
-    errors.push('Coordinates cannot be (0, 0)');
+  const coords = normalizeCoordinatePair(get('gps_latitude'), get('gps_longitude'));
+  if (coords.error) {
+    errors.push(coords.error);
   }
-  
+
   const areaRaw = get('land_area_hectares');
-  const areaColHeader = (mapping['land_area_hectares'] || '').toLowerCase();
-  const isAcres = areaColHeader.includes('acre');
-  const areaVal = areaRaw && !isNaN(Number(areaRaw))
-    ? (isAcres ? (Number(areaRaw) * 0.404686).toFixed(2) : areaRaw)
-    : areaRaw;
+  const areaColHeader = mapping['land_area_hectares'] || '';
+  const areaParsed = parseAreaToHectares(areaRaw, areaColHeader);
+  const rtcFallback = areaParsed.hectares === null ? parseIndianLandAreaToHectares(areaRaw) : null;
+  const resolvedHa = areaParsed.hectares ?? rtcFallback?.hectares ?? null;
   if (!areaRaw) errors.push('Land area required');
-  else if (isNaN(Number(areaRaw)) || Number(areaRaw) <= 0) errors.push('Area must be > 0');
+  else if (resolvedHa === null || resolvedHa <= 0) errors.push('Area must be > 0');
+
+  const areaVal = resolvedHa !== null ? String(resolvedHa) : areaRaw;
+  const latOut = coords.latitude !== null ? String(coords.latitude) : get('gps_latitude');
+  const lonOut = coords.longitude !== null ? String(coords.longitude) : get('gps_longitude');
+
   let geom: EUDRGeometry | null = null;
   if (row._geometry) {
     try { geom = JSON.parse(row._geometry) as EUDRGeometry; } catch { /* ignore */ }
@@ -104,7 +110,7 @@ function validateRow(row: Row, mapping: Record<string, string>): MappedRow {
   const polygonWarning = Number(areaVal) > 4 && (!geom || geom.type === 'Point');
   return {
     farmer_name: get('farmer_name'), village: get('village'), district: get('district'),
-    state: get('state'), gps_latitude: get('gps_latitude'), gps_longitude: get('gps_longitude'),
+    state: get('state'), gps_latitude: latOut, gps_longitude: lonOut,
     land_area_hectares: areaVal, crop_type: get('crop_type'),
     certification: get('certification'),
     geometry_geojson: geom,
@@ -117,7 +123,7 @@ const STEPS = ['Upload Excel', 'Map Columns', 'Preview & Validate', 'Import'];
 
 export default function ImportFarmersPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /></div>}>
+    <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} /></div>}>
       <ImportFarmersContent />
     </Suspense>
   );
@@ -203,7 +209,7 @@ function ImportFarmersContent() {
           }));
           setHeaders(h);
           setRawRows(rows);
-          setMapping(autoDetect(h));
+          setMapping(loadSavedMapping(h) ?? autoDetect(h));
           setStep(1);
         } catch {
           toast.error('Failed to parse spatial file. Ensure valid GeoJSON or KML format.');
@@ -219,7 +225,7 @@ function ImportFarmersContent() {
         const { headers: h, rows } = parseCsv(text);
         setHeaders(h);
         setRawRows(rows);
-        setMapping(autoDetect(h));
+        setMapping(loadSavedMapping(h) ?? autoDetect(h));
         setStep(1);
       };
       reader.readAsText(file);
@@ -233,7 +239,7 @@ function ImportFarmersContent() {
         const { headers: h, rows } = parseCsv(text);
         setHeaders(h);
         setRawRows(rows);
-        setMapping(autoDetect(h));
+        setMapping(loadSavedMapping(h) ?? autoDetect(h));
         setStep(1);
       } catch {
         toast.error('Failed to parse the Excel file. Please ensure it is a valid .xlsx format.');
@@ -265,6 +271,7 @@ function ImportFarmersContent() {
   }
 
   function buildPreview() {
+    saveMappingTemplate(headers, mapping);
     setPreview(rawRows.map(row => validateRow(row, mapping)));
     setStep(2);
   }
@@ -396,8 +403,10 @@ function ImportFarmersContent() {
       }
 
       setResult({ imported, skipped: (preview.length - valid.length) + duplicateCount, errors: [] });
+      playScanComplete();
       setStep(3);
     } catch (e: unknown) {
+      playErrorThud();
       setImportError(e instanceof Error ? e.message : 'Import failed');
     } finally {
       setImporting(false);
@@ -414,11 +423,24 @@ function ImportFarmersContent() {
   const validCount   = preview.filter(r => r._valid).length;
   const invalidCount = preview.length - validCount;
 
+  const handleSmartIntakeRows = useCallback((intakeRows: IntakeFarmerRow[], sourceLabel: string) => {
+    const dbKeys = DB_COLS.map((c) => c.key);
+    const identityMap: Record<string, string> = {};
+    for (const k of dbKeys) identityMap[k] = k;
+    const raw: Row[] = intakeRows.map((r) => ({ ...r }));
+    setFileName(sourceLabel);
+    setHeaders(dbKeys);
+    setRawRows(raw);
+    setMapping(identityMap);
+    setPreview(raw.map((r) => validateRow(r, identityMap)));
+    setStep(2);
+  }, []);
+
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ───────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
+      <div id="nx-imp-hdr-wrap" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 32px' }}>
         <div id="nx-imp-header" style={{ maxWidth: 960, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', gap: 14 }}>
           <button onClick={() => router.push('/shipments/list')}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', border: '1.5px solid #e2e8f0', borderRadius: 9, fontSize: 13, fontWeight: 600, color: '#374151', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -460,6 +482,48 @@ function ImportFarmersContent() {
             {/* ── Step 0: Upload ───────────────────────────────────── */}
             {step === 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                {/* Unified 3-option non-technical entry strip */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+                  <div style={{ padding: '12px 14px', borderRadius: 12, background: '#eaf2ee', border: '1.5px solid #0f4c3a', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 9, background: '#0f4c3a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <FileXls size={18} weight="duotone" />
+                    </div>
+                    <div>
+                      <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#0f4c3a' }}>Upload File</p>
+                      <p style={{ margin: '1px 0 0', fontSize: 11, color: '#2b5e4c' }}>Excel, CSV, KML, or GeoJSON</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => router.push('/field-capture')}
+                    style={{ padding: '12px 14px', borderRadius: 12, background: '#fff', border: '1px solid #e5e4de', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                  >
+                    <div style={{ width: 34, height: 34, borderRadius: 9, background: '#f4f3ee', color: '#0f4c3a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <DeviceMobile size={18} weight="duotone" />
+                    </div>
+                    <div>
+                      <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#141815' }}>Field Capture</p>
+                      <p style={{ margin: '1px 0 0', fontSize: 11, color: '#5c635e' }}>Walk plot &amp; capture GPS on phone</p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => router.push('/suppliers')}
+                    style={{ padding: '12px 14px', borderRadius: 12, background: '#fff', border: '1px solid #e5e4de', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                  >
+                    <div style={{ width: 34, height: 34, borderRadius: 9, background: '#f4f3ee', color: '#0f4c3a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <LinkSimple size={18} weight="duotone" />
+                    </div>
+                    <div>
+                      <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#141815' }}>Supplier Collection</p>
+                      <p style={{ margin: '1px 0 0', fontSize: 11, color: '#5c635e' }}>Collect plots via supplier network</p>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Instant Smart Intake (WhatsApp / Maps Pin / RTC Photo OCR) */}
+                <SmartFarmerIntakeCard onImportRows={handleSmartIntakeRows} />
+
                 {/* Drop zone */}
                 <div
                   onDragOver={e => { e.preventDefault(); setDragging(true); }}
@@ -532,7 +596,7 @@ function ImportFarmersContent() {
             {step === 2 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {/* Summary bar */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
+                <div id="nx-imp-summary" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
                   <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px 18px' }}>
                     <p style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: 0 }}>{preview.length}</p>
                     <p style={{ fontSize: 12, color: '#64748b', margin: '3px 0 0' }}>Total rows</p>
@@ -559,6 +623,35 @@ function ImportFarmersContent() {
                     </select>
                   )}
                 </div>
+
+                {/* Fuzzy duplicate farmer warning (fuse.js + GPS proximity) */}
+                {(() => {
+                  const fuzzyDups = detectFuzzyDuplicateFarmers(
+                    preview
+                      .filter(r => r._valid)
+                      .map(r => ({
+                        farmer_name: r.farmer_name,
+                        village: r.village,
+                        gps_latitude: Number(r.gps_latitude),
+                        gps_longitude: Number(r.gps_longitude),
+                      }))
+                  );
+                  if (fuzzyDups.length === 0) return null;
+                  return (
+                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '12px 16px' }}>
+                      <p style={{ margin: '0 0 4px', fontSize: 12.5, fontWeight: 700, color: '#92400e' }}>
+                        ⚠ Possible Duplicate Plots Detected ({fuzzyDups.length})
+                      </p>
+                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 11.5, color: '#78350f', lineHeight: 1.5 }}>
+                        {fuzzyDups.slice(0, 5).map((d, i) => (
+                          <li key={i}>
+                            <strong>{d.primaryName}</strong> ≈ <strong>{d.duplicateName}</strong> — {d.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })()}
 
                 {/* Preview table */}
                 <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, overflow: 'hidden' }}>
@@ -629,14 +722,21 @@ function ImportFarmersContent() {
             {/* ── Step 3: Done ─────────────────────────────────────── */}
             {step === 3 && result && (
               <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '40px 32px', textAlign: 'center' }}>
-                <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#f0fdf4', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px', color: '#16a34a' }}>
+                <CelebrateBurst active={result.imported > 0} />
+                <div className="nx-check-pop" style={{ width: 60, height: 60, borderRadius: '50%', background: '#f0fdf4', border: '2px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px', color: '#16a34a' }}>
                   <CheckCircle size={32} weight="duotone" />
                 </div>
                 <h2 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, color: '#0f172a' }}>Import Complete!</h2>
-                <p style={{ margin: '0 0 24px', fontSize: 14, color: '#64748b' }}>{result.imported} farmers imported successfully{result.skipped > 0 ? `, ${result.skipped} rows skipped` : ''}.</p>
+                <p style={{ margin: '0 0 16px', fontSize: 14, color: '#64748b' }}>{result.imported} farmers imported successfully{result.skipped > 0 ? `, ${result.skipped} rows skipped` : ''}.</p>
+                <div style={{ maxWidth: 520, margin: '0 auto 24px', padding: '11px 14px', borderRadius: 10, background: '#f4f9f6', border: '1px solid #cce0d6', fontSize: 12, color: '#0f4c3a', lineHeight: 1.45 }}>
+                  <strong>Running automatically in background:</strong> GPS ring auto-healing, Sentinel-2 satellite verification, compliance scoring, and DDS draft preparation. No extra clicks needed.
+                </div>
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
                   <button onClick={reset} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
                     <Ico.Refresh /> Import Another File
+                  </button>
+                  <button onClick={() => router.push('/autonomous')} style={{ padding: '10px 20px', background: '#eaf2ee', color: '#0f4c3a', border: '1px solid #cce0d6', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                    View Autopilot →
                   </button>
                   <button onClick={() => router.push('/farmers')} style={{ padding: '10px 24px', background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 12px rgba(26,86,219,0.35)' }}>
                     View Farmers →
@@ -651,13 +751,16 @@ function ImportFarmersContent() {
 
       <style>{`
         @media (max-width: 767px) {
-          #nx-imp-pad { padding: 16px; }
+          #nx-imp-hdr-wrap { padding: 0 14px !important; }
+          #nx-imp-header { height: auto !important; min-height: 56px !important; padding: 10px 0 !important; flex-wrap: wrap !important; gap: 10px !important; }
+          #nx-imp-pad { padding: 14px 12px !important; }
           #nx-imp-map { grid-template-columns: 1fr !important; }
           #nx-imp-cols { grid-template-columns: 1fr 1fr !important; }
         }
         @media (max-width: 479px) {
           #nx-imp-cols { grid-template-columns: 1fr !important; }
-          #nx-imp-header h1 { font-size: 14px; }
+          #nx-imp-summary { grid-template-columns: 1fr !important; gap: 8px !important; }
+          #nx-imp-header h1 { font-size: 14px !important; }
         }
       `}</style>
     </div>

@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter, Outfit } from "next/font/google";
 import Script from "next/script";
+import AttributionCapture from "@/components/AttributionCapture";
 
 // ─── Fonts ────────────────────────────────────────────────────────────────────
 // next/font handles preloading, display:swap, and zero-FOUC automatically.
@@ -31,6 +32,7 @@ const BASE_URL = 'https://eudr.naturexpress.in';
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   maximumScale: 5,           // allow pinch-zoom up to 5x (accessibility)
   themeColor: '#ffffff',
   colorScheme: 'light',      // prevents flash of dark colours on light-mode pages
@@ -144,7 +146,8 @@ export default function RootLayout({
           textSizeAdjust: '100%',
         }}
       >
-        <div id="main-content" style={{ minHeight: '100vh' }}>
+        <AttributionCapture />
+        <div id="main-content" style={{ minHeight: '100dvh' }}>
           {children}
         </div>
 

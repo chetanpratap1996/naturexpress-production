@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { Shipment } from '@/types';
 import OnboardingWizard from '@/components/OnboardingWizard';
 import AnimatedNumber from '@/components/AnimatedNumber';
+import AutomationBriefCard from '@/components/AutomationBriefCard';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import {
@@ -323,6 +324,10 @@ export default function DashboardPage() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button onClick={() => router.push('/shipments/import')}
+              style={{ background: '#fff', color: '#0f4c3a', border: '1px solid #cce0d6', borderRadius: 9, padding: '8px 14px', fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+              Drop File to Import
+            </button>
             {stats.totalFarmers === 0 ? (
               <button onClick={() => router.push('/pre-purchase')}
                 style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
@@ -331,11 +336,19 @@ export default function DashboardPage() {
             ) : (
               <button onClick={() => router.push('/dds/new')}
                 style={{ background: '#0f4c3a', color: '#fff', border: 'none', borderRadius: 9, padding: '8px 16px', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
-                New EU Filing →
+                Prepare DDS →
               </button>
             )}
           </div>
         </div>
+
+        {/* ══ 1B. BACKGROUND AUTOMATION BRIEF (Loop 2 & Loop 6) ════════ */}
+        <AutomationBriefCard
+          totalFarmers={stats.totalFarmers}
+          compliantFarmers={stats.compliantFarmers}
+          draftShipments={needsAction}
+          pendingDds={Math.max(0, stats.totalDDS - stats.submittedDDS)}
+        />
 
         {/* ══ 2. ZERO-STATE QUICK-START CHECKLIST ═════════════════════ */}
         {isZeroState && (
@@ -679,7 +692,7 @@ export default function DashboardPage() {
           .nx-btn-label { display: none !important; }
           #nx-upload-btn { padding: 8px 10px !important; }
           #nx-hero-tiles { display: none !important; }
-          #nx-dashboard-header { padding: 0 14px !important; gap: 8px !important; }
+          #nx-dashboard-header { position: static !important; height: auto !important; min-height: 52px !important; padding: 10px 14px !important; gap: 8px !important; flex-wrap: wrap !important; }
           #nx-user-company-name { display: none !important; }
         }
 
@@ -688,7 +701,7 @@ export default function DashboardPage() {
           #nx-kpi-grid   { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           #nx-usage-grid { grid-template-columns: 1fr 1fr !important; }
           #nx-topbar-right { gap: 6px !important; }
-          #nx-dashboard-header { padding: 0 14px !important; }
+          #nx-dashboard-header { padding: 10px 14px !important; height: auto !important; min-height: 52px !important; }
           #nx-db-title { font-size: 14px !important; }
         }
 
@@ -697,7 +710,7 @@ export default function DashboardPage() {
           #nx-kpi-grid   { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           #nx-usage-grid { grid-template-columns: 1fr 1fr !important; }
           #nx-main-pad   { padding: 10px 12px !important; gap: 10px !important; }
-          #nx-dashboard-header { padding: 0 12px !important; }
+          #nx-dashboard-header { padding: 8px 12px !important; }
         }
       `}</style>
     </div>

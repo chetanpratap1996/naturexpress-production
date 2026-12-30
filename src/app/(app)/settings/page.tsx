@@ -188,7 +188,7 @@ export default function SettingsPage() {
   const lbl: React.CSSProperties = { display: 'block', fontSize: 11, fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 };
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -206,7 +206,7 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Header ───────────────────────────────────────────────────────────── */}
       <div id="nx-settings-hdr" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 24px' }}>
@@ -551,9 +551,9 @@ export default function SettingsPage() {
           }
         }
         @media (max-width: 767px) {
-          #nx-settings-hdr { padding: 0 14px !important; }
+          #nx-settings-hdr { position: static !important; padding: 10px 14px !important; height: auto !important; min-height: 54px !important; flex-wrap: wrap !important; }
           #nx-settings-content {
-            padding: 14px !important;
+            padding: 12px !important;
           }
           #nx-settings-form-grid {
             grid-template-columns: 1fr !important;

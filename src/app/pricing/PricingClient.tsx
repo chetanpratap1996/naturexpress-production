@@ -27,19 +27,19 @@ const PLANS = [
   },
   {
     key: 'sprint',
-    name: 'Dec 31 Readiness Sprint',
-    tagline: 'Done-for-you onboarding & first EU-ready shipment dossier before deadline',
+    name: 'Rapid Readiness Sprint',
+    tagline: 'Done-for-you onboarding & first EU buyer-ready shipment evidence dossier',
     priceMain: '₹1.0L – ₹2.5L',
     priceSub: 'one-time sprint · Fixed scope · GST invoice issued',
     cta: 'Book Readiness Sprint',
-    href: '/contact?plan=dec31-sprint',
+    href: '/contact?plan=readiness-sprint',
     highlighted: true,
-    badge: 'Urgent · Dec 31 Deadline',
+    badge: 'Done-For-You Onboarding',
     features: [
       'Dedicated engineer cleans & validates your GPS/polygon CSV',
       'Full Dec 31, 2020 baseline + shade-coffee SAR verification',
       'EU Buyer Compliance Passport ready to share with importers',
-      'Audit Dossier PDF, Excel Ledger, DDS XML & RFC 7946 GeoJSON',
+      'Audit Dossier PDF, Excel Ledger, Handoff Summary XML & RFC 7946 GeoJSON',
       'Zero EU entity required — Buyer Handoff pack built for your importer',
       'Live 10-min walkthrough + team training & WhatsApp desk',
     ],
@@ -96,7 +96,7 @@ export default function PricingClient() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   return (
-    <div style={{ fontFamily: "'Inter',system-ui,sans-serif", background: '#f7f7f4', minHeight: '100vh' }}>
+    <div style={{ fontFamily: "'Inter',system-ui,sans-serif", background: '#f7f7f4', minHeight: '100dvh' }}>
       <style>{`
         @media (max-width: 1023px) { #px-pricing-wrap { margin-top: -56px !important; width: 100vw !important; } }
         @media (min-width: 1024px) { #px-pricing-wrap { margin-left: -220px !important; width: calc(100% + 220px) !important; } }
@@ -120,8 +120,8 @@ export default function PricingClient() {
         </div>
 
         {/* Plan cards */}
-        <div style={{ maxWidth: 1140, margin: '0 auto', padding: '40px 24px 0' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(290px,1fr))', gap: 22, alignItems: 'stretch' }}>
+        <div style={{ maxWidth: 1140, margin: '0 auto', padding: 'clamp(24px,5vw,40px) clamp(14px,3vw,24px) 0' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(290px,100%),1fr))', gap: 22, alignItems: 'stretch' }}>
             {PLANS.map((plan) => (
               <div
                 key={plan.key}

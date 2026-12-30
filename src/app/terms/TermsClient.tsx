@@ -44,7 +44,7 @@ export default function TermsPage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', flexDirection: 'column', fontFamily: 'Inter,system-ui,sans-serif' }}>
+    <div style={{ minHeight: '100dvh', background: '#f8fafc', display: 'flex', flexDirection: 'column', fontFamily: 'Inter,system-ui,sans-serif' }}>
       <LegalHeader active="Terms" />
 
       <main style={{ flex: 1 }}>

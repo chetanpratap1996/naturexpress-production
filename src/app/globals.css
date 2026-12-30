@@ -301,8 +301,59 @@ textarea {
    ───────────────────────────────────────────────────────── */
 .table-responsive {
   display: block;
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Global responsive safety — prevent horizontal blowout from media/long words */
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Safe Sonner toast placement on notched phones/tablets */
+[data-sonner-toaster] {
+  z-index: 120 !important;
+}
+@media (max-width: 767px) {
+  [data-sonner-toaster] {
+    top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+  }
+}
+
+/* Reusable fluid enterprise grid utilities */
+.nx-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.nx-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.nx-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1023px) {
+  .nx-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nx-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .nx-grid-2,
+  .nx-grid-3,
+  .nx-grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -430,3 +481,64 @@ textarea {
 .nx-stagger-4 { animation-delay: 0.16s; }
 .nx-stagger-5 { animation-delay: 0.20s; }
 .nx-stagger-6 { animation-delay: 0.24s; }
+
+/* ─────────────────────────────────────────────────────────
+   ENTERPRISE TACTILE MICRO-INTERACTIONS (Linear / Stripe)
+   ───────────────────────────────────────────────────────── */
+.nx-btn-press {
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, background-color 0.16s ease;
+}
+.nx-btn-press:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+/* Global subtle tactile press on all interactive buttons across every page */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled) {
+    transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  button:not(:disabled):active {
+    transform: scale(0.975);
+  }
+}
+
+.nx-card-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.18s ease;
+}
+.nx-card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(15, 76, 58, 0.08);
+  border-color: #b7d7c8;
+}
+
+@keyframes nx-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(0deg) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(calc(var(--nx-drift, 0px) * 0.25), 24px, 0) rotate(90deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--nx-drift, 0px), 340px, 0) rotate(520deg) scale(0.85);
+  }
+}
+
+@keyframes nx-check-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.nx-check-pop {
+  animation: nx-check-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes nx-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(15, 76, 58, 0.32); }
+  50% { box-shadow: 0 0 0 10px rgba(15, 76, 58, 0); }
+}
+.nx-glow-pulse {
+  animation: nx-glow-pulse 2.2s ease-in-out infinite;
+}

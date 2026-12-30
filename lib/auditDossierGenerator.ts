@@ -3,6 +3,8 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { PortSimulationReport } from './eudrVerificationEngine';
+import { evaluateYieldPlausibility } from './yieldPlausibility';
+import { buildPassportAttribution } from './passportAttribution';
 
 export async function computeAuditSha256(payload: string): Promise<string> {
   if (typeof window !== 'undefined' && window.crypto?.subtle) {
@@ -27,6 +29,8 @@ export interface AuditDossierInput {
   createdAt: string;
   sha256Hash: string;
   simulation: PortSimulationReport;
+  isWhiteLabel?: boolean;
+  isDemoPreview?: boolean;
   farmers: Array<{
     farmer_name: string;
     village?: string | null;
@@ -36,6 +40,7 @@ export interface AuditDossierInput {
     gps_longitude: number;
     land_area_hectares: number;
     satellite_status: string;
+    notes?: string | null;
     geometry_geojson?: { type: string } | null;
     satellite_evidence?: {
       sarVhDeltaDb?: number | null;
@@ -86,15 +91,24 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
   doc.setFont('helvetica', 'bold');
   doc.text('1. Shipment & Customs (CHA) Summary', 14, 44);
 
+  const totalAreaHa = input.farmers.reduce((sum, f) => sum + (Number(f.land_area_hectares) || 0), 0);
+  const yieldCheck = evaluateYieldPlausibility({
+    hsCode: input.hsCode,
+    claimedNetWeightKg: input.netMassKg,
+    totalPlotAreaHa: totalAreaHa,
+  });
+
   autoTable(doc, {
     startY: 47,
     theme: 'grid',
+    margin: { bottom: 22 },
     styles: { fontSize: 8.5, cellPadding: 2.5 },
     body: [
       ['Exporter / Supplier', `${input.exporterName} (${input.exporterLocation})`, 'EU Buyer / Operator', `${input.buyerName} (${input.buyerCountry})`],
       ['HS / CN Code', input.hsCode, 'Net Mass (kg)', `${input.netMassKg.toLocaleString()} kg`],
       ['Origin Risk Tier', `${input.simulation.countryTier} Risk${input.simulation.article13Eligible ? ' (Art. 13 Simplified)' : ' (Full Art. 10 DD)'}`, 'Port Readiness', `${input.simulation.score}% — ${input.simulation.readyForPort ? 'READY' : 'REVIEW'}`],
-      ['Exporter EORI', input.exporterEori || 'N/A (Non-EU Exporter Handoff)', '5-Yr Retention', 'Active (EU Art. 12)'],
+      ['Yield Plausibility', `${yieldCheck.impliedKgPerHa !== null ? `${yieldCheck.impliedKgPerHa.toLocaleString()} kg/ha` : 'N/A'} (${yieldCheck.status.toUpperCase()})`, '5-Yr Retention', 'Active (EU Art. 12)'],
+      ['Exporter EORI', input.exporterEori || 'N/A (Non-EU Exporter Handoff)', 'Total Plot Area', `${totalAreaHa.toFixed(2)} ha (${input.farmers.length} plots)`],
     ],
   });
 
@@ -108,6 +122,7 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
   autoTable(doc, {
     startY: afterMetaY + 11,
     theme: 'striped',
+    margin: { bottom: 22 },
     styles: { fontSize: 8, cellPadding: 2 },
     head: [['Compliance Gate', 'Status', 'Verification Detail']],
     body: input.simulation.gates.map((g) => [
@@ -127,17 +142,20 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
   autoTable(doc, {
     startY: afterGatesY + 11,
     theme: 'striped',
+    margin: { bottom: 22 },
     styles: { fontSize: 7.5, cellPadding: 2 },
     head: [['Producer / Plot', 'Location', 'Coordinates (WGS 84)', 'Area (ha)', 'Geometry', 'Multi-Sensor Verification']],
     body: input.farmers.map((f) => {
       const ev = f.satellite_evidence;
-      const sensorNote = ev
+      const overrideMatch = f.notes?.match(/\[SHADE_OVERRIDE:([^\]]+)\]\s*([^\n]*)/);
+      const overrideNote = overrideMatch ? ` | Override: ${overrideMatch[1].split('|')[0]}` : '';
+      const sensorNote = (ev
         ? `${f.satellite_status}${ev.falsePositiveMitigated ? ' (SAR-Verified Shade)' : ''}${
             typeof ev.ndvi2020 === 'number' && typeof ev.ndviCurrent === 'number'
               ? ` | NDVI ${ev.ndvi2020.toFixed(2)} -> ${ev.ndviCurrent.toFixed(2)}`
               : ''
           }${typeof ev.sarVhDeltaDb === 'number' ? ` | SAR ${ev.sarVhDeltaDb > 0 ? '+' : ''}${ev.sarVhDeltaDb}dB` : ''}`
-        : f.satellite_status;
+        : f.satellite_status) + overrideNote;
       return [
         f.farmer_name,
         [f.village, f.district, f.state].filter(Boolean).join(', ') || 'India',
@@ -171,7 +189,7 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
     snapshotPlots.slice(0, 12).forEach((f, idx) => {
       const col = idx % perRow;
       if (idx > 0 && col === 0) y += cardH + 6;
-      if (y + cardH > 282) {
+      if (y + cardH > 270) {
         doc.addPage();
         y = 18;
       }
@@ -225,17 +243,50 @@ export function downloadAuditDossierPDF(input: AuditDossierInput) {
     });
   }
 
-  // Legal attribution per UNEP-WCMC WDPA Terms of Service
-  const lastPage = doc.internal.pages.length - 1;
-  doc.setPage(lastPage);
+  // Reserve bottom margin on autoTable pages so content never collides with the page footer
+  const attribution = buildPassportAttribution({
+    isDemoPreview: Boolean(input.isDemoPreview),
+    isWhiteLabel: Boolean(input.isWhiteLabel),
+    hsCode: input.hsCode,
+    medium: 'pdf',
+  });
+
+  // Legal attribution per UNEP-WCMC WDPA Terms of Service (lifted cleanly above footer rule)
+  const totalPages = Math.max(1, doc.internal.pages.length - 1);
+  doc.setPage(totalPages);
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    'Protected area screening data: UNEP-WCMC and IUCN (WDPA), Dec 2026 — protectedplanet.net. Screening output supports due diligence; EU operators retain Article 4 filing responsibility.',
-    14,
-    290
-  );
+  doc.setTextColor(71, 85, 105);
+  doc.text(attribution.legalNote, 14, 279, { maxWidth: 182 });
+
+  // Clean per-page audit-seal footer with clickable attribution link (non-white-label only)
+  if (attribution.showFooter) {
+    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+      doc.setPage(pageNum);
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.25);
+      doc.line(14, 285, 196, 285);
+
+      doc.setFontSize(7.2);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      doc.text(attribution.pdfShortText, 14, 290);
+
+      const pageLabel = `Page ${pageNum} of ${totalPages}`;
+      const pageLabelWidth = doc.getTextWidth(pageLabel);
+      doc.setTextColor(100, 116, 139);
+      doc.text(pageLabel, 196 - pageLabelWidth, 290);
+
+      if (attribution.showCta && attribution.ctaUrl && attribution.pdfCtaLabel) {
+        const ctaText = attribution.pdfCtaLabel;
+        const ctaWidth = doc.getTextWidth(ctaText);
+        const ctaX = 196 - pageLabelWidth - 6 - ctaWidth;
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 76, 58);
+        doc.textWithLink(ctaText, ctaX, 290, { url: attribution.ctaUrl });
+      }
+    }
+  }
 
   const safeBrand = input.exporterName.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').slice(0, 32);
   const safeRef = input.referenceNumber.replace(/[^a-zA-Z0-9_-]/g, '_');

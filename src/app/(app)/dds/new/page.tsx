@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { generateTracesXML, generateTracesGeoJSON, generateTracesFilename } from '@/lib/tracesXMLGenerator';
 import { isPlotEudrGeometryValid, type EUDRGeometry } from '@/lib/geojsonUtils';
 import { EUDR_ANNEX_I_HS_CODES, getCountryBenchmark, inferHsCodeFromProduct } from '@/lib/eudrCatalog';
+import { validateDdsPreflight } from '@/lib/ddsPreflightValidator';
 import { runPortBlockSimulation } from '@/lib/eudrVerificationEngine';
 import { Info, Check, Warning, WarningCircle, Package, ArrowLeft, CaretRight } from '@phosphor-icons/react';
 import { toast } from 'sonner';
@@ -123,6 +124,9 @@ function NewDDSInner() {
       if (fromShipment && shipRes.data) {
         const found = shipRes.data.find(s => s.id === fromShipment);
         if (found) selectShipmentFn(found, user.id);
+      } else if (shipRes.data && shipRes.data.length === 1) {
+        // Loop 4: auto-select the only active shipment so user skips a redundant click
+        selectShipmentFn(shipRes.data[0], user.id);
       }
     })();
   }, [user?.id, searchParams, selectShipmentFn]);
@@ -218,7 +222,7 @@ function NewDDSInner() {
   const deforestedCount = farmers.filter(f => f.deforestation_detected).length;
 
   if (loading) return (
-    <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f7f7f4' }}>
+    <div style={{ minHeight: '100dvh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f7f7f4' }}>
       <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#0f4c3a', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -226,10 +230,10 @@ function NewDDSInner() {
   if (!user) return null;
 
   return (
-    <div style={{ minHeight:'100vh', background:'#f7f7f4', fontFamily:"'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background:'#f7f7f4', fontFamily:"'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* Header */}
-      <div style={{ background:'#fff', borderBottom:'1px solid #e2e8f0', padding:'0 32px' }}>
+      <div id="nx-dds-hdr-wrap" style={{ background:'#fff', borderBottom:'1px solid #e2e8f0', padding:'0 32px' }}>
         <div id="nx-dds-header" style={{ maxWidth:900, margin:'0 auto', height:64, display:'flex', alignItems:'center', gap:12 }}>
           <button onClick={()=>router.push('/dds')}
             style={{ display:'flex', alignItems:'center', gap:6, fontSize:13, color:'#64748b', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', padding:'6px 10px', borderRadius:8 }}
@@ -244,6 +248,11 @@ function NewDDSInner() {
       </div>
 
       <div id="nx-dds-pad" style={{ maxWidth:900, margin:'0 auto', padding:'28px 32px' }}>
+        {selectedShipment && (
+          <div style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 10, background: '#f4f9f6', border: '1px solid #cce0d6', fontSize: 12, color: '#0f4c3a', lineHeight: 1.4 }}>
+            <strong>Auto-filled from your records:</strong> HS code ({form.hsCode}), destination ({form.buyerCountry}), exporter profile &amp; verified plots. Just confirm Net Mass &amp; Invoice #.
+          </div>
+        )}
         <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:20 }}>
 
           {/* Step 1: Link shipment */}
@@ -505,6 +514,44 @@ function NewDDSInner() {
             </div>
           )}
 
+          {/* #34 Automation: Live Pre-Flight Check (final filing stays HUMAN-approved) */}
+          {selectedShipment && (() => {
+            const pf = validateDdsPreflight({
+              companyName: userProfile?.company_name,
+              operatorEori: userProfile?.company_eori,
+              hsCode: form.hsCode,
+              netMassKg: form.netMassKg,
+              buyerName: form.buyerName,
+              buyerCountry: form.buyerCountry,
+              farmerCount: farmers.length,
+              compliantCount: farmers.filter(f => f.satellite_status === 'compliant' && !f.deforestation_detected).length,
+              deforestationRiskCount: farmers.filter(f => f.deforestation_detected || f.satellite_status === 'risk').length,
+              missingPolygonOver4HaCount: farmers.filter(f => !isPlotEudrGeometryValid(f).valid && Number(f.land_area_hectares || 0) > 4).length,
+            });
+            return (
+              <div style={{
+                padding: '13px 16px',
+                borderRadius: 12,
+                background: pf.readyForSubmission ? '#f0fdf4' : pf.canPrepareDraft ? '#fffbeb' : '#fef2f2',
+                border: `1px solid ${pf.readyForSubmission ? '#bbf7d0' : pf.canPrepareDraft ? '#fde68a' : '#fecaca'}`,
+              }}>
+                <p style={{ margin: '0 0 4px', fontSize: 12.5, fontWeight: 700, color: pf.readyForSubmission ? '#15803d' : pf.canPrepareDraft ? '#92400e' : '#991b1b' }}>
+                  Pre-Flight Check: {pf.readyForSubmission ? 'Ready for human review & submission' : pf.canPrepareDraft ? 'Draft allowed — review warnings below' : 'Resolve blockers before finalizing DDS'}
+                </p>
+                {pf.issues.length > 0 && (
+                  <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 11.5, color: '#37413b', lineHeight: 1.5 }}>
+                    {pf.issues.map((issue) => (
+                      <li key={issue.field}>
+                        <strong>{issue.severity === 'blocker' ? 'Blocker: ' : 'Warning: '}</strong>
+                        {issue.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Action bar */}
           <div id="nx-dds-actions" style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'16px 20px', background:'#fff', border:'1px solid #e2e8f0', borderRadius:14, flexWrap:'wrap', gap:12 }}>
             <button type="button" onClick={()=>router.push('/dds')}
@@ -528,7 +575,9 @@ function NewDDSInner() {
         @keyframes nx-pulse{0%,100%{opacity:1}50%{opacity:.5}}
         * { box-sizing: border-box; }
         @media (max-width: 767px) {
-          #nx-dds-pad    { padding: 16px 16px !important; }
+          #nx-dds-hdr-wrap { padding: 0 14px !important; }
+          #nx-dds-header { height: auto !important; min-height: 56px !important; padding: 10px 0 !important; flex-wrap: wrap !important; }
+          #nx-dds-pad    { padding: 14px 12px !important; }
           #nx-dds-grid1, #nx-dds-grid2 { grid-template-columns: 1fr !important; }
           #nx-ship-preview { grid-template-columns: 1fr 1fr !important; }
           #nx-dds-actions { flex-direction: column !important; align-items: stretch !important; }
@@ -537,8 +586,8 @@ function NewDDSInner() {
           #nx-dds-actions > div > button { width: 100% !important; justify-content: center !important; }
         }
         @media (max-width: 479px) {
-          #nx-dds-pad { padding: 12px 12px !important; }
-          #nx-dds-header { padding: 0 14px !important; }
+          #nx-dds-pad { padding: 12px 10px !important; }
+          #nx-dds-header { padding: 8px 0 !important; }
         }
       `}</style>
     </div>
@@ -548,7 +597,7 @@ function NewDDSInner() {
 export default function NewDDSPage() {
   return (
     <Suspense fallback={
-      <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f7f7f4' }}>
+      <div style={{ minHeight: '100dvh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f7f7f4' }}>
         <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#0f4c3a', borderRadius:'50%', animation:'nx-spin .7s linear infinite' }}/>
         <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
       </div>

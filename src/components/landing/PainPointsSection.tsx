@@ -24,8 +24,8 @@ const PAIN_POINTS = [
     tag: 'Port Clearance',
     title: 'Containers held at Rotterdam & Hamburg customs',
     problem:
-      'A single unclosed polygon (>4 ha) or missing TRACES NT XML reference can freeze a container at the EU border—costing daily demurrage, buyer rejection, and up to 4% turnover penalties.',
-    fix: 'Automated Article 9 validation & customs-ready TRACES NT XML in under 4 minutes.',
+      'A single unclosed polygon (>4 ha) or missing TRACES NT GeoJSON/DDS reference can freeze a container at the EU border—costing daily demurrage, buyer rejection, and up to 4% turnover penalties.',
+    fix: 'Automated Article 9 validation, RFC 7946 GeoJSON & EU Buyer Handoff package in minutes.',
   },
   {
     icon: TreeEvergreen,

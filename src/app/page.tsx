@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import LandingNavbar from '@/components/landing/LandingNavbar';
 import HeroSection from '@/components/landing/HeroSection';
+import ProductVideoSection from '@/components/landing/ProductVideoSection';
 import CommoditiesStrip from '@/components/landing/CommoditiesStrip';
 import PainPointsSection from '@/components/landing/PainPointsSection';
 import WorkflowTabs from '@/components/landing/WorkflowTabs';
@@ -134,6 +135,7 @@ export default function Page() {
       <LandingNavbar />
       <main>
         <HeroSection />
+        <ProductVideoSection />
         <CommoditiesStrip />
         <PainPointsSection />
         <WorkflowTabs />

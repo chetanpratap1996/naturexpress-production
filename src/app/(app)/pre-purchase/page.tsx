@@ -23,6 +23,7 @@ import {
 import { toast } from 'sonner';
 import Papa from 'papaparse';
 import { readSpreadsheetRows } from '@/lib/excelHelpers';
+import InboundDdsValidatorCard from '@/components/InboundDdsValidatorCard';
 
 const FarmerMap = dynamic(() => import('@/components/FarmerMap'), { ssr: false });
 
@@ -281,7 +282,7 @@ export default function PrePurchaseScreenerPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f7f4] pb-20 font-sans">
-      <header className="bg-white border-b border-[#e5e4de] py-4 px-6 z-20 sticky top-0">
+      <header className="bg-white border-b border-[#e5e4de] py-3.5 px-4 sm:px-6 z-20 md:sticky md:top-0">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="bg-[#0f4c3a] p-2 rounded-xl text-white">
@@ -306,7 +307,8 @@ export default function PrePurchaseScreenerPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-7 space-y-6">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
+        <InboundDdsValidatorCard />
         <div
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}

@@ -77,7 +77,7 @@ export default function PrivacyPage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', flexDirection: 'column', fontFamily: 'Inter,system-ui,sans-serif' }}>
+    <div style={{ minHeight: '100dvh', background: '#f8fafc', display: 'flex', flexDirection: 'column', fontFamily: 'Inter,system-ui,sans-serif' }}>
       <style>{`
         .pr-subproc-row { display:grid; grid-template-columns:140px 1fr 1fr auto; gap:16px; align-items:center; padding:14px 20px; font-size:12px; }
         @media(max-width:767px){ .pr-subproc-row { grid-template-columns:1fr 1fr; row-gap:6px; } }

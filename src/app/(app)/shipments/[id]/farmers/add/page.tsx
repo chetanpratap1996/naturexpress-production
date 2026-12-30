@@ -118,7 +118,7 @@ export default function AddFarmerToShipmentPage({ params }: { params: Promise<{ 
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', padding: '28px 24px', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', padding: '28px 24px', fontFamily: 'Inter, system-ui, sans-serif' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: 28 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>

@@ -20,8 +20,19 @@ import {
   DownloadSimple,
   ArrowsClockwise,
   X,
+  DotsThreeVertical,
+  ArrowSquareOut,
 } from '@phosphor-icons/react';
+import { getShipmentNextAction, type ActionTone } from '@/lib/shipmentActions';
 import { toast } from 'sonner';
+
+const ACTION_TONE_STYLES: Record<ActionTone, { bg: string; border: string; color: string }> = {
+  danger:  { bg: '#fef2f2', border: '#fecaca', color: '#991b1b' },
+  warning: { bg: '#fffbeb', border: '#fde68a', color: '#92400e' },
+  primary: { bg: '#eaf2ee', border: '#cce0d6', color: '#0f4c3a' },
+  success: { bg: '#f0fdf4', border: '#bbf7d0', color: '#15803d' },
+  neutral: { bg: '#f8fafc', border: '#e2e8f0', color: '#334155' },
+};
 
 interface Shipment {
   id: string; shipment_name: string; product_type: string; destination_country: string;
@@ -110,6 +121,19 @@ export default function ShipmentsListPage() {
   const [sortBy, setSortBy]             = useState<SortKey>('newest');
   const [page, setPage]                 = useState(1);
   const [selectedIds, setSelectedIds]   = useState<Set<string>>(new Set());
+  const [openMenuId, setOpenMenuId]     = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const onDocClick = () => setOpenMenuId(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenMenuId(null); };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openMenuId]);
 
   useEffect(() => { if (!authLoading && !user) router.push('/login'); }, [user, authLoading, router]);
 
@@ -272,7 +296,7 @@ export default function ShipmentsListPage() {
   if (!user) return null;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Page header ──────────────────────────────────────────── */}
       <div id="nx-list-hdr-wrap" style={{ background: '#fff', borderBottom: '1px solid #e5e4de', padding: '0 32px' }}>
@@ -469,27 +493,117 @@ export default function ShipmentsListPage() {
                           {new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </td>
                         <td style={{ padding: '12px 12px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
-                            <button
-                              onClick={e => { e.stopPropagation(); handleDeleteShipment(s); }}
-                              title="Delete shipment"
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '5px 7px', background: '#fff', border: '1px solid #fecaca', borderRadius: 7, color: '#dc2626', cursor: 'pointer' }}
-                            >
-                              <Trash size={13} weight="duotone" />
-                            </button>
-                            {s.farmer_count === 0 ? (
-                              <button onClick={e => { e.stopPropagation(); router.push(`/shipments/import?shipment=${s.id}`); }}
-                                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 11, fontWeight: 600, color: '#475569', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
-                                + Add Farms
-                              </button>
-                            ) : (
-                              <button onClick={e => { e.stopPropagation(); router.push(`/dds/new?shipment_id=${s.id}`); }} title="Create EU Filing"
-                                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 7, fontSize: 11, fontWeight: 700, color: '#0f4c3a', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
-                                <IcoFile /> EU Filing
-                              </button>
-                            )}
-                            <div style={{ color: '#94a3b8' }}><IcoChev /></div>
-                          </div>
+                          {(() => {
+                            const action = getShipmentNextAction(s);
+                            const ts = ACTION_TONE_STYLES[action.tone];
+                            const isMenuOpen = openMenuId === `d-${s.id}`;
+                            return (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', position: 'relative' }}>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); router.push(action.href); }}
+                                  title={`${action.reason} Next: ${action.nextOutcome}`}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 5,
+                                    padding: '5px 10px',
+                                    background: ts.bg,
+                                    border: `1px solid ${ts.border}`,
+                                    borderRadius: 7,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    color: ts.color,
+                                    cursor: 'pointer',
+                                    fontFamily: 'inherit',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  <IcoFile /> {action.label}
+                                </button>
+                                <div style={{ position: 'relative' }}>
+                                  <button
+                                    type="button"
+                                    aria-label={`More actions for ${s.shipment_name}`}
+                                    aria-expanded={isMenuOpen}
+                                    onClick={(e) => { e.stopPropagation(); setOpenMenuId(isMenuOpen ? null : `d-${s.id}`); }}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      width: 28,
+                                      height: 28,
+                                      background: isMenuOpen ? '#f4f3ee' : '#fff',
+                                      border: '1px solid #e5e4de',
+                                      borderRadius: 7,
+                                      color: '#475569',
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    <DotsThreeVertical size={15} weight="bold" />
+                                  </button>
+                                  {isMenuOpen && (
+                                    <div
+                                      role="menu"
+                                      onClick={(e) => e.stopPropagation()}
+                                      style={{
+                                        position: 'absolute',
+                                        right: 0,
+                                        top: 'calc(100% + 4px)',
+                                        minWidth: 175,
+                                        background: '#fff',
+                                        border: '1px solid #e5e4de',
+                                        borderRadius: 9,
+                                        boxShadow: '0 10px 28px rgba(20,24,21,0.14)',
+                                        padding: 5,
+                                        zIndex: 40,
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => { setOpenMenuId(null); router.push(`/shipments/${s.id}`); }}
+                                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 9px', borderRadius: 6, border: 'none', background: 'transparent', fontSize: 12, fontWeight: 500, color: '#26302a', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                                      >
+                                        <ArrowSquareOut size={14} weight="duotone" /> Open Batch
+                                      </button>
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => { setOpenMenuId(null); router.push(`/shipments/import?shipment=${s.id}`); }}
+                                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 9px', borderRadius: 6, border: 'none', background: 'transparent', fontSize: 12, fontWeight: 500, color: '#26302a', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                                      >
+                                        <IcoUp /> Add Farms
+                                      </button>
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => { setOpenMenuId(null); router.push(`/shipments/new?clone_from=${s.id}`); }}
+                                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 9px', borderRadius: 6, border: 'none', background: 'transparent', fontSize: 12, fontWeight: 500, color: '#26302a', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                                      >
+                                        <IcoPlus /> Repeat Settings
+                                      </button>
+                                      <div style={{ height: 1, background: '#ecebe6', margin: '4px 4px' }} />
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setOpenMenuId(null);
+                                          if (window.confirm(`Delete shipment "${s.shipment_name}"?`)) {
+                                            handleDeleteShipment(s);
+                                          }
+                                        }}
+                                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 9px', borderRadius: 6, border: 'none', background: 'transparent', fontSize: 12, fontWeight: 600, color: '#b91c1c', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                                      >
+                                        <Trash size={14} weight="duotone" /> Delete Shipment
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                                <div style={{ color: '#94a3b8' }}><IcoChev /></div>
+                              </div>
+                            );
+                          })()}
                         </td>
                       </tr>
                     ))}
@@ -544,32 +658,96 @@ export default function ShipmentsListPage() {
                       <span style={{ fontSize: 11, color: '#7a827c' }}>
                         {new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={e => { e.stopPropagation(); handleDeleteShipment(s); }}
-                          aria-label={`Delete ${s.shipment_name}`}
-                          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px 9px', background: '#fff', border: '1px solid #fecaca', borderRadius: 7, color: '#b91c1c', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
-                        >
-                          <Trash size={13} weight="duotone" />
-                        </button>
-                        {s.farmer_count === 0 ? (
-                          <button
-                            type="button"
-                            onClick={e => { e.stopPropagation(); router.push(`/shipments/import?shipment=${s.id}`); }}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 11px', background: '#fafaf8', border: '1px solid #e5e4de', borderRadius: 7, fontSize: 11.5, fontWeight: 600, color: '#37413b', cursor: 'pointer', fontFamily: 'inherit' }}
-                          >
-                            + Add Farms
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={e => { e.stopPropagation(); router.push(`/dds/new?shipment_id=${s.id}`); }}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 11px', background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 7, fontSize: 11.5, fontWeight: 700, color: '#0f4c3a', cursor: 'pointer', fontFamily: 'inherit' }}
-                          >
-                            <IcoFile /> EU Filing
-                          </button>
-                        )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, position: 'relative' }}>
+                        {(() => {
+                          const action = getShipmentNextAction(s);
+                          const ts = ACTION_TONE_STYLES[action.tone];
+                          const isMenuOpen = openMenuId === `m-${s.id}`;
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); router.push(action.href); }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '6px 11px',
+                                  background: ts.bg,
+                                  border: `1px solid ${ts.border}`,
+                                  borderRadius: 7,
+                                  fontSize: 11.5,
+                                  fontWeight: 700,
+                                  color: ts.color,
+                                  cursor: 'pointer',
+                                  fontFamily: 'inherit',
+                                }}
+                              >
+                                <IcoFile /> {action.label}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`More actions for ${s.shipment_name}`}
+                                onClick={(e) => { e.stopPropagation(); setOpenMenuId(isMenuOpen ? null : `m-${s.id}`); }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  width: 30,
+                                  height: 30,
+                                  background: isMenuOpen ? '#f4f3ee' : '#fff',
+                                  border: '1px solid #e5e4de',
+                                  borderRadius: 7,
+                                  color: '#475569',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <DotsThreeVertical size={15} weight="bold" />
+                              </button>
+                              {isMenuOpen && (
+                                <div
+                                  role="menu"
+                                  onClick={(e) => e.stopPropagation()}
+                                  style={{
+                                    position: 'absolute',
+                                    right: 0,
+                                    bottom: 'calc(100% + 4px)',
+                                    minWidth: 165,
+                                    background: '#fff',
+                                    border: '1px solid #e5e4de',
+                                    borderRadius: 9,
+                                    boxShadow: '0 10px 28px rgba(20,24,21,0.16)',
+                                    padding: 5,
+                                    zIndex: 40,
+                                  }}
+                                >
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => { setOpenMenuId(null); router.push(`/shipments/import?shipment=${s.id}`); }}
+                                    style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 6, border: 'none', background: 'transparent', fontSize: 12.5, fontWeight: 500, color: '#26302a', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                                  >
+                                    <IcoUp /> Add Farms
+                                  </button>
+                                  <div style={{ height: 1, background: '#ecebe6', margin: '4px 4px' }} />
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      if (window.confirm(`Delete shipment "${s.shipment_name}"?`)) {
+                                        handleDeleteShipment(s);
+                                      }
+                                    }}
+                                    style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 6, border: 'none', background: 'transparent', fontSize: 12.5, fontWeight: 600, color: '#b91c1c', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                                  >
+                                    <Trash size={14} weight="duotone" /> Delete
+                                  </button>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -625,10 +803,12 @@ export default function ShipmentsListPage() {
         /* 640–767px tablet portrait */
         @media (max-width: 767px) {
           #nx-list-pad   { padding: 12px 14px !important; gap: 12px !important; }
-          #nx-stats-grid { grid-template-columns: 1fr 1fr !important; }
+          #nx-stats-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+          #nx-stats-grid > div { padding: 11px 12px !important; gap: 9px !important; }
           #nx-list-header { height: auto !important; flex-direction: column !important; align-items: flex-start !important; padding: 12px 0 !important; gap: 10px !important; }
-          #nx-list-actions { width: 100% !important; flex-wrap: wrap !important; }
-          #nx-list-actions button { flex: 1 1 auto !important; justify-content: center !important; }
+          #nx-list-actions { width: 100% !important; flex-wrap: wrap !important; gap: 6px !important; }
+          #nx-list-actions > button,
+          #nx-list-actions > a { flex: 1 1 auto !important; justify-content: center !important; padding: 8px 10px !important; font-size: 12px !important; }
           #nx-list-hdr-wrap { padding: 0 14px !important; }
         }
 
@@ -640,7 +820,8 @@ export default function ShipmentsListPage() {
 
         /* 320–479px small phone */
         @media (max-width: 479px) {
-          #nx-stats-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+          #nx-stats-grid { grid-template-columns: 1fr 1fr !important; gap: 7px !important; }
+          #nx-stats-grid > div { padding: 10px 10px !important; }
           #nx-list-pad { padding: 8px 10px !important; }
         }
       `}</style>

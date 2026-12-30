@@ -4,9 +4,14 @@ import { use, useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useApp } from '@/lib/AppContext';
+import SatelliteTimelineCard from '@/components/SatelliteTimelineCard';
+import LegalityQuestionnaireCard from '@/components/LegalityQuestionnaireCard';
+import PlotCaseTrackerCard from '@/components/PlotCaseTrackerCard';
 import { supabase } from '@/lib/supabase';
 import { parseGeoJSONText, parseKMLText } from '@/lib/geojsonUtils';
 import KisanLedgerPanel from '@/components/KisanLedgerPanel';
+import WhispRiskDecisionPanel from '@/components/WhispRiskDecisionPanel';
+import type { ShadeCoffeeOverride } from '@/lib/riskDecisionTree';
 import {
   CaretLeft,
   CaretRight,
@@ -205,14 +210,14 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
   }
 
   if (loading || fetching) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 36, height: 36, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/>
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 
   if (error || !farmer) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', padding: 32, fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', padding: 32, fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ maxWidth: 640, margin: '0 auto', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 14, padding: '16px 20px', fontSize: 14, color: '#b91c1c', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>{error ?? 'Farmer not found'}</span>
         <button onClick={() => router.push('/farmers')} style={{ fontSize: 13, color: '#0f4c3a', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>← Back to farmers</button>
@@ -355,10 +360,10 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
   const locationStr = [farmer.village, farmer.district, farmer.state].filter(Boolean).join(', ') || '—';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
 
       {/* ── Top bar ───────────────────────────────────────────────────────── */}
-      <header style={{ minHeight: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '10px 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+      <header id="nx-fd-header" style={{ minHeight: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '10px 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={() => router.push('/farmers')}
             style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#64748b', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px', borderRadius: 8 }}
@@ -521,6 +526,27 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
               </div>
             </div>
 
+            {/* FAO Whisp + Koltiva 5-Step Risk Decision Tree */}
+            <WhispRiskDecisionPanel
+              hasValidGeometry={Boolean(
+                farmer.gps_latitude &&
+                farmer.gps_longitude &&
+                (Number(farmer.land_area_hectares || 0) <= 4 || hasPolygon)
+              )}
+              satelliteStatus={farmer.satellite_status}
+              deforestationDetected={Boolean(farmer.deforestation_detected)}
+              hasLegalityDocs={Boolean(farmer.survey_number || farmer.plot_number || farmer.certification)}
+              onSaveOverride={async (ov: ShadeCoffeeOverride) => {
+                const stamp = `[SHADE_OVERRIDE:${ov.reviewedBy}|${ov.supportingDocType || 'field_audit'}|${ov.reviewedAt}] ${ov.evidenceNote}`;
+                const mergedNotes = farmer.notes ? `${farmer.notes}\n${stamp}` : stamp;
+                await supabase
+                  .from('shipment_farmers')
+                  .update({ notes: mergedNotes })
+                  .eq('id', farmer.id);
+                setFarmer((prev) => (prev ? { ...prev, notes: mergedNotes } : prev));
+              }}
+            />
+
             {/* Farmer details card */}
             <div style={{ ...C, overflow: 'hidden' }}>
               <div style={{ padding: '14px 18px', borderBottom: '1px solid #f7f7f4' }}>
@@ -558,6 +584,25 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
                 )}
               </div>
             </div>
+
+            {Number.isFinite(Number(farmer.gps_latitude)) && Number.isFinite(Number(farmer.gps_longitude)) && (
+              <SatelliteTimelineCard
+                lat={Number(farmer.gps_latitude)}
+                lng={Number(farmer.gps_longitude)}
+                farmerName={farmer.farmer_name}
+              />
+            )}
+
+            <LegalityQuestionnaireCard
+              farmerId={farmer.id}
+              farmerName={farmer.farmer_name}
+              cropType={farmer.crop_type}
+            />
+
+            <PlotCaseTrackerCard
+              farmerId={farmer.id}
+              farmerName={farmer.farmer_name}
+            />
           </div>
 
           {/* RIGHT column */}
@@ -716,7 +761,8 @@ export default function FarmerDetailPage({ params }: { params: Promise<{ id: str
 
         /* 640–767px tablet portrait */
         @media (max-width: 767px) {
-          #nx-fd-pad     { padding: 12px 14px !important; gap: 12px !important; }
+          #nx-fd-header  { position: static !important; padding: 10px 14px !important; flex-wrap: wrap !important; gap: 8px !important; }
+          #nx-fd-pad     { padding: 12px 12px !important; gap: 12px !important; }
           #nx-fd-hero    { grid-template-columns: 1fr 1fr !important; }
           #nx-fd-details { grid-template-columns: 1fr 1fr !important; }
         }

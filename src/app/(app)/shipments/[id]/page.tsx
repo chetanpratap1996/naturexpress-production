@@ -16,8 +16,12 @@ import {
   Trash,
   DownloadSimple,
   MagnifyingGlass,
+  WhatsappLogo,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import ShipmentMilestonesBar from '@/components/ShipmentMilestonesBar';
+import YieldPlausibilityCard from '@/components/YieldPlausibilityCard';
+import { playErrorThud, playSuccessChime } from '@/lib/microFeedback';
 
 const IcoBack    = () => <CaretLeft size={16} weight="bold" />;
 const IcoFarmer  = () => <UsersThree size={16} weight="duotone" />;
@@ -110,8 +114,40 @@ export default function ShipmentDetailPage({
   const [farmBusy,   setFarmBusy]   = useState(true);
   const [notFound,   setNotFound]   = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [linkedDds,  setLinkedDds]  = useState<{ status: string | null; reference_number: string | null } | null>(null);
 
   const [showAddFarmer,   setShowAddFarmer]   = useState(false);
+  const [voiceLinkBusy,   setVoiceLinkBusy]   = useState(false);
+
+  const handleShareVoiceLink = async () => {
+    setVoiceLinkBusy(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const res = await fetch(`/api/shipments/${shipmentId}/voice-link`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Could not generate voice link');
+      if (json.url && typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(json.url).catch(() => {});
+      }
+      playSuccessChime();
+      toast.success('1-tap Farmer Voice Link copied! Opening WhatsApp…');
+      if (json.whatsappUrl && typeof window !== 'undefined') {
+        window.open(json.whatsappUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      playErrorThud();
+      toast.error(err instanceof Error ? err.message : 'Failed to create voice link');
+    } finally {
+      setVoiceLinkBusy(false);
+    }
+  };
 
   const hasFetched = useRef(false);
 
@@ -184,6 +220,27 @@ export default function ShipmentDetailPage({
           }
         }
         setShipBusy(false);
+      });
+
+    // Load latest linked Due Diligence Statement (DDS) for truthful milestone tracking
+    supabase
+      .from('dds_submissions')
+      .select('status,reference_number')
+      .eq('shipment_id', shipmentId)
+      .eq('user_id', uid)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data: ddsRow }) => {
+        if (ddsRow) {
+          setLinkedDds({
+            status: (ddsRow.status as string | null) ?? null,
+            reference_number: (ddsRow.reference_number as string | null) ?? null,
+          });
+        } else {
+          setLinkedDds(null);
+        }
       });
   }, [user?.id, shipmentId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -430,7 +487,7 @@ export default function ShipmentDetailPage({
 
   // ─── Loading / error states ──────────────────────────────────────────────────
   if (loading || shipBusy) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
     </div>
@@ -438,7 +495,7 @@ export default function ShipmentDetailPage({
   if (!user) return null;
 
   if (fetchError) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ textAlign: 'center', maxWidth: 420, padding: 24 }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: '#b91c1c', margin: '0 0 8px' }}>Connection interrupted</p>
         <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px' }}>{fetchError}</p>
@@ -451,7 +508,7 @@ export default function ShipmentDetailPage({
   );
 
   if (notFound) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ textAlign: 'center' }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '0 0 8px' }}>Shipment not found</p>
         <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 20px' }}>This shipment may have been deleted or you don&apos;t have access.</p>
@@ -466,7 +523,7 @@ export default function ShipmentDetailPage({
 
   // ─── Main render ────────────────────────────────────────────────────────────
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
 
       {/* ── Topbar ──────────────────────────────────────────────────────────── */}
       <header id="nx-ship-header" style={{ minHeight: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '10px 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
@@ -491,6 +548,11 @@ export default function ShipmentDetailPage({
             <button onClick={() => router.push(`/shipments/import?shipment=${shipmentId}`)}
               style={{ padding: '6px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, background: '#fff', fontSize: 12, fontWeight: 600, color: '#334155', cursor: 'pointer', fontFamily: 'inherit' }}>
               Import Farms
+            </button>
+            <button onClick={() => { void handleShareVoiceLink(); }} disabled={voiceLinkBusy}
+              title="Copy & share a zero-login 1-tap Voice + GPS link for farmers via WhatsApp"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', border: '1.5px solid #86efac', borderRadius: 8, background: '#f0fdf4', fontSize: 12, fontWeight: 700, color: '#166534', cursor: voiceLinkBusy ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+              <WhatsappLogo size={14} weight="fill" /> {voiceLinkBusy ? 'Creating Link…' : 'Farmer Voice Link'}
             </button>
             {farmers.length > 0 && (
               <>
@@ -553,6 +615,17 @@ export default function ShipmentDetailPage({
           ))}
         </div>
 
+        {/* ── Anti-laundering yield plausibility check ───────────────────────── */}
+        {!shipBusy && shipment && (
+          <YieldPlausibilityCard
+            productType={shipment.product_type}
+            totalAreaHa={
+              farmers.reduce((sum, f) => sum + (Number(f.land_area_hectares) || 0), 0) ||
+              Number(shipment.total_land_area || 0)
+            }
+          />
+        )}
+
         {/* ── Action status banner ────────────────────────────────────────────── */}
         {actionBanner && (
           <div style={{
@@ -576,6 +649,29 @@ export default function ShipmentDetailPage({
               </a>
             )}
           </div>
+        )}
+
+        {/* ── State-aware 5-milestone due diligence tracker ────────────────── */}
+        {shipment && (
+          <ShipmentMilestonesBar
+            input={{
+              id: shipment.id,
+              shipment_name: shipment.shipment_name ?? undefined,
+              status: shipment.status,
+              farmer_count: farmers.length || shipment.farmer_count || 0,
+              compliance_score: shipment.compliance_score,
+              missing_geolocation_count: farmers.filter(
+                (f) => f.gps_latitude == null || f.gps_longitude == null || Number.isNaN(Number(f.gps_latitude)) || Number.isNaN(Number(f.gps_longitude))
+              ).length,
+              satellite_pending_count: farmers.filter((f) => String(f.satellite_status || '').toLowerCase() === 'pending').length,
+              satellite_failed_count: farmers.filter((f) => String(f.satellite_status || '').toLowerCase() === 'failed').length,
+              deforestation_risk_count: farmers.filter(
+                (f) => String(f.satellite_status || '').toLowerCase() === 'risk' || String(f.risk_level || '').toLowerCase() === 'high'
+              ).length,
+              dds_status: linkedDds?.status ?? null,
+              dds_reference_number: linkedDds?.reference_number ?? null,
+            }}
+          />
         )}
 
         {/* ── Tab bar ───────────────────────────────────────────────────────── */}
@@ -950,14 +1046,14 @@ export default function ShipmentDetailPage({
         @media (max-width: 1023px) {
           #nx-ship-pad   { padding: 16px 20px !important; }
           #nx-stats-grid { grid-template-columns: repeat(2,1fr) !important; }
-          #nx-ship-header{ padding: 0 20px !important; }
+          #nx-ship-header{ padding: 10px 20px !important; height: auto !important; flex-wrap: wrap !important; gap: 8px !important; }
         }
         @media (max-width: 767px) {
-          #nx-ship-pad   { padding: 12px 14px !important; }
+          #nx-ship-pad   { padding: 12px 12px !important; }
           #nx-stats-grid { grid-template-columns: repeat(2,1fr) !important; gap: 8px !important; }
-          #nx-ship-header{ padding: 10px 14px !important; }
+          #nx-ship-header{ position: static !important; padding: 10px 14px !important; flex-wrap: wrap !important; gap: 8px !important; }
           #nx-farm-thead,
-          #nx-farm-row   { grid-template-columns: 1.8fr 1fr 78px 36px !important; padding: 10px 12px !important; }
+          #nx-farm-row   { grid-template-columns: minmax(0,1.6fr) minmax(0,0.9fr) 68px 32px !important; padding: 10px 10px !important; gap: 6px !important; }
           #nx-farm-thead > span:nth-child(3),
           #nx-farm-row   > span:nth-child(3),
           #nx-farm-thead > span:nth-child(4),
@@ -965,6 +1061,10 @@ export default function ShipmentDetailPage({
         }
         @media (max-width: 479px) {
           #nx-stats-grid { grid-template-columns: 1fr 1fr !important; }
+          #nx-farm-thead,
+          #nx-farm-row   { grid-template-columns: minmax(0,1.8fr) 64px 30px !important; }
+          #nx-farm-thead > span:nth-child(2),
+          #nx-farm-row   > span:nth-child(2) { display: none !important; }
         }
       `}</style>
     </div>

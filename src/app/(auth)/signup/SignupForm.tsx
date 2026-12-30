@@ -7,6 +7,8 @@ import { useApp } from '@/lib/AppContext';
 import { supabase } from '@/lib/supabase';
 import { EnvelopeSimple, Check } from '@phosphor-icons/react';
 import BrandLogo from '@/components/BrandLogo';
+import { playErrorThud, playScanComplete } from '@/lib/microFeedback';
+import { getStoredAttribution } from '@/lib/utmAttribution';
 
 const inp: React.CSSProperties = {
   width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
@@ -41,13 +43,14 @@ export default function SignupForm() {
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim() || !password || !name.trim()) return;
-    if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
+    if (password.length < 8) { playErrorThud(); setError('Password must be at least 8 characters.'); return; }
     setSubmitting(true);
     setError('');
 
     const selectedPlan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
     const redirectPath = selectedPlan === 'growth' || selectedPlan === 'pro' ? '/plans' : '/dashboard';
 
+    const attribution = getStoredAttribution();
     const { error: err } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -56,13 +59,17 @@ export default function SignupForm() {
           full_name: name.trim(),
           company_name: company.trim(),
           phone: phone.trim(),
+          ...(attribution?.utm_source ? { attribution_source: attribution.utm_source } : {}),
+          ...(attribution?.utm_medium ? { attribution_medium: attribution.utm_medium } : {}),
+          ...(attribution?.utm_campaign ? { attribution_campaign: attribution.utm_campaign } : {}),
+          ...(attribution?.hs ? { attribution_hs: attribution.hs } : {}),
         },
         emailRedirectTo: `${window.location.origin}${redirectPath}`,
       },
     });
 
-    if (err) { setError(err.message); setSubmitting(false); }
-    else setDone(true);
+    if (err) { playErrorThud(); setError(err.message); setSubmitting(false); }
+    else { playScanComplete(); setDone(true); }
   }
 
   const focusIn  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#0f4c3a'; e.target.style.background = '#fff'; };
@@ -70,7 +77,7 @@ export default function SignupForm() {
 
   if (done) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+      <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
         <div style={{ width: '100%', maxWidth: 440, background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: '40px 36px', boxShadow: '0 4px 32px rgba(13,20,17,0.08)', textAlign: 'center' }}>
           <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#eaf2ee', border: '2px solid #cce0d6', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', color: '#0f4c3a' }}>
             <EnvelopeSimple size={28} weight="duotone" />
@@ -93,7 +100,7 @@ export default function SignupForm() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4', padding: 16, fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div style={{ width: '100%', maxWidth: 440 }}>
 
         <div style={{ background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 12, padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -134,7 +141,7 @@ export default function SignupForm() {
                 style={inp} placeholder="Rajesh Kumar"
               />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 7 }}>
                   Company <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span>

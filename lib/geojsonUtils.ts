@@ -198,6 +198,10 @@ function validatePolygonRing(ring: unknown): { valid: boolean; reason?: string }
   if (hasPolygonSelfIntersection(ring as number[][])) {
     return { valid: false, reason: 'Polygon boundary has self-intersecting edges (rejected by EU TRACES NT)' };
   }
+  const ringArea = computePolygonAreaHectares(ring as number[][]);
+  if (ringArea <= 0) {
+    return { valid: false, reason: 'Polygon has zero area (collinear or collapsed vertices — rejected by EU TRACES NT)' };
+  }
   return { valid: true };
 }
 
@@ -252,7 +256,10 @@ export function isPlotEudrGeometryValid(farmer: {
   return { valid: true };
 }
 
-/** Build RFC 7946 GeoJSON FeatureCollection for EU TRACES NT */
+/** Build RFC 7946 GeoJSON FeatureCollection strictly compliant with EU TRACES NT V4 rules:
+ * - Coordinates rounded & deduplicated to 6 decimals BEFORE emission (avoids server-side truncation collapse)
+ * - Case-sensitive TRACES-recognized properties: ProducerName, ProducerCountry, ProductionPlace, Area
+ */
 export function buildEudrGeoJSON(
   farmers: Array<{
     id?: string;
@@ -267,27 +274,293 @@ export function buildEudrGeoJSON(
   }>,
   originCountry = 'IN'
 ) {
+  const cleanCountry = String(originCountry || 'IN').trim().toUpperCase().slice(0, 2);
   return {
     type: 'FeatureCollection' as const,
     features: farmers.map((f, idx) => {
-      const geometry: EUDRGeometry =
-        f.geometry_geojson && (f.geometry_geojson.type === 'Polygon' || f.geometry_geojson.type === 'MultiPolygon')
-          ? f.geometry_geojson
-          : {
-              type: 'Point',
-              coordinates: [round6(Number(f.gps_longitude)), round6(Number(f.gps_latitude))],
-            };
+      const rawGeom = f.geometry_geojson;
+      let geometry: EUDRGeometry;
+      if (rawGeom && rawGeom.type === 'Polygon' && Array.isArray(rawGeom.coordinates?.[0])) {
+        geometry = {
+          type: 'Polygon',
+          coordinates: [normalizePolygonRing(rawGeom.coordinates[0])],
+        };
+      } else if (rawGeom && rawGeom.type === 'MultiPolygon' && Array.isArray(rawGeom.coordinates)) {
+        geometry = {
+          type: 'MultiPolygon',
+          coordinates: rawGeom.coordinates
+            .filter((poly) => Array.isArray(poly?.[0]) && poly[0].length >= 3)
+            .map((poly) => [normalizePolygonRing(poly[0])]),
+        };
+      } else {
+        geometry = {
+          type: 'Point',
+          coordinates: [round6(Number(f.gps_longitude)), round6(Number(f.gps_latitude))],
+        };
+      }
+
+      const rawArea = Number(f.land_area_hectares);
+      const areaHa = Number.isFinite(rawArea) && rawArea > 0
+        ? Math.round(rawArea * 100) / 100
+        : geometry.type === 'Polygon'
+          ? computePolygonAreaHectares(geometry.coordinates[0])
+          : geometry.type === 'MultiPolygon'
+            ? Math.round(
+                geometry.coordinates.reduce((sum, poly) => sum + computePolygonAreaHectares(poly[0]), 0) * 100
+              ) / 100
+            : 0;
+
+      const label = (f.farmer_name || `Plot-${idx + 1}`).trim();
+      const place = [label, f.village, f.district, f.state].filter(Boolean).join(', ');
+      const properties: Record<string, string | number> = {
+        ProducerName: label,
+        ProducerCountry: cleanCountry,
+        ProductionPlace: place,
+      };
+      if (areaHa > 0) {
+        properties.Area = areaHa;
+      }
+
       return {
         type: 'Feature' as const,
-        properties: {
-          ProductionPlace: f.farmer_name || `Plot-${idx + 1}`,
-          ProducerCountry: originCountry,
-          Area: Number(f.land_area_hectares || 0),
-          Location: [f.village, f.district, f.state].filter(Boolean).join(', ') || undefined,
-        },
+        properties,
         geometry,
       };
     }),
+  };
+}
+
+/** Count total coordinate vertices across a GeoJSON FeatureCollection (TRACES NT ceiling ~1,000,000) */
+export function countGeoJsonVertices(geojson: { features?: Array<{ geometry?: EUDRGeometry | null }> }): number {
+  let count = 0;
+  for (const feat of geojson.features || []) {
+    const g = feat.geometry;
+    if (!g) continue;
+    if (g.type === 'Point') {
+      count += 1;
+    } else if (g.type === 'Polygon') {
+      for (const ring of g.coordinates || []) count += ring.length;
+    } else if (g.type === 'MultiPolygon') {
+      for (const poly of g.coordinates || []) {
+        for (const ring of poly || []) count += ring.length;
+      }
+    }
+  }
+  return count;
+}
+
+export interface TracesGeoJsonAuditIssue {
+  featureIndex: number;
+  featureName: string;
+  severity: 'error' | 'warning';
+  code:
+    | 'SWAPPED_LAT_LNG'
+    | 'POINT_OVER_4HA'
+    | 'POINT_MISSING_AREA'
+    | 'POLYGON_HOLE_DETECTED'
+    | 'RING_OPEN'
+    | 'SELF_INTERSECTION'
+    | 'PRECISION_COLLAPSE_RISK'
+    | 'UTM_COORDS'
+    | 'INVALID_COUNTRY'
+    | 'PAYLOAD_TOO_LARGE'
+    | 'VERTEX_LIMIT_EXCEEDED';
+  message: string;
+}
+
+export interface TracesGeoJsonAuditReport {
+  valid: boolean;
+  byteSize: number;
+  vertexCount: number;
+  featureCount: number;
+  issues: TracesGeoJsonAuditIssue[];
+}
+
+/**
+ * Full TRACES NT Pre-Flight Audit covering all 6 production landmines:
+ * 1. Swapped [lat, lng] / UTM coordinates
+ * 2. 6-decimal truncation topology collapse (validates rounded rings!)
+ * 3. >4 ha Point rule violation & missing Area default-to-4ha trap
+ * 4. Internal polygon holes (rejected on simple Polygons)
+ * 5. Open rings & self-intersections
+ * 6. 25 MB byte ceiling & ~1M vertex ceiling
+ */
+export function validateGeoJsonForTraces(input: {
+  type: 'FeatureCollection';
+  features: Array<{
+    type?: string;
+    properties?: Record<string, unknown>;
+    geometry?: EUDRGeometry | null;
+  }>;
+}): TracesGeoJsonAuditReport {
+  const issues: TracesGeoJsonAuditIssue[] = [];
+  const rawStr = JSON.stringify(input);
+  const byteSize = typeof Buffer !== 'undefined'
+    ? Buffer.byteLength(rawStr, 'utf-8')
+    : new TextEncoder().encode(rawStr).length;
+  const vertexCount = countGeoJsonVertices(input);
+
+  if (byteSize > 25 * 1024 * 1024) {
+    issues.push({
+      featureIndex: -1,
+      featureName: 'FeatureCollection',
+      severity: 'error',
+      code: 'PAYLOAD_TOO_LARGE',
+      message: `Payload is ${(byteSize / (1024 * 1024)).toFixed(2)} MB — exceeds TRACES NT 25 MB limit. Split into multiple DDS statements.`,
+    });
+  }
+  if (vertexCount > 950_000) {
+    issues.push({
+      featureIndex: -1,
+      featureName: 'FeatureCollection',
+      severity: 'error',
+      code: 'VERTEX_LIMIT_EXCEEDED',
+      message: `GeoJSON has ${vertexCount.toLocaleString()} vertices — approaches/exceeds TRACES NT ~1M vertex ceiling. Simplify polygons with Douglas-Peucker.`,
+    });
+  }
+
+  (input.features || []).forEach((feat, idx) => {
+    const props = feat.properties || {};
+    const name = String(props.ProducerName || props.ProductionPlace || props.name || props.farmer_name || `Feature #${idx + 1}`);
+    const country = props.ProducerCountry;
+    if (country !== undefined && !/^[A-Z]{2}$/.test(String(country).trim())) {
+      issues.push({
+        featureIndex: idx,
+        featureName: name,
+        severity: 'warning',
+        code: 'INVALID_COUNTRY',
+        message: `ProducerCountry "${String(country)}" should be uppercase ISO 3166-1 alpha-2 (e.g., "IN").`,
+      });
+    }
+
+    const g = feat.geometry;
+    if (!g) return;
+
+    const areaVal = Number(props.Area ?? props.area_ha ?? props.land_area_hectares ?? 0);
+
+    if (g.type === 'Point') {
+      const [x, y] = g.coordinates;
+      if (Math.abs(x) > 180 || Math.abs(y) > 90) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'UTM_COORDS',
+          message: `Point [${x}, ${y}] is outside WGS 84 range — looks like projected UTM coordinates.`,
+        });
+      } else if (x >= 6 && x <= 38 && y >= 68 && y <= 98) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'SWAPPED_LAT_LNG',
+          message: `Point [${x}, ${y}] looks like swapped [lat, lng] instead of RFC 7946 [lng, lat].`,
+        });
+      }
+      if (!Number.isFinite(areaVal) || areaVal <= 0) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'warning',
+          code: 'POINT_MISSING_AREA',
+          message: 'Point omits Area (or Area is 0). TRACES NT silently defaults omitted Point Area to 4.0 ha.',
+        });
+      } else if (areaVal > 4) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'POINT_OVER_4HA',
+          message: `Plot is ${areaVal} ha (>4 ha). EUDR Article 9 mandates a closed Polygon, not a Point.`,
+        });
+      }
+      return;
+    }
+
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    polys.forEach((poly) => {
+      if (poly.length > 1) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'POLYGON_HOLE_DETECTED',
+          message: `Polygon contains ${poly.length - 1} internal hole ring(s). TRACES NT rejects polygons with holes — split into clean exterior rings.`,
+        });
+      }
+      const rawRing = poly[0];
+      if (!Array.isArray(rawRing) || rawRing.length < 4) return;
+      const first = rawRing[0];
+      const last = rawRing[rawRing.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'RING_OPEN',
+          message: 'Polygon ring is not closed (first vertex must equal last vertex).',
+        });
+      }
+      if (rawRing.some(([x, y]) => Math.abs(x) > 180 || Math.abs(y) > 90)) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'UTM_COORDS',
+          message: 'Polygon contains out-of-range coordinates (likely UTM meters instead of WGS 84).',
+        });
+      } else if (rawRing.some(([x, y]) => x >= 6 && x <= 38 && y >= 68 && y <= 98)) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'SWAPPED_LAT_LNG',
+          message: 'Polygon vertices appear swapped as [lat, lng] instead of RFC 7946 [lng, lat].',
+        });
+      }
+      // Simulate TRACES NT 6-decimal truncation BEFORE checking collapse/self-intersection
+      const rounded = rawRing.map(([lng, lat]) => [round6(lng), round6(lat)]);
+      const deduped: number[][] = [];
+      for (const pt of rounded) {
+        const prev = deduped[deduped.length - 1];
+        if (!prev || prev[0] !== pt[0] || prev[1] !== pt[1]) deduped.push(pt);
+      }
+      if (deduped.length < 4) {
+        issues.push({
+          featureIndex: idx,
+          featureName: name,
+          severity: 'error',
+          code: 'PRECISION_COLLAPSE_RISK',
+          message: 'After 6-decimal TRACES truncation, fewer than 4 vertices remain (zero-area collapse).',
+        });
+      } else {
+        if (!hasPolygonSelfIntersection(rawRing) && hasPolygonSelfIntersection(deduped)) {
+          issues.push({
+            featureIndex: idx,
+            featureName: name,
+            severity: 'error',
+            code: 'PRECISION_COLLAPSE_RISK',
+            message: '6-decimal TRACES truncation creates a self-intersection that does not exist in raw GPS coords.',
+          });
+        } else if (hasPolygonSelfIntersection(rawRing)) {
+          issues.push({
+            featureIndex: idx,
+            featureName: name,
+            severity: 'error',
+            code: 'SELF_INTERSECTION',
+            message: 'Polygon has self-intersecting edges (rejected by EU TRACES NT).',
+          });
+        }
+      }
+    });
+  });
+
+  return {
+    valid: issues.every((i) => i.severity !== 'error'),
+    byteSize,
+    vertexCount,
+    featureCount: (input.features || []).length,
+    issues,
   };
 }
 
@@ -447,7 +720,11 @@ export interface AutoHealResult {
  * - Untangles self-intersecting bow-tie rings via angular sort around centroid
  * - Closes open rings, removes duplicate vertices, enforces RFC 7946 CCW & 6-decimal precision
  */
-export function autoHealGeometry(geom: EUDRGeometry, utmZone = 43): AutoHealResult {
+export function autoHealGeometry(
+  geom: EUDRGeometry,
+  utmZone = 43,
+  existingAreaHa?: number
+): AutoHealResult {
   const fixesApplied: string[] = [];
 
   const healCoord = (pt: number[]): [number, number] => {
@@ -466,40 +743,60 @@ export function autoHealGeometry(geom: EUDRGeometry, utmZone = 43): AutoHealResu
 
   if (geom.type === 'Point') {
     const [lng, lat] = healCoord(geom.coordinates);
+    // Preserve 0 (unknown) when area is not provided — never fabricate a fake 1.0 ha plot area
+    const safeArea = Number.isFinite(existingAreaHa) && Number(existingAreaHa) > 0
+      ? Math.round(Number(existingAreaHa) * 100) / 100
+      : 0;
+    if (safeArea === 0) {
+      fixesApplied.push('Plot area missing on Point — enter actual hectares to avoid TRACES NT default 4.0 ha assumption');
+    }
     return {
       geometry: { type: 'Point', coordinates: [lng, lat] },
       fixesApplied: Array.from(new Set(fixesApplied)),
-      areaHa: 1.0,
+      areaHa: safeArea,
       centroid: { lat, lng },
     };
   }
 
-  const rawRing = geom.type === 'Polygon' ? geom.coordinates[0] : geom.coordinates[0][0];
-  const pts = rawRing.map(healCoord);
-
-  // Check for self-intersection before healing
-  const hasSelfIntersection = (ring: number[][]) => {
-    if (ring.length < 4) return false;
-    for (let i = 0; i < ring.length - 1; i++) {
-      for (let j = i + 2; j < ring.length - 1; j++) {
-        if (i === 0 && j === ring.length - 2) continue;
-        if (segmentsIntersect(ring[i], ring[i + 1], ring[j], ring[j + 1])) return true;
-      }
+  const healRing = (rawRing: number[][]): number[][] => {
+    const pts = rawRing.map(healCoord);
+    const normalized = normalizePolygonRing(pts);
+    if (normalized.length !== rawRing.length) {
+      fixesApplied.push('Closed polygon ring & removed duplicate vertices');
     }
-    return false;
+    if (hasPolygonSelfIntersection(normalized)) {
+      // Do NOT silently reorder vertices by centroid angle (destroys concave farm boundaries).
+      // Preserve original geometry so validation flags it for manual field correction.
+      fixesApplied.push('Self-intersecting polygon detected — manual boundary review required');
+    }
+    return normalized;
   };
 
-  const normalized = normalizePolygonRing(pts);
-  if (normalized.length !== rawRing.length) {
-    fixesApplied.push('Closed polygon ring & removed duplicate vertices');
+  if (geom.type === 'MultiPolygon') {
+    const healedPolys = geom.coordinates
+      .filter((poly) => Array.isArray(poly?.[0]) && poly[0].length >= 3)
+      .map((poly) => {
+        if (poly.length > 1) {
+          fixesApplied.push('Removed internal polygon hole ring(s) for TRACES NT compatibility');
+        }
+        return [healRing(poly[0])];
+      });
+    const healedMulti: GeoJSONMultiPolygon = { type: 'MultiPolygon', coordinates: healedPolys };
+    const areaHa = Math.round(
+      healedPolys.reduce((sum, poly) => sum + computePolygonAreaHectares(poly[0]), 0) * 100
+    ) / 100;
+    return {
+      geometry: healedMulti,
+      fixesApplied: Array.from(new Set(fixesApplied)),
+      areaHa,
+      centroid: computeCentroid(healedMulti),
+    };
   }
 
-  if (hasSelfIntersection(normalized)) {
-    // Do NOT silently reorder vertices by centroid angle (destroys concave farm boundaries).
-    // Preserve original geometry so validation flags it for manual field correction.
-    fixesApplied.push('Self-intersecting polygon detected — manual boundary review required');
+  if (geom.coordinates.length > 1) {
+    fixesApplied.push('Removed internal polygon hole ring(s) for TRACES NT compatibility');
   }
-
+  const normalized = healRing(geom.coordinates[0]);
   const healedPoly: GeoJSONPolygon = { type: 'Polygon', coordinates: [normalized] };
   const areaHa = computePolygonAreaHectares(normalized);
   const centroid = computeCentroid(healedPoly);

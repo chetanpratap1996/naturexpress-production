@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sendContactSupportEmail } from '@/lib/serverEmail';
 import { checkRateLimit } from '@/lib/rateLimit';
 
+function sanitizeAttrTag(raw?: unknown, maxLen = 64): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, maxLen);
+  return cleaned || undefined;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ip =
@@ -16,13 +22,19 @@ export async function POST(request: NextRequest) {
       );
     }
     const body = await request.json();
-    const { name, email, company, subject, message, category } = body as {
+    const { name, email, company, subject, message, category, attribution } = body as {
       name?: string;
       email?: string;
       company?: string;
       subject?: string;
       message?: string;
       category?: string;
+      attribution?: {
+        utm_source?: string;
+        utm_medium?: string;
+        utm_campaign?: string;
+        hs?: string;
+      };
     };
 
     if (!name?.trim() || !email?.trim() || !message?.trim()) {
@@ -42,6 +54,14 @@ export async function POST(request: NextRequest) {
       subject: subject?.trim(),
       message: message.trim(),
       category: category?.trim(),
+      attribution: attribution
+        ? {
+            utm_source: sanitizeAttrTag(attribution.utm_source),
+            utm_medium: sanitizeAttrTag(attribution.utm_medium),
+            utm_campaign: sanitizeAttrTag(attribution.utm_campaign),
+            hs: typeof attribution.hs === 'string' ? attribution.hs.replace(/[^0-9]/g, '').slice(0, 8) || undefined : undefined,
+          }
+        : undefined,
     });
 
     if (!result.success) {

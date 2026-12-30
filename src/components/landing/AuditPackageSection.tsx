@@ -19,7 +19,7 @@ const DELIVERABLES = [
   {
     icon: MapPin,
     title: 'Article 9 Geolocation Report',
-    desc: 'Validated plot coordinates distinguishing <4 ha single GPS points from ≥4 ha closed WGS 84 polygons.',
+    desc: 'Validated plot coordinates distinguishing ≤4 ha single GPS points from >4 ha closed WGS 84 polygons.',
   },
   {
     icon: Broadcast,

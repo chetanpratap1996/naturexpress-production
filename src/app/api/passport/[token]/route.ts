@@ -67,13 +67,15 @@ export async function GET(
     }
 
     const { token } = await params;
-    if (!token || !/^[A-Za-z0-9_-]{8,128}$/.test(token)) {
+    const isDemoToken = token === 'demo' || token === 'demo-eudr-passport-2026';
+
+    if (!isDemoToken && (!token || !/^[A-Za-z0-9_-]{8,128}$/.test(token))) {
       return NextResponse.json({ error: 'Invalid passport token' }, { status: 400 });
     }
 
-    // Permanent, zero-DB-dependency sample demo passport for live 10-minute walkthroughs.
-    // Explicitly labelled as DEMO PREVIEW so sample data never masquerades as live satellite output.
-    if (token === 'demo-eudr-passport-2026') {
+    // Permanent, zero-DB-dependency sample demo passport (evergreen /passport/demo).
+    // Explicitly labelled as SAMPLE PREVIEW so illustrative data never masquerades as live satellite output.
+    if (isDemoToken) {
       const demoFarmers = [
         {
           id: 'demo-plot-coffee-1',
@@ -81,73 +83,152 @@ export async function GET(
           village: 'Aldur',
           district: 'Chikmagalur',
           state: 'Karnataka',
-          gps_latitude: 13.3161,
-          gps_longitude: 75.772,
+          gps_latitude: 13.316100,
+          gps_longitude: 75.772000,
           land_area_hectares: 5.4,
           satellite_status: 'compliant',
           deforestation_detected: false,
           satellite_checked_at: null,
+          harvest_period: '2026-11 to 2026-12',
+          legality_status: 'sample_pending_review',
           geometry_geojson: {
             type: 'Polygon' as const,
             coordinates: [
               [
-                [75.7705, 13.3150],
-                [75.7735, 13.3150],
-                [75.7735, 13.3172],
-                [75.7705, 13.3172],
-                [75.7705, 13.3150],
+                [75.770754, 13.315196],
+                [75.773246, 13.315196],
+                [75.773246, 13.317004],
+                [75.770754, 13.317004],
+                [75.770754, 13.315196],
               ],
             ],
           },
+          original_geometry_note: 'Submitted as 5-vertex closed WGS 84 polygon (geodesic area: 5.40 ha). No automatic vertex reordering applied.',
           crop_type: 'Shade Coffee',
+          satellite_evidence: {
+            isIllustrative: true,
+            baselineDate: '2020-12-18',
+            acquisitionDate: '2026-12-08',
+            sceneId: 'ILLUSTRATIVE_S2B_T43PDR_20261208',
+            cloudCoverPct: 4.2,
+            ndvi2020: 0.74,
+            ndviCurrent: 0.72,
+            sarVhDeltaDb: -0.3,
+            falsePositiveMitigated: true,
+            mitigationReason: 'Illustrative same-season Sentinel-2 + Sentinel-1 SAR cross-check for shade-grown coffee canopy.',
+            agroforestryLikely: true,
+            reviewOutcome: 'no_change_detected_sample',
+            protectedAreaOverlap: {
+              flagged: false,
+              zoneName: 'None detected (illustrative WDPA check)',
+              source: 'postgis_wdpa' as const,
+            },
+          },
         },
         {
-          id: 'demo-plot-rubber-2',
-          farmer_name: 'Pala Smallholder Rubber Plot (Sample)',
-          village: 'Pala',
-          district: 'Kottayam',
-          state: 'Kerala',
-          gps_latitude: 9.7138,
-          gps_longitude: 76.6836,
-          land_area_hectares: 2.3,
+          id: 'demo-plot-coffee-2',
+          farmer_name: 'Kodagu Arabica Smallholder Plot (Sample)',
+          village: 'Madikeri',
+          district: 'Kodagu',
+          state: 'Karnataka',
+          gps_latitude: 12.424412,
+          gps_longitude: 75.738245,
+          land_area_hectares: 2.35,
           satellite_status: 'compliant',
           deforestation_detected: false,
           satellite_checked_at: null,
+          harvest_period: '2026-11 to 2026-12',
+          legality_status: 'sample_pending_review',
           geometry_geojson: null,
-          crop_type: 'Rubber',
+          original_geometry_note: 'Plot ≤ 4 ha: WGS 84 6-decimal Point coordinate permitted under EUDR Art. 2(28). Area explicitly supplied.',
+          crop_type: 'Shade Coffee',
+          satellite_evidence: {
+            isIllustrative: true,
+            baselineDate: '2020-12-14',
+            acquisitionDate: '2026-12-05',
+            sceneId: 'ILLUSTRATIVE_S2A_T43PDQ_20261205',
+            cloudCoverPct: 6.1,
+            ndvi2020: 0.71,
+            ndviCurrent: 0.70,
+            sarVhDeltaDb: -0.1,
+            falsePositiveMitigated: false,
+            agroforestryLikely: true,
+            reviewOutcome: 'no_change_detected_sample',
+            protectedAreaOverlap: {
+              flagged: false,
+              zoneName: 'None detected (illustrative WDPA check)',
+              source: 'postgis_wdpa' as const,
+            },
+          },
         },
         {
-          id: 'demo-plot-wood-3',
-          farmer_name: 'Kaylana Agro-Forest Timber Lot (Sample)',
-          village: 'Kaylana',
-          district: 'Jodhpur',
-          state: 'Rajasthan',
-          gps_latitude: 26.2712,
-          gps_longitude: 72.9685,
-          land_area_hectares: 3.1,
+          id: 'demo-plot-coffee-3',
+          farmer_name: 'Sakleshpur Valley Coffee Lot (Sample)',
+          village: 'Sakleshpur',
+          district: 'Hassan',
+          state: 'Karnataka',
+          gps_latitude: 12.944218,
+          gps_longitude: 75.786634,
+          land_area_hectares: 3.15,
           satellite_status: 'compliant',
           deforestation_detected: false,
           satellite_checked_at: null,
+          harvest_period: '2026-11 to 2026-12',
+          legality_status: 'sample_pending_review',
           geometry_geojson: null,
-          crop_type: 'Wood / Furniture',
+          original_geometry_note: 'Plot ≤ 4 ha: WGS 84 6-decimal Point coordinate permitted under EUDR Art. 2(28). Area explicitly supplied.',
+          crop_type: 'Shade Coffee',
+          satellite_evidence: {
+            isIllustrative: true,
+            baselineDate: '2020-12-18',
+            acquisitionDate: '2026-12-08',
+            sceneId: 'ILLUSTRATIVE_S2B_T43PDR_20261208',
+            cloudCoverPct: 3.8,
+            ndvi2020: 0.76,
+            ndviCurrent: 0.74,
+            sarVhDeltaDb: -0.2,
+            falsePositiveMitigated: false,
+            agroforestryLikely: true,
+            reviewOutcome: 'no_change_detected_sample',
+            protectedAreaOverlap: {
+              flagged: false,
+              zoneName: 'None detected (illustrative WDPA check)',
+              source: 'postgis_wdpa' as const,
+            },
+          },
         },
       ];
       const demoGeojson = buildEudrGeoJSON(demoFarmers, 'IN');
-      const demoXml = `<?xml version="1.0" encoding="UTF-8"?>\n<DueDiligenceStatement xmlns="urn:eu:europa:ec:traces:eudr:dds:v1">\n  <Header>\n    <DocumentId>DEMO-DDS-2026-001</DocumentId>\n    <Regulation>EU 2023/1115</Regulation>\n    <Mode>SAMPLE_PREVIEW_ONLY</Mode>\n  </Header>\n  <Product>\n    <Description>Shade-Grown Arabica Coffee (Sample Demo)</Description>\n    <HSCode>0901.11</HSCode>\n    <NetMass unit="kg">12400</NetMass>\n    <CountryOfProduction>IN</CountryOfProduction>\n  </Product>\n</DueDiligenceStatement>`;
+      const demoXml = `<?xml version="1.0" encoding="UTF-8"?>\n<!--\n  NatureXpress Buyer Handoff Summary XML (Illustrative Sample Only).\n  NOT for direct TRACES NT portal upload:\n  - TRACES NT portal UI upload accepts RFC 7946 GeoJSON (.geojson).\n  - Automated EU submission uses TRACES NT V4 SOAP API:\n    http://ec.europa.eu/tracesnt/certificate/eudr/due-diligence-statement/v4\n-->\n<HandoffSummary xmlns="urn:naturexpress:eudr:handoff-summary:v1">\n  <Header>\n    <DocumentId>NX-DEMO-COFFEE-01</DocumentId>\n    <Regulation>EU 2023/1115 (amended by Reg. 2025/2650)</Regulation>\n    <LifecycleStatus>SAMPLE_PREVIEW</LifecycleStatus>\n    <Version>1.0</Version>\n  </Header>\n  <Product>\n    <Description>Shade-Grown Arabica Green Coffee (Sample Demo)</Description>\n    <HSCode>0901.11</HSCode>\n    <NetMass unit="KGM">12400</NetMass>\n    <CountryOfProduction>IN</CountryOfProduction>\n    <HarvestPeriod>2026-11 to 2026-12</HarvestPeriod>\n  </Product>\n  <Traceability>\n    <PlotCount>3</PlotCount>\n    <TotalAreaHectares>10.90</TotalAreaHectares>\n    <TraceabilityCoveragePct>100</TraceabilityCoveragePct>\n    <UnverifiedMixedKg>0</UnverifiedMixedKg>\n  </Traceability>\n</HandoffSummary>`;
+      const demoAuditSeal = buildCryptographicAuditBundle({
+        shipmentId: 'NX-DEMO-COFFEE-01',
+        userId: 'demo',
+        referenceNumber: 'NX-DEMO-COFFEE-01',
+        tracesReferenceNumber: null,
+        geojson: demoGeojson,
+        farmersEvidence: demoFarmers,
+        massBalanceSummary: { netMassKg: 12400, hsCode: '0901.11' },
+      });
 
       return NextResponse.json({
         passport: {
           is_demo_preview: true,
-          reference_number: 'DEMO-DDS-2026-001',
+          reference_number: 'NX-DEMO-COFFEE-01',
           traces_reference_number: null,
-          status: 'demo_preview',
+          status: 'sample_preview',
+          lifecycle_status: 'sample_preview',
+          version: '1.0',
           hs_code: '0901.11',
+          commodity: 'Coffee',
+          harvest_period: '2026-11 to 2026-12',
+          country_risk_checked_at: '2026-12-15',
           net_mass_kg: 12400,
-          invoice_number: 'SAMPLE-INV-2026',
+          invoice_number: 'SAMPLE-INV-001',
           buyer_name: 'Hamburg Specialty Coffee GmbH (Sample)',
           buyer_country: 'DE',
-          created_at: new Date().toISOString(),
+          created_at: '2026-12-15T09:30:00.000Z',
           xml_content: demoXml,
+          xml_kind: 'handoff_summary',
           operator: {
             company_name: 'DEMO — Kaveri Agro Exports',
             location: 'Chikmagalur, Karnataka, India',
@@ -155,11 +236,58 @@ export async function GET(
           },
           farmers: demoFarmers,
           geojson: demoGeojson,
+          audit_seal: {
+            ...demoAuditSeal,
+            sealedAt: '2026-12-15T09:30:00.000Z',
+            retentionUntil: '2031-12-15T09:30:00.000Z',
+          },
+          traceability_chain: {
+            coveragePct: 100,
+            linkedPlotsCount: 3,
+            unverifiedMixedKg: 0,
+            stages: [
+              { stage: 'Production Plots', qtyLabel: '10.90 ha across 3 coffee plots', ref: '3 WGS 84 records' },
+              { stage: 'Harvest', qtyLabel: '62,000 kg ripe cherry (illustrative)', ref: 'Nov–Dec 2026 harvest window' },
+              { stage: 'Procurement', qtyLabel: '15,500 kg parchment received', ref: 'Segregated coffee-only lots' },
+              { stage: 'Processing & Curing', qtyLabel: '12,400 kg clean green bean (0.80× yield)', ref: 'Batch cure · 0 kg mixed' },
+              { stage: 'Export Consignment', qtyLabel: '12,400 kg net mass → DE', ref: 'SAMPLE-INV-001 · HS 0901.11' },
+            ],
+          },
+          legality_evidence: [
+            {
+              category: 'Land Use & Tenure Rights',
+              documentType: 'RTC / Pahani Extract (Sample Placeholder)',
+              authority: 'Govt. of Karnataka Revenue Dept.',
+              status: 'missing',
+              note: 'Illustrative demo omits private land records. Real shipments attach verified RTC/Pahani PDFs.',
+            },
+            {
+              category: 'Environmental Compliance',
+              documentType: 'Shade-Coffee Agroforestry Declaration',
+              authority: 'Estate / Coffee Board Registration',
+              status: 'pending_review',
+              note: 'Recommended supporting record for shade-coffee agroforestry under EUDR Art. 9(1)(h).',
+            },
+            {
+              category: 'Labour & Human Rights',
+              documentType: 'Supplier Self-Declaration (Statutory Compliance)',
+              authority: 'Exporter / FPO Signatory',
+              status: 'pending_review',
+              note: 'Separate legality stream required regardless of India Low-Risk status.',
+            },
+            {
+              category: 'Tax, Anti-Corruption & Trade',
+              documentType: 'Coffee Board RCMC & Export Invoice',
+              authority: 'Coffee Board of India / DGFT',
+              status: 'pending_review',
+              note: 'Attach shipping bill / RCMC for 5-year Art. 12 retention.',
+            },
+          ],
           eu_buyer_handoff: {
             downstreamPassThroughEligible: false,
             regulationBasis: 'Regulation (EU) 2025/2650 & Implementing Regulation (EU) 2025/1093',
             instructions:
-              'SAMPLE DEMO PREVIEW: Download the RFC 7946 GeoJSON, DDS XML, and Audit Dossier PDF to preview the EU Buyer Handoff package.',
+              'SAMPLE PREVIEW: Download the RFC 7946 GeoJSON (for direct TRACES NT portal upload), Handoff Summary XML, GS1 JSON-LD, and Audit Dossier PDF to preview the EU Buyer Handoff package.',
           },
         },
       });

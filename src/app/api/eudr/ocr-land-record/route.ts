@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { requireAuth } from '@/lib/apiAuth';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { parseIndianLandAreaToHectares } from '@/lib/indiaLandUnits';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
     const prompt = `You are an Indian agricultural & forestry land-record OCR specialist for EUDR compliance.
 Extract structured data from this land record (e.g., RTC/Pahani, 7/12 Extract, Khasra/Khatauni, Patta, or Harvest Permit).
@@ -75,6 +76,21 @@ Return ONLY valid JSON with these exact keys:
     }
 
     const extracted = JSON.parse(jsonMatch[0]);
+    // Always verify/override LLM unit conversion with deterministic India land-unit math
+    const deterministicArea = extracted.rawAreaText
+      ? parseIndianLandAreaToHectares(String(extracted.rawAreaText))
+      : null;
+    if (deterministicArea) {
+      extracted.normalizedAreaHectares = deterministicArea.hectares;
+      extracted.areaUnitSource = deterministicArea.sourceUnit;
+      extracted.requiresPolygon = deterministicArea.requiresPolygon;
+      if (deterministicArea.warning) {
+        extracted.areaWarning = deterministicArea.warning;
+      }
+    } else if (typeof extracted.normalizedAreaHectares === 'number' && extracted.normalizedAreaHectares > 0) {
+      extracted.requiresPolygon = extracted.normalizedAreaHectares > 4;
+    }
+
     const docHa = Number(extracted.normalizedAreaHectares || 0);
     const gpsHa = Number(gpsAreaHa || 0);
     const areaMismatchFlagged =
@@ -82,6 +98,7 @@ Return ONLY valid JSON with these exact keys:
 
     return NextResponse.json({
       extracted,
+      deterministicUnitVerified: Boolean(deterministicArea),
       gpsAreaHa: gpsHa || null,
       areaMismatchFlagged,
       mismatchReason: areaMismatchFlagged

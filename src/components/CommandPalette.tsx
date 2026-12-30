@@ -4,6 +4,13 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/AppContext';
 import {
+  HOME_ITEM,
+  NAV_GROUPS,
+  ADMINISTRATION_ITEMS,
+  PALETTE_ACTIONS,
+  type NavIconKey,
+} from '@/lib/navigation';
+import {
   MagnifyingGlass,
   SquaresFour,
   ShieldCheck,
@@ -16,7 +23,10 @@ import {
   Warehouse,
   DeviceMobile,
   GearSix,
-  Plus,
+  Handshake,
+  RocketLaunch,
+  BellRinging,
+  Pulse,
   X,
   ArrowElbowDownLeft,
 } from '@phosphor-icons/react';
@@ -24,9 +34,30 @@ import {
 interface PaletteItem {
   id: string;
   label: string;
-  group: 'Actions' | 'Navigation' | 'Shipments';
+  group: 'Actions' | 'Navigation' | 'Administration' | 'Shipments';
   href: string;
+  keywords: string[];
   icon: React.ReactNode;
+}
+
+function renderIcon(key: NavIconKey) {
+  switch (key) {
+    case 'home': return <SquaresFour size={16} weight="duotone" />;
+    case 'shield': return <ShieldCheck size={16} weight="duotone" />;
+    case 'package': return <Package size={16} weight="duotone" />;
+    case 'upload': return <UploadSimple size={16} weight="duotone" />;
+    case 'map': return <MapTrifold size={16} weight="duotone" />;
+    case 'file': return <FileText size={16} weight="duotone" />;
+    case 'folder': return <FolderOpen size={16} weight="duotone" />;
+    case 'handshake': return <Handshake size={16} weight="duotone" />;
+    case 'warehouse': return <Warehouse size={16} weight="duotone" />;
+    case 'mobile': return <DeviceMobile size={16} weight="duotone" />;
+    case 'users': return <UsersThree size={16} weight="duotone" />;
+    case 'gear': return <GearSix size={16} weight="duotone" />;
+    case 'rocket': return <RocketLaunch size={16} weight="duotone" />;
+    case 'bell': return <BellRinging size={16} weight="duotone" />;
+    case 'pulse': return <Pulse size={16} weight="duotone" />;
+  }
 }
 
 export default function CommandPalette() {
@@ -75,35 +106,54 @@ export default function CommandPalette() {
   }, [open]);
 
   const items: PaletteItem[] = useMemo(() => {
-    const base: PaletteItem[] = [
-      { id: 'act-ship', label: 'New Shipment', group: 'Actions', href: '/shipments/new', icon: <Plus size={16} weight="bold" /> },
-      { id: 'act-imp', label: 'Import Farms (Excel / CSV / GeoJSON)', group: 'Actions', href: '/shipments/import', icon: <UploadSimple size={16} weight="duotone" /> },
-      { id: 'act-dds', label: 'New EU Filing (DDS)', group: 'Actions', href: '/dds/new', icon: <FileText size={16} weight="duotone" /> },
-      { id: 'act-pre', label: 'Run Pre-Purchase Screener', group: 'Actions', href: '/pre-purchase', icon: <ShieldCheck size={16} weight="duotone" /> },
-      { id: 'nav-ov', label: 'Overview Dashboard', group: 'Navigation', href: '/dashboard', icon: <SquaresFour size={16} weight="duotone" /> },
-      { id: 'nav-sh', label: 'All Shipments', group: 'Navigation', href: '/shipments/list', icon: <Package size={16} weight="duotone" /> },
-      { id: 'nav-fm', label: 'Farms & Map', group: 'Navigation', href: '/farmers', icon: <MapTrifold size={16} weight="duotone" /> },
-      { id: 'nav-dd', label: 'EU Filings (DDS)', group: 'Navigation', href: '/dds', icon: <FileText size={16} weight="duotone" /> },
-      { id: 'nav-dc', label: 'Document Vault', group: 'Navigation', href: '/documents', icon: <FolderOpen size={16} weight="duotone" /> },
-      { id: 'nav-sp', label: 'Suppliers', group: 'Navigation', href: '/suppliers', icon: <UsersThree size={16} weight="duotone" /> },
-      { id: 'nav-ag', label: 'Aggregators & Silos', group: 'Navigation', href: '/aggregators', icon: <Warehouse size={16} weight="duotone" /> },
-      { id: 'nav-fc', label: 'Field Capture PWA', group: 'Navigation', href: '/field-capture', icon: <DeviceMobile size={16} weight="duotone" /> },
-      { id: 'nav-st', label: 'Settings & EORI', group: 'Navigation', href: '/settings', icon: <GearSix size={16} weight="duotone" /> },
-    ];
+    const actionItems: PaletteItem[] = PALETTE_ACTIONS.map((a) => ({
+      id: a.id,
+      label: a.label,
+      group: 'Actions',
+      href: a.href,
+      keywords: a.keywords,
+      icon: renderIcon(a.iconKey),
+    }));
+
+    const navItems: PaletteItem[] = [HOME_ITEM, ...NAV_GROUPS.flatMap((g) => g.items)].map((n) => ({
+      id: `nav-${n.href}`,
+      label: n.badge ? `${n.label} (${n.badge})` : n.label,
+      group: 'Navigation',
+      href: n.href,
+      keywords: n.keywords,
+      icon: renderIcon(n.iconKey),
+    }));
+
+    const adminItems: PaletteItem[] = ADMINISTRATION_ITEMS.map((n) => ({
+      id: `adm-${n.href}`,
+      label: n.label,
+      group: 'Administration',
+      href: n.href,
+      keywords: n.keywords,
+      icon: renderIcon(n.iconKey),
+    }));
+
     const shipItems: PaletteItem[] = (shipments || []).slice(0, 8).map((s) => ({
       id: `ship-${s.id}`,
       label: `${s.shipment_name || 'Shipment'} (${s.product_type || 'EUDR'} · ${s.destination_country || 'EU'})`,
       group: 'Shipments',
       href: `/shipments/${s.id}`,
+      keywords: [s.shipment_name || '', s.product_type || '', s.destination_country || '', 'shipment'],
       icon: <Package size={16} weight="duotone" />,
     }));
-    return [...base, ...shipItems];
+
+    return [...actionItems, ...navItems, ...adminItems, ...shipItems];
   }, [shipments]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items;
-    return items.filter((i) => i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q));
+    return items.filter(
+      (i) =>
+        i.label.toLowerCase().includes(q) ||
+        i.group.toLowerCase().includes(q) ||
+        i.keywords.some((k) => k.toLowerCase().includes(q))
+    );
   }, [items, query]);
 
   useEffect(() => {
@@ -118,13 +168,13 @@ export default function CommandPalette() {
     router.push(item.href);
   };
 
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleInputKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+      setActiveIndex((prev) => (filtered.length ? (prev + 1) % filtered.length : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex((prev) => (filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0));
+      setActiveIndex((prev) => (filtered.length ? (prev - 1 + filtered.length) % filtered.length : 0));
     } else if (e.key === 'Enter' && filtered[activeIndex]) {
       e.preventDefault();
       selectItem(filtered[activeIndex]);
@@ -133,131 +183,170 @@ export default function CommandPalette() {
 
   if (!open) return null;
 
+  const grouped = filtered.reduce<Record<string, Array<{ item: PaletteItem; idx: number }>>>((acc, item, idx) => {
+    if (!acc[item.group]) acc[item.group] = [];
+    acc[item.group].push({ item, idx });
+    return acc;
+  }, {});
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Quick Jump command palette"
+      aria-label="Quick Jump Command Palette"
       onClick={() => setOpen(false)}
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(20, 24, 21, 0.48)',
+        background: 'rgba(20, 24, 21, 0.45)',
         backdropFilter: 'blur(3px)',
         zIndex: 100,
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'center',
-        paddingTop: 'max(10vh, calc(24px + env(safe-area-inset-top, 0px)))',
-        paddingLeft: 14,
-        paddingRight: 14,
-        paddingBottom: 'env(safe-area-inset-bottom, 16px)',
+        padding: '12vh 16px 24px',
       }}
     >
       <div
-        className="nx-scale-in"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: 560,
+          maxWidth: 540,
           background: '#ffffff',
-          borderRadius: 16,
+          borderRadius: 14,
           border: '1px solid #e5e4de',
-          boxShadow: '0 24px 60px rgba(20, 24, 21, 0.22)',
+          boxShadow: '0 24px 64px rgba(20, 24, 21, 0.22)',
           overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          maxHeight: '70vh',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: '1px solid #f2f1ec' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '12px 14px',
+            borderBottom: '1px solid #e5e4de',
+          }}
+        >
           <MagnifyingGlass size={18} weight="bold" color="#5c635e" />
           <input
             ref={inputRef}
-            autoFocus
+            type="text"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Jump to shipment, page, or action…"
-            aria-label="Search commands, pages, and shipments"
-            style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14, color: '#141815', background: 'transparent', minWidth: 0 }}
+            placeholder="Search pages, shipments, DDS, pre-purchase, or import..."
+            style={{
+              flex: 1,
+              border: 'none',
+              outline: 'none',
+              fontSize: 14,
+              color: '#141815',
+              background: 'transparent',
+              fontFamily: 'inherit',
+            }}
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Close quick jump"
+            aria-label="Close search"
             style={{
-              background: '#f4f3ee',
-              border: '1px solid #e5e4de',
+              width: 28,
+              height: 28,
               borderRadius: 7,
-              width: 30,
-              height: 30,
-              cursor: 'pointer',
+              border: '1px solid #e5e4de',
+              background: '#f4f3ee',
               color: '#5c635e',
+              cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              flexShrink: 0,
             }}
           >
             <X size={14} weight="bold" />
           </button>
         </div>
 
-        <div ref={listRef} role="listbox" style={{ maxHeight: 'min(360px, 55dvh)', overflowY: 'auto', padding: 8 }}>
+        <div ref={listRef} style={{ flex: 1, overflowY: 'auto', padding: '8px 8px 12px' }}>
           {filtered.length === 0 ? (
-            <p style={{ textAlign: 'center', fontSize: 13, color: '#7a827c', padding: '28px 12px', margin: 0 }}>
-              No matching commands for &ldquo;{query}&rdquo;
+            <p style={{ margin: '28px 0', textAlign: 'center', fontSize: 13, color: '#7a827c' }}>
+              No matching pages or shipments found.
             </p>
           ) : (
-            filtered.map((item, idx) => {
-              const isSelected = idx === activeIndex;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  data-idx={idx}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => selectItem(item)}
+            Object.entries(grouped).map(([groupName, entries]) => (
+              <div key={groupName} style={{ marginBottom: 8 }}>
+                <p
                   style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    padding: '10px 12px',
-                    borderRadius: 10,
-                    border: 'none',
-                    background: isSelected ? '#eaf2ee' : 'transparent',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    fontSize: 13,
-                    color: isSelected ? '#0f4c3a' : '#141815',
-                    transition: 'background 0.1s',
+                    margin: '6px 10px 4px',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
+                    textTransform: 'uppercase',
+                    color: '#7a827c',
                   }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span style={{ color: isSelected ? '#0f4c3a' : '#5c635e', flexShrink: 0, display: 'flex' }}>{item.icon}</span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: isSelected ? 700 : 500 }}>
-                      {item.label}
-                    </span>
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: isSelected ? '#0f4c3a' : '#7a827c', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      {item.group}
-                    </span>
-                    {isSelected && <ArrowElbowDownLeft size={12} weight="bold" color="#0f4c3a" />}
-                  </span>
-                </button>
-              );
-            })
+                  {groupName}
+                </p>
+                {entries.map(({ item, idx }) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-idx={idx}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => selectItem(item)}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '9px 10px',
+                        borderRadius: 8,
+                        border: 'none',
+                        background: isActive ? '#eaf2ee' : 'transparent',
+                        color: isActive ? '#0f4c3a' : '#26302a',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        fontSize: 13,
+                        fontWeight: isActive ? 700 : 500,
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      <span style={{ color: isActive ? '#0f4c3a' : '#5c635e', display: 'flex', flexShrink: 0 }}>
+                        {item.icon}
+                      </span>
+                      <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {item.label}
+                      </span>
+                      {isActive && <ArrowElbowDownLeft size={14} weight="bold" color="#0f4c3a" />}
+                    </button>
+                  );
+                })}
+              </div>
+            ))
           )}
         </div>
 
-        <div style={{ padding: '8px 14px', borderTop: '1px solid #f2f1ec', background: '#fafaf8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: '#7a827c' }}>
-          <span>↑↓ Navigate · Enter to open</span>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '8px 14px',
+            borderTop: '1px solid #e5e4de',
+            background: '#fafaf8',
+            fontSize: 11,
+            color: '#7a827c',
+          }}
+        >
+          <span>Use ↑↓ arrows to navigate · Enter to open</span>
           <span>Esc to close</span>
         </div>
       </div>

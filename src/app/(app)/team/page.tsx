@@ -148,7 +148,7 @@ export default function TeamPage() {
   const C: React.CSSProperties = { background: '#fff', border: '1px solid #e5e4de', borderRadius: 14, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' };
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -158,10 +158,10 @@ export default function TeamPage() {
   const pendingCount = invitations.filter(i => i.status === 'pending').length;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif" }}>
 
       {/* Topbar */}
-      <header style={{ height: 60, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)' }}>
+      <header id="nx-team-header" style={{ minHeight: 58, background: '#fff', borderBottom: '1px solid #e5e4de', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 28px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 1px 4px rgba(15,23,42,0.05)', flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h1 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: 0 }}>Team</h1>
           <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{pendingCount} pending invitation{pendingCount !== 1 ? 's' : ''}</p>
@@ -347,7 +347,8 @@ export default function TeamPage() {
         @keyframes nx-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
         * { box-sizing: border-box; }
         @media (max-width: 767px) {
-          #nx-team-page { padding: 14px !important; }
+          #nx-team-header { position: static !important; padding: 10px 14px !important; }
+          #nx-team-page { padding: 12px 12px !important; }
           #nx-team-invite-row { flex-direction: column !important; gap: 10px !important; }
           #nx-team-invite-row input,
           #nx-team-invite-row select,

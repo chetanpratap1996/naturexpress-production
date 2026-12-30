@@ -133,7 +133,13 @@ export const calculateComplianceScore = (data: ExporterFormData): ComplianceResu
   // 1. COUNTRY RISK FACTOR (Max penalty: 25 points)
   // ============================================================================
   
-  const countryRisk = COUNTRY_RISK_MAP[data.exportCountry] || "High";
+  const rawCountry = String(data.exportCountry || '').trim();
+  const normalizedCountryKey = Object.keys(COUNTRY_RISK_MAP).find(
+    (k) => k.toLowerCase() === rawCountry.toLowerCase()
+  );
+  const countryRisk = rawCountry.toUpperCase() === 'IN'
+    ? 'Low'
+    : (normalizedCountryKey ? COUNTRY_RISK_MAP[normalizedCountryKey] : 'High');
   const countryPenalty = countryRisk === "High" ? 25 : countryRisk === "Medium" ? 15 : 5;
   breakdown.countryRisk = countryPenalty;
   score -= countryPenalty;
@@ -440,7 +446,7 @@ export const calculateComplianceScore = (data: ExporterFormData): ComplianceResu
   // ============================================================================
   
   let riskLevel = RiskLevel.Low;
-  if (score < 50) {
+  if (isHighDefRisk || score < 50) {
     riskLevel = RiskLevel.High;
   } else if (score < 80) {
     riskLevel = RiskLevel.Medium;
@@ -450,7 +456,7 @@ export const calculateComplianceScore = (data: ExporterFormData): ComplianceResu
   // TIME TO COMPLIANCE ESTIMATE
   // ============================================================================
   
-  let estimatedTime = "Ready for EU Market";
+  let estimatedTime = "Screening complete — verify DDS";
   let estimatedDays = 0;
   
   if (score < 40) {

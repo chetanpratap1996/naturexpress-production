@@ -310,7 +310,7 @@ export default function AdminCommandCenterPage() {
 
   if (accessDenied) {
     return (
-      <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <div style={{ background: '#fff', border: '1px solid #fecaca', borderRadius: 16, padding: 32, maxWidth: 420, textAlign: 'center' }}>
           <WarningCircle size={40} weight="duotone" color="#b91c1c" />
           <h1 style={{ fontSize: 20, fontWeight: 800, color: '#0d1411', margin: '12px 0 6px' }}>Admin Access Required</h1>
@@ -340,7 +340,7 @@ export default function AdminCommandCenterPage() {
   const hotLeads = users.filter((u) => u.leadScore >= 40 && u.emailType !== 'Internal').slice(0, 6);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif", paddingBottom: 64 }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter',system-ui,sans-serif", paddingBottom: 64 }}>
       {/* Header */}
       <header style={{ background: '#0d1411', color: '#fff', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #0f4c3a' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -639,7 +639,7 @@ export default function AdminCommandCenterPage() {
                 {detail.user.profile && (
                   <form onSubmit={handlePlanOverride} style={{ background: '#eaf2ee', border: '1px solid #cce0d6', borderRadius: 12, padding: 14 }}>
                     <div style={{ fontSize: 12, fontWeight: 800, color: '#0f4c3a', marginBottom: 10 }}>Manual Plan / Custom Sprint Override</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, marginBottom: 8 }}>
                       <select value={planForm.plan} onChange={(e) => setPlanForm({ ...planForm, plan: e.target.value })} style={{ padding: 8, borderRadius: 8, border: '1px solid #cce0d6', fontSize: 12.5 }}>
                         <option value="Free">Free</option>
                         <option value="Growth">Growth</option>
@@ -662,7 +662,7 @@ export default function AdminCommandCenterPage() {
                 )}
 
                 {/* Counts */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, textAlign: 'center' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 8, textAlign: 'center' }}>
                   <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 10, padding: 10 }}>
                     <Package size={18} color="#0f4c3a" />
                     <div style={{ fontSize: 18, fontWeight: 800 }}>{detail.shipments.length}</div>

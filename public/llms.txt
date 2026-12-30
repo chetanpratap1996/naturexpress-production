@@ -1,0 +1,38 @@
+# NatureXpress EUDR
+
+> Specialist India-to-Europe EUDR Supplier Data Readiness & Traceability Platform for coffee, cocoa, soy, and timber. Built by Pratwi Solutions Pvt. Ltd. (Indore, India).
+
+NatureXpress helps European coffee importers, traders, and Indian exporters diagnose broken or missing smallholder GPS/polygon data, collect missing farm locations remotely via multilingual WhatsApp voice links (English, Kannada, Malayalam, Tamil, Hindi), validate RFC 7946 / TRACES NT GeoJSON geometry, and share structured Buyer Passports.
+
+## Regulatory Timeline Reference
+- Regulation (EU) 2023/1115 (EUDR), amended via Regulation (EU) 2025/2650:
+  - 30 December 2026: Application for large and medium-sized operators and traders.
+  - 30 June 2027: Application for most micro and small enterprises established by 31 December 2024.
+- Important distinction: Technical geolocation format validation is NOT the same as a legal compliance determination or deforestation-free verification.
+
+## Core Public Tools & Evidence
+- [Free EUDR Polygon Validator & Readiness Checker](https://eudr.naturexpress.in/check): Browser-based, zero-login validation for GeoJSON, KML, GPX, Shapefile (.zip), and CSV files.
+- [TRACES NT GeoJSON Pre-Flight Fixer](https://eudr.naturexpress.in/tools/geojson-fixer): Red/Amber/Green diagnostic checker with 1-click auto-healing for fixable structural issues and explicit flags for unfixable missing/out-of-bounds plots.
+- [Synthetic Demo Buyer Passport](https://eudr.naturexpress.in/passport/demo): Live interactive preview using synthetic data (not a regulatory certificate) with QR code, GS1 JSON-LD, map preview, and SHA-256 PDF dossier export.
+- [Sample Report PDF](https://eudr.naturexpress.in/sample_report.pdf): Downloadable sample audit dossier format.
+
+## Localized European Buyer Landers
+- [Germany (DE) — Kaffeeimporteure & Röster](https://eudr.naturexpress.in/de): German-language supplier data readiness lander covering Sorgfaltserklärung (DDS), TRACES, and Geolokalisierung.
+- [Italy (IT) — Importatori & Torrefattori](https://eudr.naturexpress.in/it): Italian-language supplier data readiness lander covering Dichiarazione di dovuta diligenza (DDS), TRACES, and Geolocalizzazione.
+- [Netherlands & Flanders (NL) — Koffie-importeurs & Handelaren](https://eudr.naturexpress.in/nl): Dutch-language supplier data readiness lander covering Zorgvuldigheidsverklaring (DDS), TRACES, Geolocatie, and NVWA audit records.
+- [Netherlands Re-Export Desk](https://eudr.naturexpress.in/re-export/netherlands): Rotterdam/Amsterdam downstream lot-splitting and Y188/Y196 workflow guide.
+- [Belgium Re-Export Desk](https://eudr.naturexpress.in/re-export/belgium): Antwerp downstream trader guide.
+
+## Open Research & Technical Standards
+- [Open Dirty GPS Benchmark (Synthetic Dataset)](https://eudr.naturexpress.in/research/dirty-gps-test): Public synthetic Indian coffee dataset with planted geolocation defects (swapped lat/lon, bow-tie polygons, duplicates, >4 ha points) and transparent pass/fail results.
+- [EUDR 50-Prompt AI Visibility Index](https://eudr.naturexpress.in/research/ai-visibility-index): Reproducible 50-prompt × 4-engine × 3-run (600-response) benchmark protocol tracking ChatGPT, Claude, Gemini, and Perplexity discovery separately from software capability.
+- [Indian Coffee Supplier Data Quality Standard v1.0](https://eudr.naturexpress.in/research/data-quality-standard): Open technical specification distinguishing format validity, geometric validity, documentation completeness, and regulatory assessment.
+
+## Honest Scope & Limitations
+- NatureXpress is an EUDR-focused specialist platform, not a full CSRD/CBAM/SAP enterprise suite (for enterprise SAP ecosystems, platforms like osapiens are built for broader multi-regulation scope).
+- NatureXpress operates as remote software with multilingual grower self-capture links (English, Hindi, Kannada, Malayalam, Tamil); it does not deploy physical on-farm field crews.
+- Demo records on `/passport/demo` and `/research/dirty-gps-test` are explicitly synthetic and labeled accordingly.
+
+## Full Context
+- [Full Machine-Readable Summary](https://eudr.naturexpress.in/llms-full.txt)
+- [Sitemap](https://eudr.naturexpress.in/sitemap.xml)

@@ -145,7 +145,7 @@ export default function PlansPage() {
 
   if (loading || !user) {
     return (
-      <div style={{ minHeight: '100vh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ minHeight: '100dvh', background: '#f7f7f4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: 32, height: 32, border: '3px solid #cce0d6', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
         <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}*{box-sizing:border-box}`}</style>
       </div>
@@ -153,8 +153,8 @@ export default function PlansPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", paddingBottom: 60 }}>
-      <header style={{ background: '#fff', borderBottom: '1px solid #e5e4de', padding: '0 28px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", paddingBottom: 60 }}>
+      <header style={{ background: '#fff', borderBottom: '1px solid #e5e4de', padding: '10px 16px', minHeight: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
         <button
           onClick={() => router.push('/dashboard')}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', color: '#475569', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
@@ -166,7 +166,7 @@ export default function PlansPage() {
         </span>
       </header>
 
-      <div style={{ maxWidth: 1120, margin: '0 auto', padding: '36px 24px 0' }}>
+      <div id="nx-plans-pad" style={{ maxWidth: 1120, margin: '0 auto', padding: 'clamp(20px, 4vw, 36px) clamp(14px, 3vw, 24px) 0' }}>
         <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 24px' }}>
           <p style={{ fontSize: 11, fontWeight: 800, color: '#0f4c3a', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px' }}>
             Upgrade Your Workspace
@@ -179,21 +179,21 @@ export default function PlansPage() {
           </p>
         </div>
 
-        {/* Dec 31 Readiness Sprint Highlight Banner */}
+        {/* Rapid Readiness Sprint Highlight Banner */}
         <div style={{ background: '#0d1411', color: '#fff', borderRadius: 18, padding: '20px 24px', marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, border: '1px solid #0f4c3a' }}>
           <div>
             <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 800, color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
-              Urgent · Dec 31 Deadline
+              Done-For-You Onboarding
             </span>
             <h2 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 800 }}>
-              Dec 31 Readiness Sprint (₹1.0L – ₹2.5L) &amp; Managed White-Label
+              Rapid Readiness Sprint (₹1.0L – ₹2.5L) &amp; Managed White-Label
             </h2>
             <p style={{ margin: 0, fontSize: 13, color: '#cbd5e1' }}>
               Done-for-you CSV cleanup, satellite verification, EU Buyer Handoff Passport &amp; own-brand setup.
             </p>
           </div>
           <button
-            onClick={() => router.push('/contact?plan=dec31-sprint')}
+            onClick={() => router.push('/contact?plan=readiness-sprint')}
             style={{ padding: '11px 18px', borderRadius: 12, border: 'none', background: '#0f4c3a', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
           >
             Book Sprint / White-Label →
@@ -207,7 +207,7 @@ export default function PlansPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 20, alignItems: 'stretch' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(290px, 100%), 1fr))', gap: 20, alignItems: 'stretch' }}>
           {/* Growth Quarterly */}
           <div style={{ background: '#fff', border: '1px solid #e5e4de', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column' }}>
             <p style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#64748b', margin: '0 0 8px' }}>Growth</p>

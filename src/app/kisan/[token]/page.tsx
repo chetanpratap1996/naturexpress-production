@@ -69,7 +69,7 @@ const UI_STRINGS: Record<
     khataTitle: 'Digital Farm Khata (Harvest & Sales Ledger)',
     khataSub: 'Permanent record of every kilo harvested and sold — usable for buyer negotiations and bank loans.',
     privacyTitle: 'Farmer Data Ownership & Privacy Guarantee',
-    privacyBody: 'Your land boundary, harvest, and sales records are used strictly to prove deforestation-free origin to export buyers and to help you access fair prices and farm loans — never shared with tax authorities without your consent.',
+    privacyBody: 'Your land boundary, harvest, and sales records are used strictly to prove deforestation-free origin to export buyers and to help you access fair prices and farm loans — never sold or shared for marketing, except as required by applicable law.',
   },
   hi: {
     badge: 'नेचरएक्सप्रेस किसान डिजिटल पासपोर्ट',

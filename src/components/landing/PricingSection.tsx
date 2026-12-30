@@ -27,20 +27,20 @@ const PLANS = [
   },
   {
     key: 'sprint',
-    name: 'Dec 31 Readiness Sprint',
-    tagline: 'Done-for-you onboarding & first EU-ready shipment dossier before deadline',
+    name: 'Rapid Readiness Sprint',
+    tagline: 'Done-for-you onboarding & first EU buyer-ready shipment evidence dossier',
     price: '₹1.0L – ₹2.5L',
     period: 'one-time',
     subNote: 'Fixed scope · Dedicated engineer · GST invoice issued',
     cta: 'Book Readiness Sprint',
-    href: '/contact?plan=dec31-sprint',
+    href: '/contact?plan=readiness-sprint',
     recommended: true,
-    badge: 'Urgent · Dec 31 Deadline',
+    badge: 'Done-For-You Onboarding',
     included: [
       'Dedicated engineer cleans & validates your GPS/polygon CSV',
       'Full Dec 31, 2020 baseline + shade-coffee SAR verification',
       'EU Buyer Compliance Passport ready to share with importers',
-      'Audit Dossier PDF, Excel Ledger, DDS XML & RFC 7946 GeoJSON',
+      'Audit Dossier PDF, Excel Ledger, Handoff Summary XML & RFC 7946 GeoJSON',
       'Zero EU entity required — Buyer Handoff pack built for your importer',
       'Live 10-min walkthrough + team training & WhatsApp desk',
     ],
@@ -76,7 +76,7 @@ export default function PricingSection() {
             Pricing
           </p>
           <h2 className="font-[family-name:var(--font-outfit)] text-2xl sm:text-4xl font-extrabold text-[#0d1411] tracking-tight mb-4">
-            Dec 31 Readiness Sprint &amp; Managed White-Label.
+            Rapid Readiness Sprint &amp; Managed White-Label.
           </h2>
           <p className="text-base text-slate-600">
             Shipment-ready EU Buyer Passports, GeoJSON, and DDS XML before the deadline. Self-serve annual &amp; quarterly options also available.
@@ -106,7 +106,7 @@ export default function PricingSection() {
                 <h3 className="font-[family-name:var(--font-outfit)] text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">
                   {plan.name}
                 </h3>
-                <div className="flex items-baseline gap-1.5 mb-1">
+                <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mb-1">
                   <span className="font-[family-name:var(--font-outfit)] text-3xl sm:text-4xl font-extrabold text-[#0d1411] tracking-tight tabular-nums">
                     {plan.price}
                   </span>

@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { INDIA_COMMODITY_CONVERSIONS } from '@/lib/eudrVerificationEngine';
 import WhatsAppPresetButton from '@/components/WhatsAppPresetButton';
 import { toast } from 'sonner';
+import PartnersTabBar from '@/components/PartnersTabBar';
 import {
   Plus,
   UsersThree,
@@ -135,7 +136,7 @@ export default function AggregatorsPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f7f4] pb-20 font-sans">
-      <header className="bg-white border-b border-[#e5e4de] py-4 px-6 sticky top-0 z-30">
+      <header className="bg-white border-b border-[#e5e4de] py-3.5 px-4 sm:px-6 md:sticky md:top-0 z-20">
         <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             <div className="bg-[#0f4c3a] p-2 rounded-xl text-white">
@@ -167,6 +168,10 @@ export default function AggregatorsPage() {
           </div>
         </div>
       </header>
+
+      <div className="max-w-7xl mx-auto px-6 pt-4">
+        <PartnersTabBar />
+      </div>
 
       <main className="max-w-7xl mx-auto px-6 py-8 space-y-6">
         {actionError && (

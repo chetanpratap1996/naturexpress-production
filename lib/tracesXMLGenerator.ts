@@ -1,6 +1,12 @@
 // lib/tracesXMLGenerator.ts — Deterministic EU TRACES NT XML, SOAP & GeoJSON generator
 
-import { buildEudrGeoJSON, isPlotEudrGeometryValid, type EUDRGeometry } from './geojsonUtils';
+import {
+  buildEudrGeoJSON,
+  countGeoJsonVertices,
+  isPlotEudrGeometryValid,
+  type EUDRGeometry,
+} from './geojsonUtils';
+import { getSupplementaryUnitForHsCode, isLeatherOrHidesExcluded } from './eudrCatalog';
 
 // ─── TRACES NT XML Data Interface ─────────────────────────────────────────────
 export interface TracesXMLData {
@@ -65,7 +71,19 @@ export function validateTracesReadiness(data: TracesXMLData): TracesValidationRe
 
   if (!data.companyName?.trim()) errors.push('Operator company name is required.');
   if (!data.operatorEORI?.trim()) warnings.push('Operator EORI number is missing (mandatory for EU customs clearance).');
-  if (!data.hsCode?.trim()) errors.push('Commodity HS code is required.');
+  if (!data.hsCode?.trim()) {
+    errors.push('Commodity HS code is required.');
+  } else if (isLeatherOrHidesExcluded(data.hsCode)) {
+    errors.push(`HS code ${data.hsCode} (cattle hides/skins/leather) was excluded from EUDR Annex I under Delegated Reg (EU) 2026/2102.`);
+  }
+  const cleanOrigin = String(data.originCountry || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(cleanOrigin)) {
+    errors.push(`Origin country "${data.originCountry || ''}" must be a valid 2-letter ISO 3166-1 alpha-2 code (e.g. "IN").`);
+  }
+  const suppUnit = getSupplementaryUnitForHsCode(data.hsCode);
+  if (suppUnit.requiredByTraces) {
+    warnings.push(`Supplementary unit required for HS ${data.hsCode}: ${suppUnit.label} (${suppUnit.unitCode}). ${suppUnit.note}`);
+  }
   if (!data.netMass || data.netMass <= 0) warnings.push('Net mass (kg) should be greater than 0.');
   if (!data.farmers || data.farmers.length === 0) errors.push('At least one verified farm plot is required.');
 
@@ -107,6 +125,7 @@ export function generateTracesXML(data: TracesXMLData): string {
     dateOfProduction,
   } = data;
 
+  const suppUnit = getSupplementaryUnitForHsCode(hsCode);
   const now = new Date().toISOString();
   const totalArea = farmers.reduce((sum, f) => sum + (f.land_area_hectares || 0), 0);
   const compliantCount = farmers.filter(f => f.satellite_status === 'compliant').length;
@@ -173,6 +192,7 @@ export function generateTracesXML(data: TracesXMLData): string {
     <Description>${esc(productType)}</Description>
     <HSCode>${esc(hsCode)}</HSCode>
     <NetMass unit="kg">${netMass}</NetMass>
+    <SupplementaryUnit code="${suppUnit.unitCode}" required="${suppUnit.requiredByTraces ? 'true' : 'false'}">${esc(suppUnit.label)}</SupplementaryUnit>
     <CountryOfProduction>${esc(originCountry)}</CountryOfProduction>
     <DateOfProduction>${dateOfProduction}</DateOfProduction>${invoiceNumber ? `
     <InvoiceReference>${esc(invoiceNumber)}</InvoiceReference>` : ''}
@@ -255,7 +275,7 @@ export function generateTracesSOAPEnvelope(data: TracesXMLData): string {
         <eudr:commodities>
           <eudr:descriptors>
             <eudr:descriptionOfGoods>${esc(data.productType)}</eudr:descriptionOfGoods>
-            <eudr:hsHeading>${esc(data.hsCode.replace('.', '').slice(0, 6))}</eudr:hsHeading>
+            <eudr:hsHeading>${esc(data.hsCode.replace(/\./g, '').slice(0, 6))}</eudr:hsHeading>
             <eudr:goodsMeasure>
               <eudr:netWeight>${data.netMass}</eudr:netWeight>
             </eudr:goodsMeasure>
@@ -295,10 +315,12 @@ function esc(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function calculateRiskLevel(farmers: { satellite_status: string }[]): string {
+function calculateRiskLevel(farmers: { satellite_status: string; deforestation_detected?: boolean }[]): string {
   if (farmers.length === 0) return 'INSUFFICIENT_DATA';
-  const unverifiedCount = farmers.filter(f => f.satellite_status !== 'compliant').length;
-  const riskCount = farmers.filter(f => f.satellite_status === 'risk').length;
+  const isRiskPlot = (f: { satellite_status: string; deforestation_detected?: boolean }) =>
+    f.satellite_status === 'risk' || f.deforestation_detected === true;
+  const riskCount = farmers.filter(isRiskPlot).length;
+  const unverifiedCount = farmers.filter(f => f.satellite_status !== 'compliant' && !isRiskPlot(f)).length;
   if (riskCount === 0 && unverifiedCount > 0) return 'PENDING_VERIFICATION';
   const riskPct = (riskCount / farmers.length) * 100;
   if (riskPct === 0) return 'NEGLIGIBLE';
@@ -315,38 +337,47 @@ export function generateTracesFilename(refNumber: string, ext: 'xml' | 'geojson'
 
 /**
  * Split oversized GeoJSON FeatureCollections to stay strictly under EU TRACES NT's
- * 25 MB (~1,000,000 coordinate points) payload ceiling.
+ * 25 MB AND ~1,000,000 coordinate vertex ceilings.
  */
 export function chunkGeoJSONForTraces(
   geojson: ReturnType<typeof generateTracesGeoJSON>,
-  maxBytes = 24 * 1024 * 1024
+  maxBytes = 24 * 1024 * 1024,
+  maxVertices = 950_000
 ): Array<ReturnType<typeof generateTracesGeoJSON>> {
   const fullJson = JSON.stringify(geojson);
   const byteLen = typeof Buffer !== 'undefined'
     ? Buffer.byteLength(fullJson, 'utf-8')
     : new TextEncoder().encode(fullJson).length;
+  const totalVerts = countGeoJsonVertices(geojson);
 
-  if (byteLen <= maxBytes || geojson.features.length <= 1) {
+  if ((byteLen <= maxBytes && totalVerts <= maxVertices) || geojson.features.length <= 1) {
     return [geojson];
   }
 
   const chunks: Array<ReturnType<typeof generateTracesGeoJSON>> = [];
   let currentFeatures: typeof geojson.features = [];
   let currentBytes = 128;
+  let currentVerts = 0;
 
   for (const feature of geojson.features) {
     const featStr = JSON.stringify(feature);
     const featBytes = typeof Buffer !== 'undefined'
       ? Buffer.byteLength(featStr, 'utf-8')
       : new TextEncoder().encode(featStr).length;
+    const featVerts = countGeoJsonVertices({ features: [feature] });
 
-    if (currentFeatures.length > 0 && currentBytes + featBytes + 2 > maxBytes) {
+    if (
+      currentFeatures.length > 0 &&
+      (currentBytes + featBytes + 2 > maxBytes || currentVerts + featVerts > maxVertices)
+    ) {
       chunks.push({ type: 'FeatureCollection', features: currentFeatures });
       currentFeatures = [];
       currentBytes = 128;
+      currentVerts = 0;
     }
     currentFeatures.push(feature);
     currentBytes += featBytes + 1;
+    currentVerts += featVerts;
   }
 
   if (currentFeatures.length > 0) {

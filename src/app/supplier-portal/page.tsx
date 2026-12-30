@@ -4,6 +4,8 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Check, LockKey } from '@phosphor-icons/react';
+import { CelebrateBurst } from '@/components/CelebrateBurst';
+import { playErrorThud, playScanComplete, playTap } from '@/lib/microFeedback';
 import {
   computeCentroid,
   computePolygonAreaHectares,
@@ -28,7 +30,7 @@ const PORTAL_I18N = {
   en: {
     title: 'Farm Data Submission',
     subtitle: 'Secure portal for EUDR compliance data collection',
-    privacy: 'Used only for EU export verification — never shared for tax.',
+    privacy: 'Used strictly for EU export traceability & compliance.',
     gpsBtn: '📍 Use My Current GPS',
     walkBtn: '🚶 Walk Boundary (Offline GPS)',
     cultivatorLbl: 'Cultivation / Land Status',
@@ -196,8 +198,10 @@ function SupplierPortalContent() {
       );
       const data = await res.json();
       if (data.error) throw new Error(data.error);
+      playScanComplete();
       setSubmitted(true);
     } catch (err: unknown) {
+      playErrorThud();
       setError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
     } finally { setSaving(false); }
   }
@@ -212,14 +216,14 @@ function SupplierPortalContent() {
   const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 6 };
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#16a34a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8faff', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 16px', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f8faff', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 16px', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* Header */}
       <div style={{ width: '100%', maxWidth: 460, marginBottom: 24, textAlign: 'center' }}>
@@ -228,7 +232,7 @@ function SupplierPortalContent() {
             <button
               key={l}
               type="button"
-              onClick={() => setLang(l)}
+              onClick={() => { setLang(l); playTap(); }}
               style={{
                 padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 700, cursor: 'pointer',
                 border: lang === l ? '1px solid #14532d' : '1px solid #cbd5e1',
@@ -250,6 +254,7 @@ function SupplierPortalContent() {
       </div>
 
       <div style={{ width: '100%', maxWidth: 460 }}>
+        <CelebrateBurst active={submitted} />
 
         {/* Error state */}
         {error && (
@@ -314,7 +319,7 @@ function SupplierPortalContent() {
                   <div>
                     <p style={{ ...lbl }}>GPS Coordinates <span style={{ color: '#ef4444' }}>*</span></p>
                     <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '14px 16px' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
                         <div>
                           <label style={{ ...lbl, color: '#166534', fontSize: 11 }}>Latitude</label>
                           <input required style={{ ...inp, fontFamily: 'monospace', borderColor: '#86efac', background: '#fff' }}
@@ -486,7 +491,7 @@ function SupplierPortalContent() {
 export default function SupplierPortalPage() {
   return (
     <Suspense fallback={
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
+      <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8faff' }}>
         <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#16a34a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }} />
         <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
       </div>

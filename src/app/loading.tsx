@@ -2,7 +2,7 @@ export default function GlobalLoading() {
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: '#f8faff',
         fontFamily: "'Inter','DM Sans',system-ui,sans-serif",
       }}
@@ -14,7 +14,7 @@ export default function GlobalLoading() {
           top: 0,
           left: 0,
           width: 220,
-          height: '100vh',
+          height: '100dvh',
           background: '#fff',
           borderRight: '1px solid #e2e8f0',
           padding: '20px 16px',

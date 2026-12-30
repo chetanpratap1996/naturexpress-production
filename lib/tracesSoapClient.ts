@@ -130,6 +130,13 @@ export function validateTracesEnvironment(value: unknown): TracesEnvironment | n
   return null;
 }
 
+/** Strip RFC 2045 line breaks/whitespace from Base64 strings (prevents TRACES WS-Security InternalSystemException) */
+export function stripBase64Whitespace(b64: string): string {
+  return String(b64 || '').replace(/\s+/g, '');
+}
+
+const MAX_TRACES_GEOJSON_BYTES = 25 * 1024 * 1024;
+
 /**
  * Pre-flight validator matching exact constraints in eudr_dds_v4.xsd & eudr_common_v4.xsd.
  */
@@ -160,14 +167,29 @@ export function validateSubmitDdsV4Payload(payload: TracesV4SubmitPayload): {
   if (!payload.producers || payload.producers.length === 0) {
     errors.push('At least one producer with GeoJSON geometry is required.');
   } else {
+    let totalGeoBytes = 0;
     payload.producers.forEach((p, idx) => {
       if (!/^[a-zA-Z]{2}$/.test((p.country || '').trim())) {
         errors.push(`Producer #${idx + 1}: country must be an ISO 3166-1 alpha-2 code.`);
       }
-      if (!p.geometryGeojsonBase64?.trim()) {
+      const cleanB64 = stripBase64Whitespace(p.geometryGeojsonBase64 || '');
+      if (!cleanB64) {
         errors.push(`Producer #${idx + 1}: geometryGeojson is empty (EUDR-COMMODITIES-PRODUCER-GEO-EMPTY).`);
+      } else {
+        const estimatedBytes = Math.floor((cleanB64.length * 3) / 4);
+        totalGeoBytes += estimatedBytes;
+        if (estimatedBytes > MAX_TRACES_GEOJSON_BYTES) {
+          errors.push(
+            `Producer #${idx + 1}: geometryGeojson exceeds TRACES NT 25 MB limit (${(estimatedBytes / (1024 * 1024)).toFixed(2)} MB).`
+          );
+        }
       }
     });
+    if (totalGeoBytes > MAX_TRACES_GEOJSON_BYTES) {
+      errors.push(
+        `Combined producer GeoJSON payload exceeds TRACES NT 25 MB limit (${(totalGeoBytes / (1024 * 1024)).toFixed(2)} MB). Split into multiple DDS filings.`
+      );
+    }
   }
   if (role === 'REPRESENTATIVE_OPERATOR' && !payload.representedOperator?.operatorName?.trim()) {
     errors.push('representedOperator.operatorName is required when operatorRole is REPRESENTATIVE_OPERATOR.');
@@ -192,7 +214,7 @@ export function buildWSSecurityHeader(
   timestampTtlSeconds = 55
 ): string {
   const nonceBytes = randomBytes(16);
-  const nonceB64 = nonceBytes.toString('base64');
+  const nonceB64 = stripBase64Whitespace(nonceBytes.toString('base64'));
   const nowMs = Date.now();
   const created = new Date(nowMs).toISOString();
   const expires = new Date(nowMs + Math.min(Math.max(timestampTtlSeconds, 10), 59) * 1000).toISOString();
@@ -201,7 +223,7 @@ export function buildWSSecurityHeader(
   sha1.update(nonceBytes);
   sha1.update(created, 'utf-8');
   sha1.update(webServiceKey, 'utf-8');
-  const passwordDigest = sha1.digest('base64');
+  const passwordDigest = stripBase64Whitespace(sha1.digest('base64'));
 
   return `<wsse:Security xmlns:wsse="${TRACES_NS.wsse}" xmlns:wsu="${TRACES_NS.wsu}">
     <wsu:Timestamp wsu:Id="TS-1">
@@ -307,7 +329,7 @@ function buildDdsStatementBodyXml(
             <dds:country>${escXml((p.country || 'IN').toUpperCase().slice(0, 2))}</dds:country>${
               p.name ? `\n            <dds:name>${escXml(p.name.trim().slice(0, 500))}</dds:name>` : ''
             }
-            <dds:geometryGeojson>${p.geometryGeojsonBase64.trim()}</dds:geometryGeojson>
+            <dds:geometryGeojson>${stripBase64Whitespace(p.geometryGeojsonBase64)}</dds:geometryGeojson>
           </dds:producers>`
     )
     .join('');
@@ -704,10 +726,19 @@ function normalizeEuCountry(code?: string): string {
   return EU_COUNTRY_CODES.has(clean) ? clean : 'DE';
 }
 
+function unescXml(val: string): string {
+  return val
+    .replace(/&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&gt;/g, '>')
+    .replace(/&lt;/g, '<')
+    .replace(/&amp;/g, '&');
+}
+
 function extractTag(xml: string, tagName: string): string | null {
   const re = new RegExp(`<(?:[a-zA-Z0-9_-]+:)?${tagName}[^>]*>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_-]+:)?${tagName}>`, 'i');
   const match = xml.match(re);
-  return match ? match[1].trim() : null;
+  return match ? unescXml(match[1].trim()) : null;
 }
 
 function escXml(val: string): string {

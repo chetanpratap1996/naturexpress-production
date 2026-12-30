@@ -411,7 +411,7 @@ export default function FieldCapturePage() {
 
   return (
     <div className="min-h-screen bg-[#f7f7f4]">
-      <div className="max-w-5xl mx-auto p-6 space-y-6">
+      <div className="max-w-5xl mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold text-slate-900">

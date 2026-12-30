@@ -295,7 +295,7 @@ export default function DocumentsPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f7f4] pb-20 font-sans">
-      <header className="bg-white border-b border-[#e5e4de] py-3.5 px-4 sm:px-6 z-20 sticky top-0">
+      <header className="bg-white border-b border-[#e5e4de] py-3.5 px-4 sm:px-6 z-20 md:sticky md:top-0">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="bg-[#0f4c3a] p-2 rounded-xl text-white">

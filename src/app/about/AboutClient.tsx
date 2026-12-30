@@ -6,10 +6,10 @@ import { ArrowRight, Check } from '@phosphor-icons/react';
 
 // ─── Data ──────────────────────────────────────────────────────────────────────
 const STATS = [
-  { val: '1,200+', label: 'Farmers Verified',   color: '#1a56db' },
-  { val: '340+',   label: 'DDS Generated',       color: '#7c3aed' },
-  { val: '98.6%',  label: 'Compliance Rate',     color: '#16a34a' },
-  { val: '48h',    label: 'Avg. DDS Delivery',   color: '#0ea5e9' },
+  { val: '5',        label: 'Indian Languages',     color: '#1a56db' },
+  { val: '6-dec',    label: 'WGS 84 Precision',     color: '#7c3aed' },
+  { val: 'Dec 2020', label: 'Legal Cutoff Baseline', color: '#16a34a' },
+  { val: '5 yrs',    label: 'Art. 12 Retention',    color: '#0ea5e9' },
 ];
 
 const PRINCIPLES = [
@@ -22,16 +22,16 @@ const PRINCIPLES = [
 const STEPS = [
   { num: '01', color: '#1a56db', bg: '#eff6ff', title: 'Upload Farmer Data',      desc: 'Import GPS coordinates via CSV. Every field validated instantly — lat/lon range, area, crop type. Errors flagged before you proceed.' },
   { num: '02', color: '#7c3aed', bg: '#f5f3ff', title: 'Satellite Verification',  desc: 'Each farm plot cross-checked against Sentinel-2 imagery at the Dec 31, 2020 EUDR baseline. Deforestation risk scored automatically.' },
-  { num: '03', color: '#0ea5e9', bg: '#ecfeff', title: 'Generate DDS + XML',       desc: 'One click produces your Due Diligence Statement and TRACES NT-ready XML. No manual formatting. No XML knowledge required.' },
-  { num: '04', color: '#16a34a', bg: '#ecfdf5', title: 'Submit & Stay Compliant', desc: 'Upload directly to EU TRACES NT. Share your satellite-verified certificate with buyers. Full audit trail retained for 7 years.' },
+  { num: '03', color: '#0ea5e9', bg: '#ecfeff', title: 'Generate DDS Package',    desc: 'One click produces your EU Buyer Handoff package — TRACES NT GeoJSON, summary report, and Audit Dossier PDF. No manual formatting required.' },
+  { num: '04', color: '#16a34a', bg: '#ecfdf5', title: 'Handoff & Retain Evidence', desc: 'Hand off RFC 7946 GeoJSON directly for EU TRACES NT portal upload and share a live verification passport with buyers. EUDR audit trail retained for 5 years (Art. 12).' },
 ];
 
 const WHY = [
   { title: 'Real satellite data',       badge: 'Accurate',       badgeColor: '#1a56db', badgeBg: '#eff6ff', desc: 'Sentinel-2 imagery verification at GPS polygon level — not estimates. Results include confidence scores and evidence bundles for EU auditors.' },
-  { title: 'TRACES NT native format',   badge: 'Compatible',     badgeColor: '#7c3aed', badgeBg: '#f5f3ff', desc: 'XML export matches the exact TRACES NT schema. No manual re-formatting. Upload directly to the EU portal without intermediaries.' },
+  { title: 'TRACES NT GeoJSON & V4 API', badge: 'Compatible',     badgeColor: '#7c3aed', badgeBg: '#f5f3ff', desc: 'RFC 7946 GeoJSON exports match TRACES NT portal upload rules (6-decimal WGS 84, >4 ha polygons). Structured handoff summaries support EU buyers using the V4 SOAP API.' },
   { title: 'Complete audit package',    badge: 'Audit-ready',    badgeColor: '#059669', badgeBg: '#ecfdf5', desc: 'Every DDS includes timestamped satellite evidence, GPS polygons, and an exportable PDF audit report — what EU regulators and buyers ask for.' },
   { title: 'Built for Indian scale',    badge: 'Scalable',       badgeColor: '#0ea5e9', badgeBg: '#ecfeff', desc: 'Designed around 50–5,000 smallholder farms. Bulk CSV import, mobile GPS collection via supplier portal, and batch satellite processing.' },
-  { title: 'Replaces the consultant',   badge: 'Cost-efficient', badgeColor: '#d97706', badgeBg: '#fffbeb', desc: 'What a compliance consultant charges ₹45,000/month for — and does imperfectly — the platform delivers in under 48 hours. Correctly.' },
+  { title: 'Replaces manual work',   badge: 'Cost-efficient', badgeColor: '#d97706', badgeBg: '#fffbeb', desc: 'What manual compliance consulting takes weeks to assemble at ₹35,000+ per shipment, the platform streamlines into repeatable, auditable workflows.' },
   { title: 'Predictable pricing',       badge: 'Transparent',    badgeColor: '#0f4c3a', badgeBg: '#eaf2ee', desc: 'Transparent quarterly (₹24,999) and annual (₹89,000) plans with zero hidden onboarding fees. Start with a complimentary 5-plot satellite check.' },
 ];
 
@@ -49,7 +49,7 @@ const COMPANY_INFO = [
 // ─── Page ──────────────────────────────────────────────────────────────────────
 export default function AboutPage() {
   return (
-    <div style={{ minHeight: '100vh', background: '#fff', display: 'flex', flexDirection: 'column', fontFamily: 'Inter,system-ui,sans-serif' }}>
+    <div style={{ minHeight: '100dvh', background: '#fff', display: 'flex', flexDirection: 'column', fontFamily: 'Inter,system-ui,sans-serif' }}>
       <style>{`
         .ab-stats-grid   { display:grid; grid-template-columns:repeat(4,1fr); gap:0; }
         .ab-mission-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:56px; align-items:start; }
@@ -87,7 +87,7 @@ export default function AboutPage() {
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <a href="/signup" style={{ padding: '13px 28px', background: 'linear-gradient(135deg,#1a56db,#3b82f6)', color: '#fff', borderRadius: 12, fontSize: 14, fontWeight: 700, textDecoration: 'none', boxShadow: '0 6px 24px rgba(26,86,219,0.55)', display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'Outfit,sans-serif' }}>
-                Start Free — 3 Shipments Included
+                Start Free — 5-Plot Satellite Check
                 <ArrowRight size={15} weight="bold" />
               </a>
               <a href="mailto:sales@naturexpress.in?subject=Demo Request" style={{ padding: '13px 24px', background: 'rgba(255,255,255,0.08)', color: '#fff', borderRadius: 12, fontSize: 14, fontWeight: 600, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.22)', fontFamily: 'Inter,sans-serif' }}>
@@ -121,9 +121,9 @@ export default function AboutPage() {
                   Every Indian exporter deserves EU market access
                 </h2>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 14, color: '#475569', lineHeight: 1.85 }}>
-                  <p style={{ margin: 0 }}>The EU Deforestation Regulation (EUDR — EU 2023/1115) requires exporters of coffee, cocoa, soya, timber, and other commodities to provide satellite-verified proof of deforestation-free sourcing. Enforcement began December 30, 2025.</p>
-                  <p style={{ margin: 0 }}>For most Indian exporters, navigating this meant months of consultant fees, WhatsApp chaos collecting GPS from hundreds of farmers, and submitting documentation in XML formats nobody understood.</p>
-                  <p style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>We automated the entire pipeline — from GPS collection to TRACES NT submission — so exporters spend hours, not months, on compliance.</p>
+                  <p style={{ margin: 0 }}>The EU Deforestation Regulation (EUDR — EU 2023/1115) requires operators placing coffee, cocoa, soya, timber, rubber, oil palm, or cattle on the EU market to provide geolocation-backed proof of deforestation-free and legal sourcing. Application dates are December 30, 2026 (large/medium operators) and June 30, 2027 (eligible micro/small operators) under Regulation (EU) 2025/2650.</p>
+                  <p style={{ margin: 0 }}>For most Indian exporters, navigating this meant months of consultant fees, WhatsApp chaos collecting GPS from hundreds of farmers, and formatting GeoJSON and audit dossiers nobody wanted to debug manually.</p>
+                  <p style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>We automated the entire preparation pipeline — from GPS collection to EU buyer-ready TRACES NT handoff — so exporters spend hours, not months, preparing compliance evidence.</p>
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

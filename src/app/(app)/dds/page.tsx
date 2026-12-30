@@ -222,7 +222,7 @@ export default function DDSListPage() {
   }), [filtered]);
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f7f7f4' }}>
       <div style={{ width: 32, height: 32, border: '3px solid #e2e8f0', borderTopColor: '#0f4c3a', borderRadius: '50%', animation: 'nx-spin .7s linear infinite' }}/>
       <style>{`@keyframes nx-spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -230,10 +230,10 @@ export default function DDSListPage() {
   if (!user) return null;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
 
       {/* ── Page header ──────────────────────────────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '1px solid #e5e4de', padding: '0 32px' }}>
+      <div id="nx-dds-hdr-wrap" style={{ background: '#fff', borderBottom: '1px solid #e5e4de', padding: '0 32px' }}>
         <div id="nx-dds-header" style={{ maxWidth: 1280, margin: '0 auto', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ width: 34, height: 34, borderRadius: 10, background: '#0f4c3a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
@@ -521,6 +521,7 @@ export default function DDSListPage() {
 
         /* 640–767px tablet portrait */
         @media (max-width: 767px) {
+          #nx-dds-hdr-wrap { padding: 0 14px !important; }
           #nx-dds-pad    { padding: 12px 14px !important; gap: 12px !important; }
           #nx-dds-stats  { grid-template-columns: 1fr 1fr !important; }
           #nx-dds-header { height: auto !important; flex-direction: column !important; align-items: flex-start !important; padding: 12px 0 !important; gap: 10px !important; }

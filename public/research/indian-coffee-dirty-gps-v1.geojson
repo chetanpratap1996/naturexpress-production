@@ -1,0 +1,168 @@
+{
+  "type": "FeatureCollection",
+  "name": "NatureXpress Indian Coffee Dirty GPS Benchmark v1.0 (Synthetic)",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-01 Valid Smallholder (Point ≤ 4 ha)",
+        "ProducerCountry": "IN",
+        "Area": 1.8,
+        "ExpectedClass": "GREEN",
+        "PlantedDefect": "None — valid control plot in Kodagu, Karnataka"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [75.738214, 12.424418]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-02 Valid Estate Polygon (> 4 ha)",
+        "ProducerCountry": "IN",
+        "Area": 6.4,
+        "ExpectedClass": "GREEN",
+        "PlantedDefect": "None — valid closed RFC 7946 polygon control"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [75.751000, 12.431000],
+            [75.754000, 12.431000],
+            [75.754000, 12.433000],
+            [75.751000, 12.433000],
+            [75.751000, 12.431000]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-03 Swapped Lat/Lon Coordinates",
+        "ProducerCountry": "IN",
+        "Area": 2.1,
+        "ExpectedClass": "RED",
+        "PlantedDefect": "Latitude and longitude swapped (lands outside India bounding range)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.428102, 75.741905]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-04 Point Assigned to > 4 ha Plot",
+        "ProducerCountry": "IN",
+        "Area": 7.5,
+        "ExpectedClass": "RED",
+        "PlantedDefect": "Single Point geometry on a 7.5 ha estate (EUDR Art. 9 requires Polygon)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [76.132019, 11.685412]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-05 Bow-Tie Self-Intersecting Polygon",
+        "ProducerCountry": "IN",
+        "Area": 5.2,
+        "ExpectedClass": "AMBER",
+        "PlantedDefect": "Self-intersecting edges (auto-healable via unkink)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [75.810000, 12.390000],
+            [75.813000, 12.393000],
+            [75.813000, 12.390000],
+            [75.810000, 12.393000],
+            [75.810000, 12.390000]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-06 Clockwise Unclosed Ring",
+        "ProducerCountry": "IN",
+        "Area": 4.9,
+        "ExpectedClass": "AMBER",
+        "PlantedDefect": "Wrong winding order and unclosed outer ring (auto-healable)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [75.770000, 12.410000],
+            [75.770000, 12.412500],
+            [75.772800, 12.412500],
+            [75.772800, 12.410000]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-07 Missing Area Property on Point",
+        "ProducerCountry": "IN",
+        "ExpectedClass": "AMBER",
+        "PlantedDefect": "Point omits Area property (TRACES NT silently assumes 4.0 ha)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [75.762341, 12.441205]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-08 Duplicate Coordinate Farmer A",
+        "ProducerCountry": "IN",
+        "Area": 1.5,
+        "ExpectedClass": "RED",
+        "PlantedDefect": "Identical coordinates shared with SYN-09 (different producer ID)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [75.799110, 12.405520]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-09 Duplicate Coordinate Farmer B",
+        "ProducerCountry": "IN",
+        "Area": 2.0,
+        "ExpectedClass": "RED",
+        "PlantedDefect": "Identical coordinates shared with SYN-08 (different producer ID)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [75.799110, 12.405520]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ProducerName": "SYN-10 Low Precision Truncated Point",
+        "ProducerCountry": "IN",
+        "Area": 1.2,
+        "ExpectedClass": "RED",
+        "PlantedDefect": "Only 2 decimal places (~1.1 km error) — padding zeros does NOT fix accuracy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [75.74, 12.42]
+      }
+    }
+  ]
+}

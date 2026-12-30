@@ -23,15 +23,31 @@ const COMPANY_LINKS = [
 ];
 
 const RESOURCE_LINKS = [
+  { label: 'Free EUDR Pre-Check Tool', href: '/check' },
+  { label: 'EUDR Re-Export Desk', href: '/re-export' },
+  { label: 'Free TRACES GeoJSON Fixer', href: '/tools/geojson-fixer' },
+  { label: 'Demo Buyer Passport', href: '/passport/demo' },
+  { label: 'EUDR Benchmark & Research', href: '/research' },
+  { label: 'Open Dirty GPS Dataset', href: '/research/dirty-gps-test' },
+  { label: '50-Prompt AI Visibility Index', href: '/research/ai-visibility-index' },
+  { label: 'Data Quality Standard v1.0', href: '/research/data-quality-standard' },
   { label: 'EUDR Compliance Guide', href: '/blog/eudr-compliance-indian-coffee-exporters-2026' },
   { label: 'Sample Audit Report (PDF)', href: '/sample_report.pdf', external: true },
   { label: 'Supplier Portal', href: '/supplier-portal' },
-  { label: 'Contact Support', href: '/contact' },
   { label: 'support@naturexpress.in', href: 'mailto:support@naturexpress.in', external: true },
+];
+
+const EUROPE_LINKS = [
+  { label: 'Germany (DE)', href: '/de' },
+  { label: 'Italy (IT)', href: '/it' },
+  { label: 'Netherlands (NL)', href: '/nl' },
+  { label: 'NL Re-Export Desk', href: '/re-export/netherlands' },
+  { label: 'Belgium Re-Export Desk', href: '/re-export/belgium' },
 ];
 
 const LINK_COLS = [
   { title: 'Platform', links: PLATFORM_LINKS },
+  { title: 'Europe & Trade', links: EUROPE_LINKS },
   { title: 'Company', links: COMPANY_LINKS },
   { title: 'Resources', links: RESOURCE_LINKS },
 ];
@@ -39,7 +55,7 @@ const LINK_COLS = [
 export default function Footer() {
   return (
     <footer className="bg-white border-t border-slate-200 pt-14 pb-8">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-[env(safe-area-inset-bottom,0px)]">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-slate-200">
           {/* Brand Column */}
           <div className="lg:col-span-5 space-y-4">
@@ -88,7 +104,7 @@ export default function Footer() {
           </div>
 
           {/* Link Columns */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
             {LINK_COLS.map((col) => (
               <div key={col.title}>
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-4">

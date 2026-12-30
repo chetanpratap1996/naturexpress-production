@@ -1,11 +1,12 @@
 // lib/eudrVerificationEngine.ts — Multi-layer EUDR Audit, Mass-Balance & Port-Block Simulator
 
 import { isPlotEudrGeometryValid, type EUDRGeometry } from './geojsonUtils';
-import { getCountryBenchmark, isLeatherOrHidesExcluded } from './eudrCatalog';
+import { getCountryBenchmark, inferCommodityFromHsCode, isLeatherOrHidesExcluded } from './eudrCatalog';
 
 export interface AuditPlotInput {
   id: string;
   farmer_name?: string | null;
+  crop_type?: string | null;
   gps_latitude?: number | null;
   gps_longitude?: number | null;
   land_area_hectares?: number | null;
@@ -107,6 +108,19 @@ function getMaxPlausibleYieldPerHa(hsCode: string): number {
   return 15000;                                                         // Timber / general
 }
 
+function inferCommodityFromCropLabel(cropType: string | null | undefined): string | null {
+  const c = (cropType || '').toLowerCase().trim();
+  if (!c) return null;
+  if (c.includes('coffee') || c.includes('arabica') || c.includes('robusta')) return 'Coffee';
+  if (c.includes('rubber') || c.includes('latex')) return 'Rubber';
+  if (c.includes('wood') || c.includes('timber') || c.includes('furniture') || c.includes('teak') || c.includes('paper')) return 'Wood';
+  if (c.includes('cocoa') || c.includes('cacao')) return 'Cocoa';
+  if (c.includes('palm')) return 'Oil Palm';
+  if (c.includes('soy')) return 'Soya';
+  if (c.includes('cattle') || c.includes('beef')) return 'Cattle';
+  return null;
+}
+
 export function verifyBatchMassBalance(
   plots: AuditPlotInput[],
   declaredNetMassKg: number,
@@ -114,10 +128,21 @@ export function verifyBatchMassBalance(
 ): MassBalanceResult {
   const issues: string[] = [];
   let unverifiedPlotsMixed = 0;
+  let mismatchedCropPlots = 0;
   let verifiedCapacityKg = 0;
   const maxPerHa = getMaxPlausibleYieldPerHa(hsCode);
+  const expectedCommodity = inferCommodityFromHsCode(hsCode);
 
   for (const p of plots) {
+    const plotCommodity = inferCommodityFromCropLabel(p.crop_type);
+    if (
+      expectedCommodity !== 'Unknown' &&
+      plotCommodity !== null &&
+      plotCommodity !== expectedCommodity
+    ) {
+      mismatchedCropPlots++;
+      continue;
+    }
     const isSatOk = p.satellite_status === 'compliant' && !p.deforestation_detected;
     if (!isSatOk) {
       unverifiedPlotsMixed++;
@@ -128,6 +153,11 @@ export function verifyBatchMassBalance(
     verifiedCapacityKg += explicitYield > 0 ? explicitYield : areaHa * maxPerHa;
   }
 
+  if (mismatchedCropPlots > 0) {
+    issues.push(
+      `${mismatchedCropPlots} plot(s) declare a different commodity than HS ${hsCode} (${expectedCommodity}). Remove mismatched plots to prevent cross-commodity mixing.`
+    );
+  }
   if (unverifiedPlotsMixed > 0) {
     issues.push(
       `${unverifiedPlotsMixed} unverified or at-risk plot(s) are mixed into this batch. EUDR forbids mixing verified and unverified origins.`

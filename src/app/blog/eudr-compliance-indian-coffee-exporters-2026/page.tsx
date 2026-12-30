@@ -398,8 +398,11 @@ export default function EUDRIndiaCoffeeGuide2026() {
 
         <h3 style={styles.h3}>Does India have a special exemption under EUDR?</h3>
         <p style={styles.p}>
-          No. All countries are treated as &ldquo;Standard Risk&rdquo; until the European Commission completes its country
-          benchmarking exercise (expected by April 2026). India has not been granted any exemption.
+          No exemption — however, under Commission Implementing Regulation (EU) 2025/1093, India is classified as a
+          &ldquo;Low Risk&rdquo; country. EU importers sourcing solely from India can use Article 13 Simplified Due Diligence
+          (skipping formal Article 10/11 risk assessment and mitigation unless red flags arise, with a 1% EU check rate).
+          Plot-level geolocation, the 31 December 2020 deforestation-free cutoff, legality compliance, and DDS filing remain
+          fully mandatory.
         </p>
 
         <h3 style={styles.h3}>Does Fairtrade or Rainforest Alliance certification replace EUDR compliance?</h3>
@@ -411,9 +414,10 @@ export default function EUDRIndiaCoffeeGuide2026() {
 
         <h3 style={styles.h3}>Who submits the DDS — the Indian exporter or the EU buyer?</h3>
         <p style={styles.p}>
-          Under the 2026 rules, the first EU operator places the DDS. However, the Indian exporter must provide
-          all underlying data and the TRACES NT XML file. Without this, EU buyers cannot submit the DDS and
-          the shipment cannot proceed.
+          The EU-established Operator (your EU importer) submits the official Due Diligence Statement into TRACES NT.
+          The Indian exporter provides all underlying traceability data — including the RFC 7946 GeoJSON file for direct
+          TRACES NT portal upload, legality documentation, and satellite screening evidence. XML belongs to automated
+          system-to-system V4 SOAP API integrations.
         </p>
 
         <h3 style={styles.h3}>How long does EUDR compliance take from start to finish?</h3>

@@ -1,0 +1,11 @@
+producer_id,producer_name,country,district,geometry_type,longitude,latitude,area_ha,expected_class,planted_defect
+SYN-01,SYN-01 Valid Smallholder (Point <= 4 ha),IN,Kodagu,Point,75.738214,12.424418,1.8,GREEN,None - valid control plot
+SYN-02,SYN-02 Valid Estate Polygon (> 4 ha),IN,Kodagu,Polygon,75.751000,12.431000,6.4,GREEN,None - valid closed RFC 7946 polygon control
+SYN-03,SYN-03 Swapped Lat/Lon Coordinates,IN,Kodagu,Point,12.428102,75.741905,2.1,RED,Latitude and longitude swapped
+SYN-04,SYN-04 Point Assigned to > 4 ha Plot,IN,Wayanad,Point,76.132019,11.685412,7.5,RED,Single Point on 7.5 ha estate (EUDR Art. 9 requires Polygon)
+SYN-05,SYN-05 Bow-Tie Self-Intersecting Polygon,IN,Kodagu,Polygon,75.810000,12.390000,5.2,AMBER,Self-intersecting edges (auto-healable via unkink)
+SYN-06,SYN-06 Clockwise Unclosed Ring,IN,Kodagu,Polygon,75.770000,12.410000,4.9,AMBER,Wrong winding order and unclosed outer ring
+SYN-07,SYN-07 Missing Area Property on Point,IN,Kodagu,Point,75.762341,12.441205,,AMBER,Point omits Area property (TRACES defaults to 4.0 ha)
+SYN-08,SYN-08 Duplicate Coordinate Farmer A,IN,Chikkamagaluru,Point,75.799110,12.405520,1.5,RED,Identical coordinate shared with SYN-09
+SYN-09,SYN-09 Duplicate Coordinate Farmer B,IN,Chikkamagaluru,Point,75.799110,12.405520,2.0,RED,Identical coordinate shared with SYN-08
+SYN-10,SYN-10 Low Precision Truncated Point,IN,Kodagu,Point,75.74,12.42,1.2,RED,Only 2 decimal places (~1.1 km error) - do NOT pad zeros

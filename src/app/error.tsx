@@ -21,7 +21,7 @@ export default function GlobalError({
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: '#f8faff',
         display: 'flex',
         alignItems: 'center',
