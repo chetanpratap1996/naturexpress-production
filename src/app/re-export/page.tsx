@@ -167,6 +167,15 @@ export default function ReExportPage() {
             ))}
           </div>
         </section>
+
+        <div className="mt-10 bg-white border border-[#e5e4de] rounded-2xl px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+          <span className="font-semibold text-slate-700">
+            Need managed India-origin supplier cleanup for your EU trading desk?
+          </span>
+          <Link href="/pricing?region=eu" className="inline-flex items-center gap-1.5 font-bold text-[#0f4c3a] hover:underline">
+            View EU Importer Pricing (EUR) <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </main>
 
       <Footer />

@@ -217,7 +217,7 @@ export default function AboutPage() {
                 <h2 style={{ fontFamily: 'Outfit,sans-serif', fontSize: 'clamp(22px,2.5vw,32px)', fontWeight: 800, color: '#0f172a', margin: '0 0 20px', letterSpacing: '-0.02em' }}>About Pratwi Solutions</h2>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 14, color: '#475569', lineHeight: 1.85 }}>
                   <p style={{ margin: 0 }}><strong style={{ color: '#0f172a' }}>Pratwi Solutions Private Limited</strong> (operating as NatureXpress) is an Indian technology company specialising in regulatory compliance automation for agricultural exporters.</p>
-                  <p style={{ margin: 0 }}>We operate the NatureXpress EUDR compliance platform — the first purpose-built EUDR SaaS for the Indian export market. The platform processes GPS data for smallholder farms, runs satellite verification against the EUDR deforestation baseline, and generates audit-grade compliance documentation.</p>
+                  <p style={{ margin: 0 }}>We operate the NatureXpress EUDR compliance platform — an EUDR compliance platform purpose-built for Indian export workflows. The platform processes GPS data for smallholder farms, runs satellite verification against the EUDR deforestation baseline, and generates audit-grade compliance documentation.</p>
                   <p style={{ margin: 0 }}>We are headquartered in Indore, Madhya Pradesh, and serve exporters across Karnataka, Kerala, Tamil Nadu, Andhra Pradesh, and Madhya Pradesh.</p>
                 </div>
                 <div style={{ marginTop: 24, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -244,12 +244,12 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* ── Testimonial strip ── */}
+        {/* ── Commodity coverage strip ── */}
         <section style={{ background: '#fff', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', padding: 'clamp(32px,4vw,48px) clamp(16px,4vw,48px)' }}>
           <div style={{ maxWidth: 960, margin: '0 auto', textAlign: 'center' }}>
-            <p style={{ fontSize: 13, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700, margin: '0 0 20px' }}>Trusted by Indian exporters</p>
+            <p style={{ fontSize: 13, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700, margin: '0 0 20px' }}>Built for Indian export commodities</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-              {['Karnataka Coffee Exporters', 'Kerala Cardamom Guild', 'Tamil Nadu Agro Trade', 'MP Soya Exporters Assoc.', 'Coorg Coffee Co-op'].map(name => (
+              {['Coffee (Arabica & Robusta)', 'Cocoa & Derivatives', 'Natural Rubber', 'Timber & Wood Products', 'Soy & Derivatives'].map(name => (
                 <span key={name} style={{ padding: '8px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 100, fontSize: 12, color: '#475569', fontFamily: 'Inter,sans-serif', fontWeight: 500 }}>{name}</span>
               ))}
             </div>

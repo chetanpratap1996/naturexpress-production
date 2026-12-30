@@ -424,6 +424,9 @@ export function LocalizedEudrLander({ copy }: { copy: LanderCopy }) {
               <Link href="/research/ai-visibility-index" className="hover:underline">
                 50-Prompt AI Index →
               </Link>
+              <Link href="/pricing?region=eu" className="hover:underline">
+                EU Pricing (EUR) →
+              </Link>
             </div>
           </div>
         </section>

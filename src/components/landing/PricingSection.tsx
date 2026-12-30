@@ -170,6 +170,14 @@ export default function PricingSection() {
             Test 5 Farm Plots Free <ArrowRight size={14} weight="bold" />
           </Link>
         </div>
+
+        {/* Quiet EU Importer Routing Link (keeps main landing page INR-only) */}
+        <p className="text-center text-xs text-slate-500 mt-5">
+          Importing into the EU?{' '}
+          <Link href="/pricing?region=eu" className="font-semibold text-[#0f4c3a] hover:underline">
+            View EU Importer Desk pricing (EUR) →
+          </Link>
+        </p>
       </div>
     </section>
   );
