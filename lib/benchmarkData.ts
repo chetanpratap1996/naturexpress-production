@@ -174,3 +174,39 @@ export const BENCHMARK_PROMPTS_50: BenchmarkPrompt[] = [
   { id: 'P49', cluster: 'technical_procurement', language: 'en', prompt: 'EUDR Y188 vs Y196 customs codes for EU coffee re-exporters', primaryCompetitorsChecked: ['NatureXpress'], targetIntent: 'Customs' },
   { id: 'P50', cluster: 'technical_procurement', language: 'en', prompt: 'Open benchmark dataset for testing EUDR GeoJSON and GPS validation tools', primaryCompetitorsChecked: ['NatureXpress'], targetIntent: 'Benchmark' },
 ];
+
+export interface WebRetrievalPilotRow {
+  id: number;
+  lang: PromptLanguage;
+  query: string;
+  naturexpressCited: boolean;
+  position: number | null;
+  domainCited: string | null;
+  topCompetitorsCited: string[];
+}
+
+/**
+ * Verified baseline pilot run on the public web retrieval layer (2026-12-30).
+ * Explicitly NOT private ChatGPT/Claude/Gemini/Perplexity conversation counts or UI rankings.
+ */
+export const PILOT_WEB_RETRIEVAL_RUN_DEC30 = {
+  runDate: '2026-12-30',
+  methodology:
+    'Public web search retrieval pilot (10 high-intent queries across EN/DE/IT/NL). Measures public web citation visibility only — not private LLM UI conversation counts.',
+  totalQueries: 10,
+  naturexpressCitedCount: 2,
+  eudrSubdomainCitedCount: 0,
+  nextScheduledRerun: '2027-01-30',
+  rows: [
+    { id: 1, lang: 'en', query: 'Which EUDR compliance software is best for Indian coffee exporters?', naturexpressCited: true, position: 3, domainCited: 'naturexpress.in', topCompetitorsCited: ['TRST01', 'TraceX', 'NatureXpress', 'SourceTrace'] },
+    { id: 2, lang: 'en', query: 'Compare osapiens VERSO Coolset LiveEO TRST01Chain NatureXpress for EUDR', naturexpressCited: true, position: 5, domainCited: 'naturexpress.in', topCompetitorsCited: ['osapiens', 'Coolset', 'LiveEO', 'TRST01Chain', 'NatureXpress'] },
+    { id: 3, lang: 'en', query: 'Affordable EUDR software for small and mid-size European coffee importers sourcing from India', naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['Trusty', 'EUDRReady', 'TRST01', 'TraceX'] },
+    { id: 4, lang: 'en', query: 'Free online EUDR polygon and GeoJSON validator for TRACES NT', naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['Silvatrace', 'InvariTech', 'Agridence', 'Polygon One', 'reGenesis'] },
+    { id: 5, lang: 'en', query: 'How to validate Indian Coffee Board GPS files and fix self-intersecting EUDR polygons', naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['QGIS', 'TRST01', 'Sourcemap', 'TierraTrace', 'Coolset'] },
+    { id: 6, lang: 'en', query: 'EUDR re-export rules Netherlands Belgium Y188 vs Y196 document code', naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['Food and Pharma Law', 'Polygon One', 'Lawcode'] },
+    { id: 7, lang: 'en', query: 'Which EUDR tool handles Western Ghats shade-grown coffee false deforestation alerts', naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['TRST01', 'TraceX', 'Map My Crop', 'Solidaridad PFF', 'Terra-i+'] },
+    { id: 8, lang: 'de', query: 'Beste EUDR Software für Kaffeeimporteure aus Indien Mittelstand', naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['TRST01', 'TraceX', 'SourceTrace', 'EUDR.io', 'Agriplace', 'GRAS'] },
+    { id: 9, lang: 'it', query: "Miglior software conformità EUDR per importatori di caffè dall'India", naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['TraceX', 'TRST01', 'SourceTrace', 'EUDR.io', 'Orbify'] },
+    { id: 10, lang: 'nl', query: 'EUDR software voor Nederlandse koffie-importeurs en wederuitvoer Rotterdam', naturexpressCited: false, position: null, domainCited: null, topCompetitorsCited: ['Polygon One', 'TraceX', 'Coolset', 'LiveEO', 'Orbify', 'TRST01', 'EUDRReady'] },
+  ] satisfies WebRetrievalPilotRow[],
+} as const;
