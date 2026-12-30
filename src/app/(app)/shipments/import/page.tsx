@@ -418,11 +418,6 @@ function ImportFarmersContent() {
     setMapping({}); setPreview([]); setProgress(0); setResult(null); setImportError(null);
   }
 
-  if (!user) return null;
-
-  const validCount   = preview.filter(r => r._valid).length;
-  const invalidCount = preview.length - validCount;
-
   const handleSmartIntakeRows = useCallback((intakeRows: IntakeFarmerRow[], sourceLabel: string) => {
     const dbKeys = DB_COLS.map((c) => c.key);
     const identityMap: Record<string, string> = {};
@@ -435,6 +430,11 @@ function ImportFarmersContent() {
     setPreview(raw.map((r) => validateRow(r, identityMap)));
     setStep(2);
   }, []);
+
+  if (!user) return null;
+
+  const validCount   = preview.filter(r => r._valid).length;
+  const invalidCount = preview.length - validCount;
 
   return (
     <div style={{ minHeight: '100dvh', background: '#f7f7f4', fontFamily: "'Inter','DM Sans',system-ui,sans-serif" }}>
