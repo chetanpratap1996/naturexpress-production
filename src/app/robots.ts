@@ -48,6 +48,7 @@ const DISALLOW_PRIVATE = [
   '/upgrade',
   '/collect/',
   '/kisan/',
+  '/shark',
 ];
 
 export default function robots(): MetadataRoute.Robots {

@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
 
       // ── Private/auth routes: block crawlers ───────────────────────────
       {
-        source: '/(dashboard|shipments|farmers|dds|suppliers|team|settings|login|auth|supplier-portal|upgrade|plans|satellite|documents|assessment|results|profile)(.*)',
+        source: '/(dashboard|shipments|farmers|dds|suppliers|team|settings|login|auth|supplier-portal|upgrade|plans|satellite|documents|assessment|results|profile|shark)(.*)',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
